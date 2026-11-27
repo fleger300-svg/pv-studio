@@ -1,0 +1,378 @@
+//! Shading module by module: PV Studio against PV*SOL's own 3-D shading analysis (decoded
+//! from the archive and booked on PV Studio's irradiance, so that both are the same quantity:
+//! the share of each module's plane-of-array irradiation lost to near shading). PV*SOL's
+//! per-module files leave its far horizon out; its balance books it apart.
+//!
+//! Usage: `cargo run -p pv-pvsol --release --example pvsol_module_compare -- <dir | file>`.
+//! A directory: one line per project and a summary. A file: the modules, most different
+//! first (`TOP=n`, default 30).
+
+use std::path::{Path, PathBuf};
+
+use pv_solar::module_shading::{external_module_shading, module_shading, ShadingMap};
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            walk(&p, out);
+        } else if p
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("pvprj"))
+        {
+            out.push(p);
+        }
+    }
+}
+
+struct Row {
+    name: String,
+    modules: usize,
+    /// PV*SOL's booked 3-D module shading (share of its energy balance) [%].
+    booked: f64,
+    /// PV*SOL's per-module shading on our irradiance, irradiance-weighted mean [%].
+    theirs: f64,
+    theirs_diffuse_pct: f64,
+    ours: f64,
+    /// Pearson correlation of the per-module totals.
+    r: f64,
+    /// Mean absolute per-module gap [pt].
+    mae: f64,
+    /// Share of the modules within 2 pt.
+    within: f64,
+}
+
+struct Pair {
+    file: pv_pvsol::PvsolFile,
+    out: pv_pvsol::ImportOutcome,
+}
+
+fn load(path: &Path) -> Option<Pair> {
+    let file = pv_pvsol::read(&std::fs::read(path).ok()?).ok()?;
+    file.module_shading.as_ref()?;
+    let mut out = pv_pvsol::import(&file, "x").ok()?;
+    if std::env::var("NO_SURROUNDINGS").is_ok() {
+        // Diagnosis: PV Studio without the height map's surroundings (keeps the flag that
+        // the project had them).
+        if let Some(s) = out.project.site.surroundings.as_mut() {
+            s.heights_cm
+                .iter_mut()
+                .for_each(|c| *c = pv_model::Surroundings::CUT);
+        }
+    }
+    Some(Pair { file, out })
+}
+
+fn maps(pair: &Pair) -> Option<(ShadingMap, ShadingMap, f64)> {
+    let p = &pair.out.project;
+    let att = pv_pvsol::shading::attach(&pair.file, &pair.out)?;
+    if att.matched() != p.modules.len() || p.site.surroundings.is_none() {
+        return None;
+    }
+    let albedo = pv_solar::SimulationAssumptions::default().albedo;
+    let ours = module_shading(p, albedo).ok()?;
+    let theirs = external_module_shading(p, albedo, &att).ok()?;
+    let diffuse = pair.file.module_shading.as_ref()?;
+    let mean_diffuse = diffuse
+        .diffuse_pct
+        .iter()
+        .map(|&x| f64::from(x))
+        .sum::<f64>()
+        / diffuse.modules as f64;
+    Some((ours, theirs, mean_diffuse))
+}
+
+fn booked(file: &pv_pvsol::PvsolFile) -> Option<f64> {
+    let r = file.results.as_ref()?;
+    Some(-100.0 * r.pv.module_shading / r.pv.nominal.max(1e-9))
+}
+
+/// Near shading [%]: PV*SOL's per-module files leave its far horizon out (booked apart).
+fn total(m: &pv_solar::module_shading::ModuleShading) -> f64 {
+    m.near * 100.0
+}
+
+fn row(path: &Path) -> Option<Row> {
+    let pair = load(path)?;
+    let (ours, theirs, theirs_diffuse_pct) = maps(&pair)?;
+    let xs: Vec<f64> = ours.modules.iter().map(total).collect();
+    let ys: Vec<f64> = theirs.modules.iter().map(total).collect();
+    let n = xs.len() as f64;
+    let (mx, my) = (xs.iter().sum::<f64>() / n, ys.iter().sum::<f64>() / n);
+    let cov: f64 = xs.iter().zip(&ys).map(|(x, y)| (x - mx) * (y - my)).sum();
+    let vx: f64 = xs.iter().map(|x| (x - mx).powi(2)).sum();
+    let vy: f64 = ys.iter().map(|y| (y - my).powi(2)).sum();
+    let gaps: Vec<f64> = xs.iter().zip(&ys).map(|(x, y)| (x - y).abs()).collect();
+    Some(Row {
+        name: path.file_name()?.to_string_lossy().into_owned(),
+        modules: xs.len(),
+        booked: booked(&pair.file).unwrap_or(f64::NAN),
+        theirs: theirs.near * 100.0,
+        theirs_diffuse_pct,
+        ours: ours.near * 100.0,
+        r: if vx > 1e-12 && vy > 1e-12 {
+            cov / (vx * vy).sqrt()
+        } else {
+            f64::NAN
+        },
+        mae: gaps.iter().sum::<f64>() / n,
+        within: gaps.iter().filter(|g| **g <= 2.0).count() as f64 / n,
+    })
+}
+
+fn one(path: &Path) {
+    let pair = load(path).expect("no PV*SOL shading in the file");
+    let (ours, theirs, diffuse) = maps(&pair).expect("modules not matched");
+    println!(
+        "{} modules | PV*SOL booked {:.2} % | PV*SOL per module {:.2} % (horizon {:.2}, mean diffuse masked {diffuse:.1} %) | PV Studio {:.2} % (horizon {:.2})",
+        ours.modules.len(),
+        booked(&pair.file).unwrap_or(f64::NAN),
+        (theirs.horizon + theirs.near) * 100.0,
+        theirs.horizon * 100.0,
+        (ours.horizon + ours.near) * 100.0,
+        ours.horizon * 100.0
+    );
+    if let Some(r) = pair.file.results.as_ref() {
+        let i = &r.irradiance;
+        let poa = i.global_horizontal + i.tilt_gain + i.ground_reflection;
+        println!(
+            "PV*SOL balance: horizon {:.2} % of the irradiation, 3-D module shading {:.2} % of the energy",
+            -i.horizon_shading / poa * 100.0,
+            -r.pv.module_shading / r.pv.nominal * 100.0
+        );
+    }
+    let p = &pair.out.project;
+    let att = pv_pvsol::shading::attach(&pair.file, &pair.out).unwrap();
+    let data = pair.file.module_shading.as_ref().unwrap();
+    // Per array: mean near shading, both sides, and the module-level correlation inside.
+    for (k, arr) in p.arrays.iter().enumerate() {
+        let pairs: Vec<(f64, f64)> = ours
+            .modules
+            .iter()
+            .zip(&theirs.modules)
+            .filter(|(o, _)| p.modules[o.module_id.0 as usize].array_id == arr.id)
+            .map(|(o, t)| (total(o), total(t)))
+            .collect();
+        if pairs.is_empty() {
+            continue;
+        }
+        let n = pairs.len() as f64;
+        let (mx, my) = pairs
+            .iter()
+            .fold((0.0, 0.0), |s, q| (s.0 + q.0 / n, s.1 + q.1 / n));
+        let cov: f64 = pairs.iter().map(|q| (q.0 - mx) * (q.1 - my)).sum();
+        let vx: f64 = pairs.iter().map(|q| (q.0 - mx).powi(2)).sum();
+        let vy: f64 = pairs.iter().map(|q| (q.1 - my).powi(2)).sum();
+        println!(
+            "  array {k:2}: {:4} modules | PV Studio {mx:5.1} | PV*SOL {my:5.1} | r {:5.2}",
+            pairs.len(),
+            cov / (vx * vy).sqrt()
+        );
+    }
+    // The least shaded module for PV Studio: PV*SOL's beam shading by sun elevation and side.
+    if let Some(o) = ours
+        .modules
+        .iter()
+        .min_by(|a, b| total(a).total_cmp(&total(b)))
+    {
+        let k = att.index_of(o.module_id).unwrap();
+        let w = p.site.weather.as_ref().unwrap();
+        let (lat, lon) = p
+            .site
+            .location
+            .as_ref()
+            .map_or((w.lat_deg, w.lon_deg), |l| (l.lat_deg, l.lon_deg));
+        // [elevation band][east, south, west, north]: (hours, sum of shaded %).
+        let mut bands = [[(0u32, 0.0f64); 4]; 4];
+        for h in 0..8759usize {
+            let thirds = data.direct(h + 1, k);
+            if thirds.iter().any(|&x| x > 100) || w.ghi_w_m2[h] <= 0.0 {
+                continue;
+            }
+            let sun = pv_solar::sun::position(lat, lon, (h / 24) as u32 + 1, (h % 24) as f64 + 0.5);
+            let el = 90.0 - sun.zenith_deg;
+            let b = match el {
+                e if e < 5.0 => 0,
+                e if e < 10.0 => 1,
+                e if e < 20.0 => 2,
+                _ => 3,
+            };
+            let side = (((sun.azimuth_deg - 45.0).rem_euclid(360.0)) / 90.0) as usize % 4;
+            let s = &mut bands[b][side];
+            s.0 += 1;
+            s.1 += thirds.iter().map(|&x| f64::from(x)).sum::<f64>() / 3.0;
+        }
+        println!(
+            "least shaded module {} (PV Studio {:.1} %, PV*SOL {:.1} %): PV*SOL beam shaded, mean % (hours) by sun elevation, E/S/W/N",
+            o.module_id.0,
+            total(o),
+            theirs
+                .modules
+                .iter()
+                .find(|t| t.module_id == o.module_id)
+                .map_or(f64::NAN, total)
+        );
+        let m = &p.modules[o.module_id.0 as usize];
+        if let Some((_, frame)) = p.module_context(m) {
+            let c = frame.uv_to_world(m.u, m.v);
+            println!(
+                "    array {:?} | centre E {:.1} N {:.1} up {:.2}",
+                p.arrays.iter().position(|a| a.id == m.array_id),
+                c[0],
+                c[1],
+                c[2]
+            );
+        }
+        for (b, name) in bands.iter().zip(["0–5°", "5–10°", "10–20°", ">20°"]) {
+            println!(
+                "    {name:>6}: {}",
+                b.iter()
+                    .map(|(n, s)| format!(
+                        "{:5.1} ({n:4})",
+                        if *n > 0 { s / f64::from(*n) } else { 0.0 }
+                    ))
+                    .collect::<Vec<_>>()
+                    .join("  ")
+            );
+        }
+    }
+    let mut both: Vec<_> = ours.modules.iter().zip(&theirs.modules).collect();
+    both.sort_by(|a, b| {
+        (total(b.0) - total(b.1))
+            .abs()
+            .total_cmp(&(total(a.0) - total(a.1)).abs())
+    });
+    let top = std::env::var("TOP")
+        .ok()
+        .and_then(|t| t.parse().ok())
+        .unwrap_or(30);
+    for (o, t) in both.into_iter().take(top) {
+        let m = &p.modules[o.module_id.0 as usize];
+        let k = att.index_of(o.module_id).unwrap();
+        let face = p
+            .arrays
+            .iter()
+            .position(|a| a.id == m.array_id)
+            .unwrap_or(usize::MAX);
+        println!(
+            "  module {:4} array {face:2} row {:2} col {:2} | PV Studio {:5.1} (near {:5.1}) | PV*SOL {:5.1} (diffuse masked {:3} %) | gap {:+5.1}",
+            o.module_id.0,
+            m.row,
+            m.col,
+            total(o),
+            o.near * 100.0,
+            total(t),
+            data.diffuse_pct[k],
+            total(o) - total(t)
+        );
+        // Where it is, and the shading objects within 6 m.
+        let Some((_, frame)) = p.module_context(m) else {
+            continue;
+        };
+        let c = frame.uv_to_world(m.u, m.v);
+        let mut near: Vec<(f64, String)> = p
+            .site
+            .objects
+            .iter()
+            .filter_map(|ob| {
+                let n = ob.outline.len().max(1) as f64;
+                let (x, y) = ob
+                    .outline
+                    .iter()
+                    .fold((0.0, 0.0), |s, q| (s.0 + q[0] / n, s.1 + q[1] / n));
+                let d = (x - c[0]).hypot(y - c[1]);
+                let top = ob.outline.iter().map(|q| q[2]).fold(f64::MIN, f64::max) + ob.height_m;
+                (d <= 6.0).then(|| {
+                    (
+                        d,
+                        format!(
+                            "{} at {d:.1} m {:.0}°, top {:+.2} m",
+                            ob.name,
+                            (x - c[0]).atan2(y - c[1]).to_degrees().rem_euclid(360.0),
+                            top - c[2]
+                        ),
+                    )
+                })
+            })
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        println!(
+            "      centre E {:.1} N {:.1} up {:.2} | {}",
+            c[0],
+            c[1],
+            c[2],
+            near.into_iter().map(|x| x.1).collect::<Vec<_>>().join("; ")
+        );
+    }
+}
+
+fn main() {
+    let arg = std::env::args().nth(1).expect("directory or file");
+    let path = Path::new(&arg);
+    if path.is_file() {
+        one(path);
+        return;
+    }
+    let mut files = Vec::new();
+    walk(path, &mut files);
+    let mut rows: Vec<Row> = std::thread::scope(|s| {
+        let chunk = files.len().div_ceil(16).max(1);
+        let handles: Vec<_> = files
+            .chunks(chunk)
+            .map(|part| s.spawn(move || part.iter().filter_map(|f| row(f)).collect::<Vec<_>>()))
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect()
+    });
+    rows.sort_by(|a, b| {
+        (b.ours - b.theirs)
+            .abs()
+            .total_cmp(&(a.ours - a.theirs).abs())
+    });
+    println!(
+        "{:>5} {:>7} {:>7} {:>7} {:>6} {:>6} {:>5} {:>5}  project",
+        "mods", "booked", "PV*SOL", "ours", "diff%", "r", "MAE", "≤2pt"
+    );
+    for r in &rows {
+        println!(
+            "{:5} {:7.2} {:7.2} {:7.2} {:6.1} {:6.2} {:5.2} {:4.0}%  {}",
+            r.modules,
+            r.booked,
+            r.theirs,
+            r.ours,
+            r.theirs_diffuse_pct,
+            r.r,
+            r.mae,
+            r.within * 100.0,
+            r.name
+        );
+    }
+    let n = rows.len();
+    if n == 0 {
+        println!("no project with PV*SOL module shading");
+        return;
+    }
+    let median = |mut v: Vec<f64>| {
+        v.retain(|x| x.is_finite());
+        v.sort_by(f64::total_cmp);
+        v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
+    };
+    let modules: usize = rows.iter().map(|r| r.modules).sum();
+    let within: f64 = rows
+        .iter()
+        .map(|r| r.within * r.modules as f64)
+        .sum::<f64>();
+    println!(
+        "\n{n} projects, {modules} modules | median gap (ours − PV*SOL) {:+.2} pt | median MAE {:.2} pt | median r {:.2} | modules within 2 pt {:.0} %",
+        median(rows.iter().map(|r| r.ours - r.theirs).collect()),
+        median(rows.iter().map(|r| r.mae).collect()),
+        median(rows.iter().map(|r| r.r).collect()),
+        within / modules as f64 * 100.0
+    );
+    println!(
+        "PV*SOL per module − PV*SOL booked (irradiance vs energy share): median {:+.2} pt",
+        median(rows.iter().map(|r| r.theirs - r.booked).collect())
+    );
+}

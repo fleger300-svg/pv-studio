@@ -418,6 +418,48 @@ fn the_shading_of_each_module_adds_up_to_the_balance() {
         .all(|x| (x.horizon - map.horizon).abs() < 1e-12));
 }
 
+/// An external shading that shades the beam of every module fully, or puts the sun behind
+/// its horizon, and masks a fixed share of the sky diffuse.
+struct Fixed {
+    beam: pv_solar::module_shading::ExternalBeam,
+    diffuse: f64,
+}
+
+impl pv_solar::module_shading::ExternalShading for Fixed {
+    fn beam(&self, _: pv_model::ModuleId, _: usize) -> pv_solar::module_shading::ExternalBeam {
+        self.beam
+    }
+    fn diffuse(&self, _: pv_model::ModuleId) -> f64 {
+        self.diffuse
+    }
+}
+
+#[test]
+fn an_external_shading_is_booked_on_pv_studio_irradiance() {
+    use pv_solar::module_shading::{external_module_shading, ExternalBeam};
+    let p = located(ref_a_roof1());
+    let a = SimulationAssumptions::default();
+    let open =
+        |beam, diffuse| external_module_shading(&p, a.albedo, &Fixed { beam, diffuse }).unwrap();
+    // Nothing shaded: nothing lost.
+    let none = open(ExternalBeam::Shaded(0.0), 0.0);
+    assert!(none.near.abs() < 1e-12 && none.horizon.abs() < 1e-12);
+    // Beam and sky diffuse all lost: only the ground reflection is left (a few %).
+    let all = open(ExternalBeam::Shaded(1.0), 1.0);
+    assert!(all.horizon.abs() < 1e-12);
+    assert!((0.9..1.0).contains(&all.near), "{all:?}");
+    // The beam behind the horizon is booked as horizon, the same amount.
+    let beam = open(ExternalBeam::Shaded(1.0), 0.0);
+    let behind = open(ExternalBeam::BehindHorizon, 0.0);
+    assert!((beam.near - behind.horizon).abs() < 1e-12 && behind.near.abs() < 1e-12);
+    let active = p
+        .modules
+        .iter()
+        .filter(|m| m.state == pv_model::ModuleState::Active)
+        .count();
+    assert_eq!(all.modules.len(), active);
+}
+
 #[test]
 fn the_roof_map_shows_the_chimney_shadow_and_the_horizon_everywhere() {
     let mut p = located(ref_a_roof1());

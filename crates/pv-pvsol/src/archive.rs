@@ -30,6 +30,8 @@ fn wanted(name: &str) -> bool {
             | "Visu3D/ProjDaten.xml"
             | "Visu3D/MoSys.xml"
             | "Visu3D/BasisHorizont.txt"
+            | "Visu3D/DirektAbschattungsgrade.bin"
+            | "Visu3D/DiffusAbschattungsgrade.bin"
     ) || (name.ends_with(".wbv") && !name.contains('/'))
 }
 

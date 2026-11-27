@@ -15,6 +15,7 @@ pub mod guid;
 pub mod heightmap;
 pub mod import;
 pub mod results;
+pub mod shading;
 pub mod weather;
 pub mod wiring;
 pub mod xml;
@@ -26,6 +27,7 @@ pub use db::PvsolDb;
 pub use geometry::Scene;
 pub use import::{import, ImportNote, ImportOutcome};
 pub use results::PvsolResults;
+pub use shading::PvsolModuleShading;
 pub use weather::PvsolWeather;
 pub use wiring::WiredInverter;
 
@@ -94,6 +96,8 @@ pub struct PvsolFile {
     pub cut_margin_m: f64,
     /// Far horizon profile (`Visu3D/BasisHorizont.txt`): `[azimuth°, elevation°]`, sorted.
     pub horizon: Option<Vec<[f64; 2]>>,
+    /// PV*SOL's own shading per module (its 3-D shading analysis), when the archive holds it.
+    pub module_shading: Option<PvsolModuleShading>,
 }
 
 fn xml_entry(a: &Archive, name: &str) -> Result<Option<xml::Node>, ReadError> {
@@ -194,6 +198,10 @@ pub fn read_archive(a: &Archive) -> Result<PvsolFile, ReadError> {
         results,
         height_map,
         horizon: a.get("Visu3D/BasisHorizont.txt").and_then(parse_horizon),
+        module_shading: a
+            .get("Visu3D/DirektAbschattungsgrade.bin")
+            .zip(a.get("Visu3D/DiffusAbschattungsgrade.bin"))
+            .and_then(|(d, f)| shading::parse(d, f)),
         cut_margin_m: proj
             .as_ref()
             .and_then(|p| p.f64_at("GelaendeModell/AddDist"))

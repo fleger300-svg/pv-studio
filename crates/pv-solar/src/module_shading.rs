@@ -41,11 +41,51 @@ struct Sums {
     near: f64,
 }
 
+/// The beam of one module at one hour, as another tool's shading analysis saw it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ExternalBeam {
+    /// Share of the beam shaded (0–1); 0 also when the tool saw no sun.
+    Shaded(f64),
+    /// The sun is behind the tool's far horizon.
+    BehindHorizon,
+}
+
+/// Shading per module computed by another tool (PV*SOL), to be booked on PV Studio's own
+/// irradiance so that both are compared on the same quantities.
+pub trait ExternalShading {
+    /// The beam of `module` at `hour` of the weather year (0–8759).
+    fn beam(&self, module: ModuleId, hour: usize) -> ExternalBeam;
+    /// Share of the module's sky diffuse masked (0–1), far horizon included.
+    fn diffuse(&self, module: ModuleId) -> f64;
+}
+
 /// Shading of each active module of `project` over its weather year.
 ///
 /// # Errors
 /// [`NotSimulated`] without weather or without active modules on a roof face.
 pub fn module_shading(project: &Project, albedo: f64) -> Result<ShadingMap, NotSimulated> {
+    shading(project, albedo, None)
+}
+
+/// [`module_shading`] with the beam and sky diffuse shading of `external` instead of PV
+/// Studio's: horizon = beam behind the external horizon, near = the rest. Only the modules
+/// of `project` are booked.
+///
+/// # Errors
+/// See [`module_shading`].
+pub fn external_module_shading(
+    project: &Project,
+    albedo: f64,
+    external: &dyn ExternalShading,
+) -> Result<ShadingMap, NotSimulated> {
+    shading(project, albedo, Some(external))
+}
+
+fn shading(
+    project: &Project,
+    albedo: f64,
+    external: Option<&dyn ExternalShading>,
+) -> Result<ShadingMap, NotSimulated> {
     let w = project
         .site
         .weather
@@ -127,6 +167,18 @@ pub fn module_shading(project: &Project, albedo: f64) -> Result<ShadingMap, NotS
             };
             let h_iso = iso * shade.horizon_view(a.id);
             let horizon = gpoa - (direct + h_iso + poa.ground);
+            if let Some(ext) = external {
+                let beam = poa.beam + poa.circumsolar;
+                for (&(id, _), m) in a.modules.iter().zip(s.iter_mut()) {
+                    m.poa += gpoa;
+                    match ext.beam(id, h) {
+                        ExternalBeam::BehindHorizon => m.horizon += beam,
+                        ExternalBeam::Shaded(x) => m.near += beam * x.clamp(0.0, 1.0),
+                    }
+                    m.near += iso * ext.diffuse(id).clamp(0.0, 1.0);
+                }
+                continue;
+            }
             for (&(_, i), m) in a.modules.iter().zip(s.iter_mut()) {
                 let lit = match bin {
                     Some(bin) if direct > 0.0 => 1.0 - shade.module_beam_shade(a.id, bin, month, i),

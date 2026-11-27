@@ -52,6 +52,8 @@ impl ImportNote {
 pub struct ImportOutcome {
     pub project: Project,
     pub notes: Vec<ImportNote>,
+    /// Imported modules by PV*SOL GUID (normalised).
+    pub module_refs: HashMap<String, ModuleRef>,
 }
 
 /// Margin around the modules when a roof face is sized from its formations [m].
@@ -711,7 +713,11 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
             _ => notes.push(ImportNote::new("pvsol.note.surroundingsSkipped")),
         }
     }
-    Ok(ImportOutcome { project, notes })
+    Ok(ImportOutcome {
+        project,
+        notes,
+        module_refs,
+    })
 }
 
 /// Is `p` inside the polygon (even-odd rule)?
