@@ -51,6 +51,45 @@ fn load(path: &Path) -> Option<Pair> {
     let file = pv_pvsol::read(&std::fs::read(path).ok()?).ok()?;
     file.module_shading.as_ref()?;
     let mut out = pv_pvsol::import(&file, "x").ok()?;
+    // Diagnosis: the surroundings moved by `DX`, `DY`, `DZ` metres (east, north, up).
+    let env_m = |k: &str| {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok())
+            .unwrap_or(0.0)
+    };
+    if let Some(s) = out.project.site.surroundings.as_mut() {
+        s.origin_east_m += env_m("DX");
+        s.origin_north_m += env_m("DY");
+        let dz = (env_m("DZ") * 100.0).round() as i32;
+        s.heights_cm
+            .iter_mut()
+            .filter(|c| **c != pv_model::Surroundings::CUT)
+            .for_each(|c| *c += dz);
+    }
+    // Diagnosis: another reading of PV*SOL's boxes (`BOX` = centre | fx | fz | fxz): the
+    // `Position` as the box's centre, or its sides going the other way along local x / z.
+    if let Ok(mode) = std::env::var("BOX") {
+        for ob in &mut out.project.site.objects {
+            let o = &mut ob.outline;
+            if o.len() != 4 || ((o[2][0] - o[0][0]).hypot(o[2][1] - o[0][1])) > 6.0 {
+                continue;
+            }
+            let v1 = [o[1][0] - o[0][0], o[1][1] - o[0][1]];
+            let v3 = [o[3][0] - o[0][0], o[3][1] - o[0][1]];
+            let (a, b) = match mode.as_str() {
+                "centre" => (0.5, 0.5),
+                "fx" => (1.0, 0.0),
+                "fz" => (0.0, 1.0),
+                "fxz" => (1.0, 1.0),
+                _ => (0.0, 0.0),
+            };
+            for q in o.iter_mut() {
+                q[0] -= a * v1[0] + b * v3[0];
+                q[1] -= a * v1[1] + b * v3[1];
+            }
+        }
+    }
     if std::env::var("NO_SURROUNDINGS").is_ok() {
         // Diagnosis: PV Studio without the height map's surroundings (keeps the flag that
         // the project had them).
@@ -169,21 +208,42 @@ fn one(path: &Path) {
             cov / (vx * vy).sqrt()
         );
     }
-    // The least shaded module for PV Studio: PV*SOL's beam shading by sun elevation and side.
-    if let Some(o) = ours
+    // One module (`MODULE=id`, else the least shaded for PV Studio): the beam shading of both
+    // by sun elevation and side.
+    let chosen: Option<u32> = std::env::var("MODULE").ok().and_then(|m| m.parse().ok());
+    let pick = ours
         .modules
         .iter()
-        .min_by(|a, b| total(a).total_cmp(&total(b)))
-    {
+        .find(|m| Some(m.module_id.0) == chosen)
+        .or_else(|| {
+            ours.modules
+                .iter()
+                .min_by(|a, b| total(a).total_cmp(&total(b)))
+        });
+    if let Some(o) = pick {
         let k = att.index_of(o.module_id).unwrap();
+        let pm = &p.modules[o.module_id.0 as usize];
+        let mut shade = pv_solar::shade::ShadeModel::new(p);
+        let mi = shade
+            .module_index(pv_model::ModuleRef {
+                array: pm.array_id,
+                row: pm.row,
+                col: pm.col,
+            })
+            .unwrap();
         let w = p.site.weather.as_ref().unwrap();
         let (lat, lon) = p
             .site
             .location
             .as_ref()
             .map_or((w.lat_deg, w.lon_deg), |l| (l.lat_deg, l.lon_deg));
-        // [elevation band][east, south, west, north]: (hours, sum of shaded %).
-        let mut bands = [[(0u32, 0.0f64); 4]; 4];
+        // [elevation band][east, south, west, north]: (hours, PV*SOL shaded %, ours %).
+        let mut bands = [[(0u32, 0.0f64, 0.0f64); 4]; 4];
+        // Skyline per 10° of azimuth: the highest sun elevation still mostly shaded (≥ 50 %)
+        // and the lowest mostly lit, for PV*SOL and for PV Studio.
+        let mut sky = [[f64::NAN; 4]; 36];
+        let fmax = |a: f64, b: f64| if a.is_nan() { b } else { a.max(b) };
+        let fmin = |a: f64, b: f64| if a.is_nan() { b } else { a.min(b) };
         for h in 0..8759usize {
             let thirds = data.direct(h + 1, k);
             if thirds.iter().any(|&x| x > 100) || w.ghi_w_m2[h] <= 0.0 {
@@ -201,9 +261,46 @@ fn one(path: &Path) {
             let s = &mut bands[b][side];
             s.0 += 1;
             s.1 += thirds.iter().map(|&x| f64::from(x)).sum::<f64>() / 3.0;
+            if el > 0.0 {
+                let bin = pv_solar::shade::bin_of(sun.azimuth_deg, el);
+                let day = h / 24;
+                let month = [31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]
+                    .iter()
+                    .position(|&end| day < end)
+                    .unwrap_or(11);
+                let us = shade.module_beam_shade(pm.array_id, bin, month, mi);
+                s.2 += 100.0 * us;
+                let them = thirds.iter().map(|&x| f64::from(x)).sum::<f64>() / 300.0;
+                let a = ((sun.azimuth_deg.rem_euclid(360.0)) / 10.0) as usize % 36;
+                let row = &mut sky[a];
+                if them >= 0.5 {
+                    row[0] = fmax(row[0], el);
+                } else {
+                    row[1] = fmin(row[1], el);
+                }
+                if us >= 0.5 {
+                    row[2] = fmax(row[2], el);
+                } else {
+                    row[3] = fmin(row[3], el);
+                }
+            }
+        }
+        println!("    skyline (azimuth: PV*SOL shaded up to / lit from | PV Studio shaded up to / lit from) [°]");
+        for (a, row) in sky.iter().enumerate() {
+            if row.iter().all(|x| x.is_nan()) {
+                continue;
+            }
+            println!(
+                "      {:3}: {:5.1} / {:5.1} | {:5.1} / {:5.1}",
+                a * 10,
+                row[0],
+                row[1],
+                row[2],
+                row[3]
+            );
         }
         println!(
-            "least shaded module {} (PV Studio {:.1} %, PV*SOL {:.1} %): PV*SOL beam shaded, mean % (hours) by sun elevation, E/S/W/N",
+            "module {} (PV Studio {:.1} %, PV*SOL {:.1} %): beam shaded PV*SOL/PV Studio, mean % (hours) by sun elevation, E/S/W/N",
             o.module_id.0,
             total(o),
             theirs
@@ -227,10 +324,10 @@ fn one(path: &Path) {
             println!(
                 "    {name:>6}: {}",
                 b.iter()
-                    .map(|(n, s)| format!(
-                        "{:5.1} ({n:4})",
-                        if *n > 0 { s / f64::from(*n) } else { 0.0 }
-                    ))
+                    .map(|(n, s, us)| {
+                        let n = f64::from((*n).max(1));
+                        format!("{:5.1}/{:5.1} ({:4})", s / n, us / n, n)
+                    })
                     .collect::<Vec<_>>()
                     .join("  ")
             );
@@ -285,17 +382,52 @@ fn one(path: &Path) {
                 (d <= 6.0).then(|| {
                     (
                         d,
-                        format!(
-                            "{} at {d:.1} m {:.0}°, top {:+.2} m",
-                            ob.name,
-                            (x - c[0]).atan2(y - c[1]).to_degrees().rem_euclid(360.0),
-                            top - c[2]
-                        ),
+                        {
+                            let ext = |k: usize, f: fn(f64, f64) -> f64, s: f64| {
+                                ob.outline.iter().map(|q| q[k]).fold(s, f)
+                            };
+                            format!(
+                                "{} at {d:.1} m {:.0}°, top {:+.2} m [E {:.1}..{:.1} N {:.1}..{:.1} base {:.2}]",
+                                ob.name,
+                                (x - c[0]).atan2(y - c[1]).to_degrees().rem_euclid(360.0),
+                                top - c[2],
+                                ext(0, f64::min, f64::MAX),
+                                ext(0, f64::max, f64::MIN),
+                                ext(1, f64::min, f64::MAX),
+                                ext(1, f64::max, f64::MIN),
+                                ext(2, f64::min, f64::MAX),
+                            )
+                        },
                     )
                 })
             })
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // The closest other module (overlapping row modules show here).
+        if let Some((d, other, oc)) = p
+            .modules
+            .iter()
+            .filter(|x| x.id != m.id)
+            .filter_map(|x| {
+                let (_, f) = p.module_context(x)?;
+                let w = f.uv_to_world(x.u, x.v);
+                Some(((w[0] - c[0]).hypot(w[1] - c[1]), x, w))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+        {
+            near.insert(
+                0,
+                (
+                    d,
+                    format!(
+                        "closest module {} (array {:?}) at {d:.2} m, {:+.2} m up",
+                        other.id.0,
+                        p.arrays.iter().position(|a| a.id == other.array_id),
+                        oc[2] - c[2]
+                    ),
+                ),
+            );
+        }
         println!(
             "      centre E {:.1} N {:.1} up {:.2} | {}",
             c[0],

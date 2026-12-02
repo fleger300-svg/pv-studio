@@ -85,6 +85,65 @@ const FOOTPRINT_GROWTH_M: f64 = 6.0;
 /// Faces steeper than this are facades: the survey under their modules is not their roof.
 const FACADE_TILT_DEG: f64 = 60.0;
 
+/// Structures narrower than this and standing out by more than [`THIN_DROP_M`] are left out
+/// of the surroundings [m]: a surface model renders a crane jib, a mast or a cable as a
+/// solid wall down to the ground, whereas their lattice hardly shades (Perdonnet: a crane
+/// jib 2–3 m wide, 40 m above the street).
+pub const MIN_WIDTH_M: f64 = 3.0;
+/// How much higher than its surroundings (at [`MIN_WIDTH_M`]) a thin structure must stand to
+/// be left out [m]: tree tops and roof ridges, a few metres, stay.
+pub const THIN_DROP_M: f64 = 8.0;
+
+/// Sliding minimum (`max = false`) or maximum over `2 × half + 1` values along each line of
+/// `v` (`len` values from `start`, `stride` apart), in place.
+fn slide(
+    v: &mut [f64],
+    lines: usize,
+    line_step: usize,
+    len: usize,
+    stride: usize,
+    half: usize,
+    max: bool,
+) {
+    let mut deque: std::collections::VecDeque<usize> = std::collections::VecDeque::new();
+    let mut out = vec![0.0; len];
+    let worse = |a: f64, b: f64| if max { a <= b } else { a >= b };
+    for l in 0..lines {
+        let at = |k: usize| l * line_step + k * stride;
+        deque.clear();
+        let mut next = 0;
+        for (i, o) in out.iter_mut().enumerate() {
+            // Window [i − half, i + half].
+            while next < len && next <= i + half {
+                while deque.back().is_some_and(|&b| worse(v[at(b)], v[at(next)])) {
+                    deque.pop_back();
+                }
+                deque.push_back(next);
+                next += 1;
+            }
+            while deque.front().is_some_and(|&f| f + half < i) {
+                deque.pop_front();
+            }
+            *o = v[at(*deque.front().unwrap_or(&i))];
+        }
+        for (k, o) in out.iter().enumerate() {
+            v[at(k)] = *o;
+        }
+    }
+}
+
+/// Morphological opening of a `rows × cols` grid by a square of `2 × half + 1` cells: removes
+/// what is narrower than the square, keeps the rest.
+fn open(v: &mut [f64], cols: usize, rows: usize, half: usize) {
+    if half == 0 {
+        return;
+    }
+    slide(v, rows, cols, cols, 1, half, false);
+    slide(v, cols, 1, rows, cols, half, false);
+    slide(v, rows, cols, cols, 1, half, true);
+    slide(v, cols, 1, rows, cols, half, true);
+}
+
 /// Chamfer distance (in cells, 3-4 weights / 3) from every cell to the nearest `true` cell.
 fn distance(mask: &[bool], cols: usize, rows: usize) -> Vec<f32> {
     let mut d: Vec<f32> = mask
@@ -155,6 +214,11 @@ fn percentile(mut v: Vec<f64>, p: f64) -> Option<f64> {
 ///   the modules then stands more than [`MAX_ROOF_GAP_M`] above them; the ground read around
 ///   the cut-out (10th percentile of a [`GROUND_RING_M`] ring) is then the foot of the
 ///   building, `scene_ground_m` in the scene.
+/// - **Thin tall structures left out** (crane jibs, masts: narrower than [`MIN_WIDTH_M`],
+///   more than [`THIN_DROP_M`] above what surrounds them): a lattice hardly shades, and a
+///   construction crane is gone long before the plant's life is over. Checked on the corpus
+///   (Perdonnet 15.8 → 4.9 %, PV*SOL 5.5 %; the others within 0.5 pt but Atrium Montreux, a
+///   crane over the building site that PV*SOL's coarser mesh partly keeps).
 ///
 /// `modules`: centres `[east, north, up]` and the tilt of their face [°].
 ///
@@ -294,6 +358,24 @@ pub fn surroundings(
         h.base_m
     };
 
+    // Thin tall structures out (on the surface; the cut-out and the level above use the raw
+    // one): where the opening lowers the surface by more than THIN_DROP_M.
+    let raw: Vec<f64> = (0..rows * cols)
+        .map(|i| h.altitude(i / cols, i % cols))
+        .collect();
+    let mut surface = raw.clone();
+    open(
+        &mut surface,
+        cols,
+        rows,
+        (MIN_WIDTH_M / cell / 2.0).floor() as usize,
+    );
+    for (s, r) in surface.iter_mut().zip(&raw) {
+        if r - *s <= THIN_DROP_M {
+            *s = *r;
+        }
+    }
+
     let k = (CELL_M / cell).round().max(1.0) as usize;
     let (out_cols, out_rows) = (cols.div_ceil(k), rows.div_ceil(k));
     let mut heights = Vec::with_capacity(out_cols * out_rows);
@@ -303,7 +385,7 @@ pub fn surroundings(
             for rr in r * k..((r + 1) * k).min(rows) {
                 for cc in c * k..((c + 1) * k).min(cols) {
                     if dist[rr * cols + cc] > cut_cells {
-                        top = top.max(h.altitude(rr, cc));
+                        top = top.max(surface[rr * cols + cc]);
                     }
                 }
             }
@@ -346,6 +428,31 @@ mod tests {
     }
 
     #[test]
+    fn the_opening_removes_thin_structures_and_keeps_blocks() {
+        // 20 × 20 cells at 0: a 1-cell-wide line (column 3) at 30 and a 6 × 6 block at 10.
+        let (cols, rows) = (20usize, 20usize);
+        let mut v = vec![0.0; cols * rows];
+        for r in 0..rows {
+            v[r * cols + 3] = 30.0;
+        }
+        for r in 10..16 {
+            for c in 10..16 {
+                v[r * cols + c] = 10.0;
+            }
+        }
+        let raw = v.clone();
+        open(&mut v, cols, rows, 1);
+        assert!((0..rows).all(|r| v[r * cols + 3] == 0.0), "line removed");
+        for i in 0..cols * rows {
+            if raw[i] == 10.0 {
+                assert_eq!(v[i], 10.0, "block kept at {i}");
+            } else if i % cols != 3 {
+                assert_eq!(v[i], raw[i]);
+            }
+        }
+    }
+
+    #[test]
     fn reads_column_by_column() {
         let h = parse(&sample()).unwrap();
         assert_eq!((h.cols, h.rows), (4, 3));
@@ -357,14 +464,15 @@ mod tests {
     #[test]
     fn cuts_the_own_building_and_keeps_the_neighbours() {
         // 10 × 10 m at 0.1 m, ground at 100 m; the project's building (cells 40..60, +6 m)
-        // under a module at the scene origin; a neighbour in the north-east corner (+10 m).
+        // under a module at the scene origin; a neighbour in the north-east corner (+10 m,
+        // 3.5 m wide: wider than the thin structures left out).
         let (cols, rows) = (100usize, 100usize);
         let mut cm = vec![0u16; cols * rows];
         for r in 0..rows {
             for c in 0..cols {
                 if (40..60).contains(&r) && (40..60).contains(&c) {
                     cm[r * cols + c] = 600;
-                } else if r < 10 && c >= 80 {
+                } else if r < 35 && c >= 65 {
                     cm[r * cols + c] = 1000;
                 }
             }
