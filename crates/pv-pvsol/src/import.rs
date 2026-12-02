@@ -946,29 +946,12 @@ fn plan_rows(file: &PvsolFile, rf: &RowFormation) -> Option<RowPlan> {
     };
     let gap = rack.map_or(0.005, |m| m.gap_m);
 
-    // Row offsets in PV*SOL's face frame, split into the pitch (the axis the rows step
-    // along) and the along-the-row component.
-    let r0 = rf.rows[0].corner_uv;
-    let deltas: Vec<[f64; 2]> = rf
-        .rows
-        .iter()
-        .map(|r| [r.corner_uv[0] - r0[0], r.corner_uv[1] - r0[1]])
-        .collect();
-    let spread = |k: usize| deltas.iter().map(|d| d[k].abs()).fold(0.0, f64::max);
-    let pitch_axis = usize::from(spread(1) > spread(0));
-    let sign = if deltas.iter().map(|d| d[pitch_axis]).sum::<f64>() < 0.0 {
-        -1.0
-    } else {
-        1.0
-    };
-    let local: Vec<[f64; 2]> = deltas
-        .iter()
-        .map(|d| [sign * d[1 - pitch_axis], sign * d[pitch_axis]])
-        .collect();
+    let half_count = rf.rows.iter().map(|r| r.halves.len()).max().unwrap_or(0);
+    let half_depth = slant * rack_tilt.to_radians().cos();
+    let local = row_corners(file, rf, az0, along + gap, [along, half_depth], half_depth);
 
     let mut halves = Vec::new();
     let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
-    let half_count = rf.rows.iter().map(|r| r.halves.len()).max().unwrap_or(0);
     // Half rows that belong to no module area are not part of PV*SOL's configuration (left
     // in the scene, not simulated): they are not imported.
     let in_config = |id: &str| file.form_areas.is_empty() || file.form_areas.contains_key(id);
@@ -1017,8 +1000,13 @@ fn plan_rows(file: &PvsolFile, rf: &RowFormation) -> Option<RowPlan> {
         if slots.is_empty() {
             continue;
         }
+        let (v_lo, v_hi) = local
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), l| {
+                (a.min(l[1]), b.max(l[1]))
+            });
         let pitch = if local.len() > 1 {
-            (local[local.len() - 1][1] - local[0][1]) / (local.len() - 1) as f64
+            (v_hi - v_lo) / (local.len() - 1) as f64
         } else {
             2.0 * d
         };
@@ -1089,6 +1077,101 @@ fn plan_rows(file: &PvsolFile, rf: &RowFormation) -> Option<RowPlan> {
         },
         halves,
     })
+}
+
+/// Each row's corner (where its first module starts, its first half nearest) in the
+/// formation's frame (`RoofFrame` facing `az0`, origin at the formation's `Position`).
+///
+/// PV*SOL places the rows in the face's own `(u, v)` frame, whose direction comes from the
+/// objects on the face ([`Scene::face_frames`]); the formation's `Position` is the face point
+/// `pos_uv`, the smallest `u` and `v` of its rows. A row's point is its corner in the
+/// formation's own frame, the modules going from it along our `u` and the halves along our
+/// `v` (checked on the corpus: no module overlaps another or a box, unlike the corner of
+/// the row's footprint in the face frame).
+///
+/// Without a fitted frame (a face with one object), the face frame is taken square to the
+/// formation's, turned the way that keeps the formation's modules apart (`cell`: a module's
+/// pitch along the row, `module`: its footprint, `half_depth`: a half's depth).
+fn row_corners(
+    file: &PvsolFile,
+    rf: &RowFormation,
+    az0: f64,
+    cell: f64,
+    module: [f64; 2],
+    half_depth: f64,
+) -> Vec<[f64; 2]> {
+    let fitted = file
+        .scene
+        .as_ref()
+        .and_then(|s| s.face_frames.get(&rf.face))
+        .copied();
+    if let Some(theta) = fitted {
+        return corners_in_frame(rf, az0, theta);
+    }
+    // Candidates in order of preference: the formation's own frame first.
+    let mut best: Option<(usize, Vec<[f64; 2]>)> = None;
+    for turn in [-90.0, 180.0, 90.0, 0.0] {
+        let c = corners_in_frame(rf, az0, az0 + turn);
+        let n = row_overlaps(rf, &c, cell, module, half_depth);
+        if best.as_ref().is_none_or(|(b, _)| n < *b) {
+            best = Some((n, c));
+        }
+        if n == 0 {
+            break;
+        }
+    }
+    best.map(|(_, c)| c).unwrap_or_default()
+}
+
+/// The rows' corners in the formation's frame for a face `u` axis at compass `theta`.
+fn corners_in_frame(rf: &RowFormation, az0: f64, theta: f64) -> Vec<[f64; 2]> {
+    let fr = pv_model::RoofFrame::new([0.0; 3], 0.0, az0);
+    let (au, av) = ([fr.axis_u[0], fr.axis_u[1]], [fr.axis_v[0], fr.axis_v[1]]);
+    let theta = theta.to_radians();
+    // Face axes, east/north: u at compass `theta`, v turned 90° anticlockwise.
+    let (fu, fv) = ([theta.sin(), theta.cos()], [-theta.cos(), theta.sin()]);
+    let dot = |a: [f64; 2], b: [f64; 2]| a[0] * b[0] + a[1] * b[1];
+    rf.rows
+        .iter()
+        .map(|r| {
+            let (du, dv) = (r.corner_uv[0] - rf.pos_uv[0], r.corner_uv[1] - rf.pos_uv[1]);
+            let w = [du * fu[0] + dv * fv[0], du * fu[1] + dv * fv[1]];
+            [dot(w, au), dot(w, av)]
+        })
+        .collect()
+}
+
+/// Overlapping pairs of the formation's module footprints with the rows at `corners`.
+fn row_overlaps(
+    rf: &RowFormation,
+    corners: &[[f64; 2]],
+    cell: f64,
+    module: [f64; 2],
+    half_depth: f64,
+) -> usize {
+    const EPS: f64 = 0.05;
+    let rects: Vec<[f64; 2]> = rf
+        .rows
+        .iter()
+        .zip(corners)
+        .flat_map(|(r, c)| {
+            r.halves.iter().enumerate().flat_map(move |(h, half)| {
+                half.modules
+                    .iter()
+                    .map(move |m| [c[0] + f64::from(m.col) * cell, c[1] + h as f64 * half_depth])
+            })
+        })
+        .collect();
+    let (w, d) = (module[0] - 2.0 * EPS, module[1] - 2.0 * EPS);
+    let mut n = 0;
+    for (i, a) in rects.iter().enumerate() {
+        for b in &rects[i + 1..] {
+            if (a[0] - b[0]).abs() < w && (a[1] - b[1]).abs() < d {
+                n += 1;
+            }
+        }
+    }
+    n
 }
 
 fn rect_corners(f: &RoofFace) -> Vec<[f64; 3]> {

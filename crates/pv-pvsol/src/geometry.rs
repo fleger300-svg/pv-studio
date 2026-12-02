@@ -1,23 +1,23 @@
 //! `Visu3D/GeometrischeDaten.xml`: the PV*SOL 3-D scene.
 //!
 //! **World frame.** PV*SOL's scene is left-handed: `X` west, `Y` up, `Z` south (checked on
-//! project A: the roof faces facing 190° lie on the `+Z` side of their ridge, and the open
-//! map area is rotated by 180° from map coordinates east/north). Here every point is
-//! converted to PV Studio's ENU: `east = −X`, `north = −Z`, `up = Y`.
+//! project A: the roof faces facing 190Â° lie on the `+Z` side of their ridge, and the open
+//! map area is rotated by 180Â° from map coordinates east/north). Here every point is
+//! converted to PV Studio's ENU: `east = âˆ’X`, `north = âˆ’Z`, `up = Y`.
 //!
 //! **Module formations** (`AnwObjTyp` 33) lie in the plane of a roof face. `Position` is
 //! the formation's lower-left corner (world), `PosAufBezugsFL` the same corner in the face's
-//! own `(u, v)` frame — `u` along the eave to the right of a viewer looking up the slope,
+//! own `(u, v)` frame â€” `u` along the eave to the right of a viewer looking up the slope,
 //! `v` up the slope, exactly PV Studio's roof frame. `Rotation`: compass azimuth the modules
-//! face, and zenith angle of the plane (`tilt = 90° − zenith`). Modules sit on a grid of
-//! `AnzModuleSp` rows (`Zeile`, 0 at the eave) × `AnzModuleZe` columns (`Spalte`, 0 on the
+//! face, and zenith angle of the plane (`tilt = 90Â° âˆ’ zenith`). Modules sit on a grid of
+//! `AnzModuleSp` rows (`Zeile`, 0 at the eave) Ã— `AnzModuleZe` columns (`Spalte`, 0 on the
 //! left), separated by `AbstandModule`; the reference module (`SignaturRefModul`, an object
 //! of type 37) gives the module's size along the row (`Ebene1/BreiteR`) and up the slope
 //! (`Ebene2/Hoehe`). Checked against the cable points of `Kabel.xml`, which carry module
 //! centres in face coordinates.
 //!
 //! **Parametric buildings** (`AnwObjTyp` 15, `VarHaus`): storeys (`Etage`, type 91) are
-//! boxes `BreiteR × TiefeR × Hoehe` whose `Position` is a footprint corner, rotated by the
+//! boxes `BreiteR Ã— TiefeR Ã— Hoehe` whose `Position` is a footprint corner, rotated by the
 //! building's azimuth; the roof storey (type 92) is not decoded (the roof faces come from the
 //! formations on them).
 //!
@@ -25,20 +25,22 @@
 //!
 //! **Shading objects** ([`SceneObject`]) come in four layouts: parametric buildings
 //! (`VarHaus`, types 15, 16, 18, 67), outlines extruded by a height (`HuellFlaechenObj`:
-//! free buildings, parapets — the outline is in the object's frame rotated by its azimuth,
+//! free buildings, parapets â€” the outline is in the object's frame rotated by its azimuth,
 //! from its `Position`), trees (`Baum`: trunk, crown, crown shading by month) and flat
 //! 3-D polygons (`Polygon3D`: corners in the plane of the object, `PosAufBezugsFL` being
-//! `Position`); any other object with a `ZweifacheSkalierung` is a box `BreiteR × TiefeR ×
+//! `Position`); any other object with a `ZweifacheSkalierung` is a box `BreiteR Ã— TiefeR Ã—
 //! Hoehe` from its corner (chimneys, vent pipes, party walls). Saw-tooth roofs are not
 //! decoded yet.
 //!
 //! **Dormers** (`Gaube`, types 40 shed, 42 triangular, 43 gable) stand on a roof face and
-//! have two parts in the object's frame: a storey (type 91, a box `BreiteR × TiefeR × Hoehe`
+//! have two parts in the object's frame: a storey (type 91, a box `BreiteR Ã— TiefeR Ã— Hoehe`
 //! of `Ebene2` from its corner, its front wall at the corner, its depth going into the main
-//! roof) and a roof (type 92) joining the rectangle `Ebene1` (`BreiteR × TiefeR`, at the top
+//! roof) and a roof (type 92) joining the rectangle `Ebene1` (`BreiteR Ã— TiefeR`, at the top
 //! of the storey) to the rectangle of `Ebene2`, `Hoehe` higher, offset by `BreiteL`/`TiefeL`,
-//! `BreiteR × TiefeR` in size (a ridge is a rectangle of no width; it may reach back past the
+//! `BreiteR Ã— TiefeR` in size (a ridge is a rectangle of no width; it may reach back past the
 //! storey, into the main roof).
+
+use std::collections::BTreeMap;
 
 use crate::guid;
 use crate::xml::Node;
@@ -199,12 +201,16 @@ pub struct Scene {
     pub others: Vec<OtherObject>,
     /// The map section (aerial image and height map), when the project has one.
     pub map: Option<MapSection>,
+    /// Compass direction of the `u` axis of the faces' own `(u, v)` frames (`v` is `u`
+    /// turned 90Â° anticlockwise seen from above), fitted on the objects placed on each face;
+    /// only faces with objects far enough apart.
+    pub face_frames: BTreeMap<FaceKey, f64>,
 }
 
 /// The rectangular map section of the scene (`AnwObjTyp` 65): what `HeightMap.bin` covers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MapSection {
-    /// ENU of the `Position` corner (south-west for the usual 180° rotation).
+    /// ENU of the `Position` corner (south-west for the usual 180Â° rotation).
     pub corner: [f64; 2],
     /// Extent along the map's width (east) and depth (north) [m].
     pub width_m: f64,
@@ -302,7 +308,7 @@ fn shape_of(o: &Node, on_object: i32) -> Option<SceneShape> {
             height_m: height,
         });
     }
-    // A box: footprint `BreiteR × TiefeR` from the corner, `Hoehe` high.
+    // A box: footprint `BreiteR Ã— TiefeR` from the corner, `Hoehe` high.
     let s = sd.child("ZweifacheSkalierung")?;
     let b = s
         .f64_at("Ebene1/BreiteR")
@@ -687,7 +693,86 @@ pub fn parse(doc: &Node) -> Result<Scene, ReadError> {
             }
         }
     }
+    scene.face_frames = face_frames(&objects);
     Ok(scene)
+}
+
+/// Fits each reference face's `(u, v)` frame on the objects placed on it (world `Position`
+/// against `PosAufBezugsFL`): the compass direction of its `u` axis. A face is left out when
+/// its objects are too close together or do not fit a rotation within [`FRAME_FIT_M`].
+fn face_frames(objects: &[&Node]) -> BTreeMap<FaceKey, f64> {
+    let mut points: BTreeMap<FaceKey, Vec<UvWorld>> = BTreeMap::new();
+    for o in objects {
+        let key = face_key(o);
+        if key.object <= 0 {
+            continue;
+        }
+        let Some(sd) = o.child("StandardDaten") else {
+            continue;
+        };
+        let (Some(p), Some(u), Some(v)) = (
+            sd.child("Position").and_then(to_enu),
+            sd.f64_at("PosAufBezugsFL/X"),
+            sd.f64_at("PosAufBezugsFL/Y"),
+        ) else {
+            continue;
+        };
+        points.entry(key).or_default().push(([u, v], [p[0], p[1]]));
+    }
+    points
+        .into_iter()
+        .filter_map(|(key, pts)| fit_face_frame(&pts).map(|az| (key, az)))
+        .collect()
+}
+
+/// A point of a face: its `(u, v)` and its world east/north.
+type UvWorld = ([f64; 2], [f64; 2]);
+
+/// Objects closer together than this give no face frame [m].
+const FRAME_SPREAD_M: f64 = 1.0;
+/// Largest root-mean-square misfit of a face frame [m].
+const FRAME_FIT_M: f64 = 0.05;
+
+/// Rigid fit `world = o + R (u, v)`, `v` being `u` turned 90Â° anticlockwise: the compass
+/// direction of `u`.
+fn fit_face_frame(pts: &[UvWorld]) -> Option<f64> {
+    let n = pts.len() as f64;
+    let mut c = [0.0; 4];
+    for (uv, en) in pts {
+        c[0] += uv[0] / n;
+        c[1] += uv[1] / n;
+        c[2] += en[0] / n;
+        c[3] += en[1] / n;
+    }
+    let spread = pts
+        .iter()
+        .map(|(uv, _)| (uv[0] - c[0]).hypot(uv[1] - c[1]))
+        .fold(0.0, f64::max);
+    if spread < FRAME_SPREAD_M / 2.0 {
+        return None;
+    }
+    // Complex numbers, east real and north imaginary: w = U z with z = u + i v (v is u turned
+    // 90Â° anticlockwise); least squares U âˆ Î£ w conj(z).
+    let (mut a, mut b) = (0.0, 0.0);
+    for (uv, en) in pts {
+        let (zr, zi) = (uv[0] - c[0], uv[1] - c[1]);
+        let (wr, wi) = (en[0] - c[2], en[1] - c[3]);
+        a += wr * zr + wi * zi;
+        b += wi * zr - wr * zi;
+    }
+    let m = a.hypot(b);
+    if m < 1e-9 {
+        return None;
+    }
+    let (a, b) = (a / m, b / m);
+    let ss: f64 = pts
+        .iter()
+        .map(|(uv, en)| {
+            let (zr, zi) = (uv[0] - c[0], uv[1] - c[1]);
+            (c[2] + a * zr - b * zi - en[0]).powi(2) + (c[3] + b * zr + a * zi - en[1]).powi(2)
+        })
+        .sum();
+    ((ss / n).sqrt() <= FRAME_FIT_M).then(|| a.atan2(b).to_degrees().rem_euclid(360.0))
 }
 
 /// One half of a module row (`FormsMRF`): the modules facing one way.
@@ -713,8 +798,11 @@ pub struct RowFormation {
     pub id: String,
     pub name: String,
     pub face: FaceKey,
-    /// Corner of the first row, world ENU.
+    /// World ENU of the formation's `Position`: the point `pos_uv` of the face.
     pub corner: Enu,
+    /// The formation's place in the face's `(u, v)` frame: the smallest `u` and `v` of its
+    /// rows' corners (not the first row's corner).
+    pub pos_uv: [f64; 2],
     /// Compass direction of the formation (the modules of the first halves face it or its
     /// opposite).
     pub azimuth_deg: f64,
@@ -769,6 +857,12 @@ fn row_formation(o: &Node) -> Option<RowFormation> {
         name: sd.text_at("Bezeichnung").unwrap_or_default().to_owned(),
         face: face_key(o),
         corner: to_enu(sd.child("Position")?)?,
+        pos_uv: [
+            sd.f64_at("PosAufBezugsFL/X")
+                .unwrap_or(rows[0].corner_uv[0]),
+            sd.f64_at("PosAufBezugsFL/Y")
+                .unwrap_or(rows[0].corner_uv[1]),
+        ],
         azimuth_deg: sd.f64_at("Rotation/AzimutWinkel")?.rem_euclid(360.0),
         mounting: guid::normalise(f.text_at("MoSys_GUID").unwrap_or_default()),
         rows,
@@ -781,7 +875,7 @@ pub struct MountingSystem {
     pub id: String,
     /// 1: rows facing one way; 2: east-west.
     pub kind: u32,
-    /// Module tilt on the rack [°].
+    /// Module tilt on the rack [Â°].
     pub tilt_deg: f64,
     /// Table size along the row and its slant depth [m].
     pub table_along_m: f64,
@@ -830,7 +924,7 @@ mod tests {
 
     #[test]
     fn decodes_a_gable_dormer() {
-        // Facing south (azimuth 180°: width to the east, depth to the north), 3 m wide,
+        // Facing south (azimuth 180Â°: width to the east, depth to the north), 3 m wide,
         // 2.5 m deep, 2 m high from 10 m; a 1 m high roof whose ridge runs 4 m back.
         let xml = format!(
             "<ZeichenObjekt><SpezifDaten><Gaube>{}{}</Gaube></SpezifDaten></ZeichenObjekt>",
@@ -864,6 +958,28 @@ mod tests {
         assert!((top - 13.0).abs() < 1e-9);
         let back = roof.iter().flatten().map(|p| p[1]).fold(f64::MIN, f64::max);
         assert!((back - 4.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn fits_a_face_frame() {
+        // u at compass 201°, v turned 90° anticlockwise (111°), origin (5, -3).
+        let t = 201f64.to_radians();
+        let (fu, fv) = ([t.sin(), t.cos()], [-t.cos(), t.sin()]);
+        let pts: Vec<UvWorld> = [[0.0, 0.0], [8.0, 1.0], [2.0, 6.0]]
+            .iter()
+            .map(|&[u, v]| {
+                (
+                    [u, v],
+                    [5.0 + u * fu[0] + v * fv[0], -3.0 + u * fu[1] + v * fv[1]],
+                )
+            })
+            .collect();
+        let az = fit_face_frame(&pts).unwrap();
+        assert!((az - 201.0).abs() < 1e-6, "{az}");
+        // A mirror image does not fit a rotation; points too close give no frame.
+        let mirrored: Vec<UvWorld> = pts.iter().map(|(uv, w)| (*uv, [-w[0], w[1]])).collect();
+        assert!(fit_face_frame(&mirrored).is_none());
+        assert!(fit_face_frame(&pts[..1]).is_none());
     }
 
     #[test]

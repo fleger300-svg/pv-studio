@@ -90,6 +90,21 @@ fn load(path: &Path) -> Option<Pair> {
             }
         }
     }
+    if let Ok(name) = std::env::var("DUMP_OBJECT") {
+        for ob in out
+            .project
+            .site
+            .objects
+            .iter()
+            .filter(|o| o.name.contains(&name))
+        {
+            println!("object {ob:?}");
+        }
+    }
+    if let Ok(name) = std::env::var("NO_OBJECT") {
+        // Diagnosis: PV Studio without the shading objects whose name contains `NO_OBJECT`.
+        out.project.site.objects.retain(|o| !o.name.contains(&name));
+    }
     if std::env::var("NO_SURROUNDINGS").is_ok() {
         // Diagnosis: PV Studio without the height map's surroundings (keeps the flag that
         // the project had them).
