@@ -90,6 +90,26 @@ fn load(path: &Path) -> Option<Pair> {
             }
         }
     }
+    if std::env::var("FILL_PITCH").is_ok() {
+        // Diagnosis: the tilted row modules stretched across the slope until their footprint
+        // fills the row pitch (rows touching), as PV*SOL's row shading seems to assume.
+        for a in &mut out.project.arrays {
+            let Some(pitch) = a.layout.row_pitch_m else {
+                continue;
+            };
+            if a.tilt_on_roof_deg.abs() < 1e-6 || a.grid.rows < 2 {
+                continue;
+            }
+            let c = a.tilt_on_roof_deg.to_radians().cos();
+            let slant = match a.orientation {
+                pv_model::Orientation::Landscape => &mut a.module_width_m,
+                pv_model::Orientation::Portrait => &mut a.module_length_m,
+            };
+            if pitch / c > *slant && pitch / c < 2.0 * *slant {
+                *slant = pitch / c;
+            }
+        }
+    }
     if let Ok(name) = std::env::var("DUMP_OBJECT") {
         for ob in out
             .project
@@ -259,8 +279,32 @@ fn one(path: &Path) {
         let mut sky = [[f64::NAN; 4]; 36];
         let fmax = |a: f64, b: f64| if a.is_nan() { b } else { a.max(b) };
         let fmin = |a: f64, b: f64| if a.is_nan() { b } else { a.min(b) };
+        // `DAY=n` (1–365): that day hour by hour, PV*SOL's three substrings beside ours.
+        let day_shown: Option<usize> = std::env::var("DAY").ok().and_then(|d| d.parse().ok());
         for h in 0..8759usize {
             let thirds = data.direct(h + 1, k);
+            if day_shown == Some(h / 24 + 1) {
+                let sun =
+                    pv_solar::sun::position(lat, lon, (h / 24) as u32 + 1, (h % 24) as f64 + 0.5);
+                let el = 90.0 - sun.zenith_deg;
+                let ours = if el > 0.0 {
+                    let month = [31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]
+                        .iter()
+                        .position(|&end| h / 24 < end)
+                        .unwrap_or(11);
+                    let bin = pv_solar::shade::bin_of(sun.azimuth_deg, el);
+                    100.0 * shade.module_beam_shade(pm.array_id, bin, month, mi)
+                } else {
+                    f64::NAN
+                };
+                println!(
+                    "    {:02}h az {:5.1} el {:5.1} | PV*SOL {:?} | PV Studio {ours:5.1}",
+                    h % 24,
+                    sun.azimuth_deg,
+                    el,
+                    thirds
+                );
+            }
             if thirds.iter().any(|&x| x > 100) || w.ghi_w_m2[h] <= 0.0 {
                 continue;
             }
