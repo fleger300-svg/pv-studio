@@ -84,7 +84,20 @@ fn counts(path: &Path) -> Option<(usize, usize, usize)> {
             if overlap(&quads[i].1, &quads[j].1) {
                 pairs += 1;
                 if std::env::var("PAIRS").is_ok() {
-                    println!("  pair {} / {}", quads[i].0, quads[j].0);
+                    let at = |id: pv_model::ArrayId| {
+                        let k = p
+                            .arrays
+                            .iter()
+                            .position(|a| a.id == id)
+                            .unwrap_or(usize::MAX);
+                        let face = p
+                            .arrays
+                            .get(k)
+                            .and_then(|a| p.roof_faces.iter().find(|f| f.id == a.roof_face_id))
+                            .map_or(String::new(), |f| f.name.clone());
+                        format!("array {k} ({face})")
+                    };
+                    println!("  pair {} / {}", at(quads[i].0), at(quads[j].0));
                 }
             }
         }

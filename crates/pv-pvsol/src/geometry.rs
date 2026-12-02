@@ -663,8 +663,9 @@ pub fn parse(doc: &Node) -> Result<Scene, ReadError> {
                 }),
                 None => scene.others.push(OtherObject { kind: k, name }),
             },
-            // Saw-tooth roofs and free 3-D objects: not decoded yet.
-            1 | 77 => scene.others.push(OtherObject { kind: k, name }),
+            // Saw-tooth roofs: not decoded yet. Free 3-D objects (type 1) are prisms
+            // (`HuellFlaechenObj`, flat tops on the corpus): decoded with the others below.
+            77 => scene.others.push(OtherObject { kind: k, name }),
             65 => {
                 let sd = o.child("StandardDaten");
                 scene.map = sd.and_then(|sd| {

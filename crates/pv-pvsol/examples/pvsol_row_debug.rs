@@ -14,9 +14,21 @@ fn main() {
         if only.is_some_and(|o| o != k) {
             continue;
         }
+        for h in rf.rows.iter().flat_map(|r| &r.halves).take(2) {
+            if let Some(a) = file
+                .form_areas
+                .get(&h.id)
+                .and_then(|id| file.config.areas.iter().find(|a| &a.id == id))
+            {
+                println!(
+                    "  half area '{}' azimuth {:.1} tilt {:.1}",
+                    a.name, a.azimuth_deg, a.tilt_deg
+                );
+            }
+        }
         println!(
-            "formation {k} '{}' corner {:.2?} az {:.1} rack {} face {:?}",
-            rf.name, rf.corner, rf.azimuth_deg, rf.mounting, rf.face
+            "formation {k} '{}' corner {:.2?} pos_uv {:.2?} az {:.1} rack {} face {:?}",
+            rf.name, rf.corner, rf.pos_uv, rf.azimuth_deg, rf.mounting, rf.face
         );
         for (r, row) in rf.rows.iter().enumerate() {
             let halves: Vec<String> = row
