@@ -60,6 +60,8 @@ pub struct ImportOutcome {
 const FACE_MARGIN_M: f64 = 0.3;
 /// Steepest face the model accepts (a facade is imported just below vertical) [°].
 const MAX_TILT_DEG: f64 = 89.9;
+/// Shortest side of the box standing for a building without a parametric model [m].
+const MIN_FOOTPRINT_SIDE_M: f64 = 1.0;
 
 struct FaceGroup<'a> {
     key: FaceKey,
@@ -129,20 +131,18 @@ fn face_groups<'a>(formations: &'a [Formation]) -> Vec<FaceGroup<'a>> {
 
 /// Rectangle enclosing horizontal points, aligned with the eave of a face facing
 /// `azimuth_deg` (counter-clockwise). Always a valid footprint, unlike a hull with short or
-/// collinear edges.
+/// collinear edges: a side shorter than [`MIN_FOOTPRINT_SIDE_M`] is stretched backwards
+/// (away from where the face looks), so a facade's box stands behind the wall, never in
+/// front of the modules on it.
 fn enclosing_rectangle(points: &[[f64; 2]], azimuth_deg: f64) -> Vec<[f64; 2]> {
     let (s, c) = azimuth_deg.to_radians().sin_cos();
     let along = [-c, s];
     let across = [s, c];
     let proj = |d: [f64; 2]| {
         let v: Vec<f64> = points.iter().map(|p| p[0] * d[0] + p[1] * d[1]).collect();
-        (
-            v.iter().copied().fold(f64::INFINITY, f64::min),
-            v.iter()
-                .copied()
-                .fold(f64::NEG_INFINITY, f64::max)
-                .max(v.iter().copied().fold(f64::INFINITY, f64::min) + 1.0),
-        )
+        let hi = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let lo = v.iter().copied().fold(f64::INFINITY, f64::min);
+        (lo.min(hi - MIN_FOOTPRINT_SIDE_M), hi)
     };
     let ((a0, a1), (b0, b1)) = (proj(along), proj(across));
     let at = |a: f64, b: f64| [a * along[0] + b * across[0], a * along[1] + b * across[1]];
