@@ -1,5 +1,6 @@
-//! Project location and weather from the federal open services: address search and terrain
-//! height (geo.admin.ch), MeteoSwiss Open Data station measurements → typical year. Network
+//! Project location and weather from the federal open services: address search, terrain
+//! height and terrain profiles for the far horizon (geo.admin.ch), MeteoSwiss Open Data
+//! station measurements → typical year. Network
 //! calls only here; parsing and computations are in `pv-weather` (tested offline).
 //!
 //! Privacy: only the address typed by the user and the project's coordinates are sent, to
@@ -10,7 +11,7 @@ use std::time::{Duration, Instant};
 use pv_model::command::keys;
 use pv_model::{wgs84_to_lv95, Command, CommandError, GeoLocation, ProjectSite};
 use pv_store::Author;
-use pv_weather::{nearest_stations, parse_height, parse_hourly, parse_search, Place};
+use pv_weather::{horizon, nearest_stations, parse_height, parse_hourly, parse_search, Place};
 use tauri::{AppHandle, State};
 
 use crate::commands::{finish, ApplyResult};
@@ -123,6 +124,106 @@ pub async fn site_locate(
         surroundings: None,
         horizon: None,
         objects: Vec::new(),
+    })
+}
+
+/// Mean height of the project's active modules above their building's ground [m] (0 without
+/// modules): the horizon is seen from there.
+fn module_height_m(p: &pv_model::Project) -> f64 {
+    let heights: Vec<f64> = p
+        .modules
+        .iter()
+        .filter(|m| m.state == pv_model::ModuleState::Active)
+        .filter_map(|m| {
+            let (_, f) = p.module_context(m)?;
+            let ground = p
+                .buildings
+                .iter()
+                .find(|b| b.id == f.building_id)
+                .map_or(0.0, |b| b.origin[2]);
+            Some(f.uv_to_world(m.u, m.v)[2] - ground)
+        })
+        .filter(|h| h.is_finite())
+        .collect();
+    if heights.is_empty() {
+        0.0
+    } else {
+        (heights.iter().sum::<f64>() / heights.len() as f64).max(0.0)
+    }
+}
+
+/// One terrain profile, retried with a growing pause when the service asks to slow down
+/// (HTTP 429); stops on a refusal (HTTP 403).
+async fn profile(
+    client: reqwest::Client,
+    ray: horizon::Ray,
+    east: f64,
+    north: f64,
+) -> Result<Vec<(f64, f64)>, CommandError> {
+    let url = format!(
+        "{GEO_ADMIN}/profile.json?sr=2056&nb_points={}&geom={}",
+        ray.points,
+        encode(&ray.geometry(east, north))
+    );
+    let mut pause = Duration::from_secs(1);
+    for _ in 0..5 {
+        let r = client.get(&url).send().await.map_err(network)?;
+        match r.status().as_u16() {
+            429 => {
+                let d = pause;
+                tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d))
+                    .await
+                    .map_err(network)?;
+                pause *= 2;
+            }
+            s if (200..300).contains(&s) => {
+                return Ok(horizon::parse_profile(&r.text().await.map_err(network)?));
+            }
+            s => return Err(network(format!("HTTP {s}"))),
+        }
+    }
+    Err(network("HTTP 429"))
+}
+
+/// Computes the far horizon of the project location from the terrain model (swissALTI3D,
+/// neighbouring countries' 10 m model beyond the border), seen from the modules' height, and
+/// stores it in the project in place of any other far horizon. One undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn site_fetch_horizon(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ApplyResult, CommandError> {
+    let (location, above_ground) = state.with(|store| {
+        let p = store.project();
+        Ok((p.site.location.clone(), module_height_m(p)))
+    })?;
+    let location = location.ok_or_else(|| CommandError::new(keys::SITE_NO_LOCATION))?;
+    let client = client()?;
+    let rays = horizon::rays();
+    let mut profiles = Vec::with_capacity(rays.len());
+    // A few requests at a time (fair use of the federal service).
+    for batch in rays.chunks(8) {
+        let handles: Vec<_> = batch
+            .iter()
+            .map(|&ray| {
+                tauri::async_runtime::spawn(profile(
+                    client.clone(),
+                    ray,
+                    location.east_m,
+                    location.north_m,
+                ))
+            })
+            .collect();
+        for (ray, h) in batch.iter().zip(handles) {
+            profiles.push((*ray, h.await.map_err(network)??));
+        }
+    }
+    let horizon = horizon::horizon(location.altitude_m + above_ground, &profiles)
+        .ok_or_else(|| network("profile"))?;
+    apply_site(&app, &state, |old| ProjectSite {
+        horizon: Some(horizon),
+        ..old.clone()
     })
 }
 

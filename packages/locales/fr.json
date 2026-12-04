@@ -765,8 +765,13 @@
     "noWeather": "Pas encore de météo : téléchargez l’année type de la station MeteoSwiss la plus proche.",
     "fetchWeather": "Télécharger la météo",
     "refreshWeather": "Mettre à jour la météo",
+    "horizon": "Horizon lointain (relief)",
+    "horizonMax": "jusqu’à {value}°",
+    "noHorizon": "Pas encore d’horizon : calculez-le depuis le relief (swissALTI3D), vu depuis les modules.",
+    "fetchHorizon": "Calculer l’horizon",
+    "refreshHorizon": "Recalculer l’horizon",
     "loading": "Téléchargement…",
-    "attribution": "Données : © swisstopo (adresse, altitude), © MeteoSwiss (mesures)."
+    "attribution": "Données : © swisstopo (adresse, altitude, relief), © MeteoSwiss (mesures)."
   },
   "production": {
     "title": "Production",

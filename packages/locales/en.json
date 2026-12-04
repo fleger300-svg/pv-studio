@@ -765,8 +765,13 @@
     "noWeather": "No weather yet: download the typical year of the nearest MeteoSwiss station.",
     "fetchWeather": "Download weather",
     "refreshWeather": "Update weather",
+    "horizon": "Far horizon (relief)",
+    "horizonMax": "up to {value}°",
+    "noHorizon": "No horizon yet: compute it from the terrain (swissALTI3D), seen from the modules.",
+    "fetchHorizon": "Compute the horizon",
+    "refreshHorizon": "Recompute the horizon",
     "loading": "Downloading…",
-    "attribution": "Data: © swisstopo (address, altitude), © MeteoSwiss (measurements)."
+    "attribution": "Data: © swisstopo (address, altitude, terrain), © MeteoSwiss (measurements)."
   },
   "production": {
     "title": "Production",

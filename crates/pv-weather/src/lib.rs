@@ -6,9 +6,10 @@
 //!   Windows-1252, `ReferenceTS` = `dd.mm.yyyy HH:MM` UTC, missing values empty. Hourly
 //!   global radiation `gre000h0`, diffuse `ods000h0` [W/m²], air temperature `tre200h0` [°C].
 //! - The typical meteorological year built from several years of one station ([`typical`]).
-//! - geo.admin.ch answers: address search (`SearchServer`, `type=locations`, `sr=4326`) and
-//!   terrain height (`height`, LV95).
+//! - geo.admin.ch answers: address search (`SearchServer`, `type=locations`, `sr=4326`),
+//!   terrain height (`height`, LV95) and terrain profiles for the far horizon ([`horizon`]).
 
+pub mod horizon;
 pub mod typical;
 
 use serde::Deserialize;

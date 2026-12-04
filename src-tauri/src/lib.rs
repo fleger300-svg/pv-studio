@@ -91,6 +91,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             site::site_search,
             site::site_locate,
             site::site_fetch_weather,
+            site::site_fetch_horizon,
             wiring::wiring_report,
             wiring::wiring_auto,
             compute::get_statics_snapshot,

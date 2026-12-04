@@ -183,6 +183,12 @@ export const commands = {
 	 *  in the project. One undo step.
 	 */
 	siteFetchWeather: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_weather")),
+	/**
+	 *  Computes the far horizon of the project location from the terrain model (swissALTI3D,
+	 *  neighbouring countries' 10 m model beyond the border), seen from the modules' height, and
+	 *  stores it in the project in place of any other far horizon. One undo step.
+	 */
+	siteFetchHorizon: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_horizon")),
 	/**  Checks of the open project's inverters and strings (computed on demand: fast). */
 	wiringReport: () => typedError<WiringReport_Serialize, CommandError>(__TAURI_INVOKE("wiring_report")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
@@ -2496,6 +2502,8 @@ export type ProjectSummary_Deserialize = {
 	location?: GeoLocation | null,
 	/**  The weather year, without its hourly values. */
 	weather?: WeatherSummary | null,
+	/**  Far horizon (relief) of the site. */
+	horizon?: Horizon | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.
@@ -2525,6 +2533,8 @@ export type ProjectSummary_Serialize = {
 	location?: GeoLocation | null,
 	/**  The weather year, without its hourly values. */
 	weather?: WeatherSummary | null,
+	/**  Far horizon (relief) of the site. */
+	horizon?: Horizon | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.

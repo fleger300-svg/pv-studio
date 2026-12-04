@@ -12,6 +12,28 @@ function report(e: unknown) {
 }
 
 /**
+ * The horizon profile from north to north, south in the middle; heights scaled to the
+ * highest point (10° at least).
+ */
+function HorizonSketch({ points, label }: { points: [number, number][]; label: string }) {
+  const w = 180;
+  const h = 40;
+  const top = Math.max(10, ...points.map((p) => p[1]));
+  const xy = points.map(([az, el]) => `${String((az / 360) * w)},${String(h - (el / top) * h)}`);
+  return (
+    <svg
+      className="horizon-sketch"
+      viewBox={`0 0 ${String(w)} ${String(h)}`}
+      role="img"
+      aria-label={label}
+    >
+      <polygon points={`0,${String(h)} ${xy.join(' ')} ${String(w)},${String(h)}`} />
+      <line x1={w / 2} x2={w / 2} y1={0} y2={h} />
+    </svg>
+  );
+}
+
+/**
  * Project location (address search on geo.admin.ch, terrain altitude) and its typical
  * weather year (nearest MeteoSwiss station). Both are stored in the project: it then
  * recomputes offline.
@@ -64,6 +86,17 @@ export function ProjectSitePanel() {
     setBusy(true);
     try {
       await runApplied('apply', () => unwrap(api.siteFetchWeather()));
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const horizon = summary.horizon ?? null;
+  const fetchHorizon = async () => {
+    setBusy(true);
+    try {
+      await runApplied('apply', () => unwrap(api.siteFetchHorizon()));
     } catch (e) {
       report(e);
     } finally {
@@ -129,6 +162,27 @@ export function ProjectSitePanel() {
           : weather
             ? t('location.refreshWeather')
             : t('location.fetchWeather')}
+      </Button>
+      {horizon ? (
+        <>
+          <Stat
+            label={t('location.horizon')}
+            value={t('location.horizonMax', {
+              value: fmt(Math.max(0, ...horizon.points.map((p) => p[1]))),
+            })}
+          />
+          <HorizonSketch points={horizon.points} label={t('location.horizon')} />
+          <p className="panel-hint">{horizon.source}</p>
+        </>
+      ) : (
+        loc && <p className="panel-hint">{t('location.noHorizon')}</p>
+      )}
+      <Button variant="secondary" disabled={!loc || busy} onClick={() => void fetchHorizon()}>
+        {busy
+          ? t('location.loading')
+          : horizon
+            ? t('location.refreshHorizon')
+            : t('location.fetchHorizon')}
       </Button>
       <p className="panel-hint">{t('location.attribution')}</p>
     </Panel>

@@ -93,6 +93,9 @@ pub struct ProjectSummary {
     /// The weather year, without its hourly values.
     #[specta(optional)]
     pub weather: Option<WeatherSummary>,
+    /// Far horizon (relief) of the site.
+    #[specta(optional)]
+    pub horizon: Option<crate::weather::Horizon>,
     /// Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
     /// for the 3-D view.
     pub objects: Vec<crate::weather::ShadingObject>,
@@ -174,6 +177,7 @@ impl ProjectSummary {
                     / w.temp_c.len().max(1) as f64,
                 has_diffuse: !w.dhi_w_m2.is_empty(),
             }),
+            horizon: project.site.horizon.clone(),
             objects: project.site.objects.clone(),
             can_undo,
             can_redo,

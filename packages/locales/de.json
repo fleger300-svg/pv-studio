@@ -765,8 +765,13 @@
     "noWeather": "Noch keine Wetterdaten: Laden Sie das typische Jahr der nächsten MeteoSwiss-Station herunter.",
     "fetchWeather": "Wetterdaten herunterladen",
     "refreshWeather": "Wetterdaten aktualisieren",
+    "horizon": "Fernhorizont (Relief)",
+    "horizonMax": "bis {value}°",
+    "noHorizon": "Noch kein Horizont: aus dem Gelände (swissALTI3D) berechnen, von den Modulen aus gesehen.",
+    "fetchHorizon": "Horizont berechnen",
+    "refreshHorizon": "Horizont neu berechnen",
     "loading": "Wird heruntergeladen…",
-    "attribution": "Daten: © swisstopo (Adresse, Höhe), © MeteoSwiss (Messungen)."
+    "attribution": "Daten: © swisstopo (Adresse, Höhe, Relief), © MeteoSwiss (Messungen)."
   },
   "production": {
     "title": "Ertrag",
