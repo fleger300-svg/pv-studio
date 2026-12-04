@@ -9,6 +9,9 @@
 //!   `pv_weather::horizon::rays`), the two horizons over the sun's side (60°–300°) and the
 //!   horizon loss simulated with each.
 //!
+//! `ROW=shading` compares the whole shading loss (horizon and near) instead of the horizon
+//! loss alone.
+//!
 //! Usage: `cargo run -p pv-pvsol --release --example pvsol_horizon -- list <dir>`.
 
 use std::path::{Path, PathBuf};
@@ -61,7 +64,7 @@ fn horizon_row(file: &pv_pvsol::PvsolFile, project: &Project) -> Option<(f64, f6
     let c = pv_pvsol::compare(file, project)?;
     c.rows
         .iter()
-        .find(|r| r.key == "horizonShading")
+        .find(|r| r.key == std::env::var("ROW").as_deref().unwrap_or("horizonShading"))
         .map(|r| (r.pvsol, r.pvstudio))
 }
 
