@@ -82,6 +82,7 @@ fn the_energy_balance_closes_and_is_plausible() {
         + b.temperature_kwh
         + b.mismatch_kwh
         + b.wiring_mismatch_kwh
+        + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
         + b.clipping_kwh;
@@ -159,6 +160,8 @@ fn an_undersized_inverter_clips() {
             tracker: (k % 2) as u32,
             modules: chunk.to_vec(),
             locked: false,
+            optimizer: None,
+            optimized: Vec::new(),
         });
     }
     p.wiring = w;
@@ -205,6 +208,8 @@ fn two_strings_on_one_tracker(a: usize, b: usize) -> Project {
         tracker: 0,
         modules: m.to_vec(),
         locked: false,
+        optimizer: None,
+        optimized: Vec::new(),
     };
     p.wiring = Wiring {
         inverters: vec![InverterUnit {
@@ -248,11 +253,89 @@ fn unequal_strings_on_one_tracker_lose_energy() {
         + b.temperature_kwh
         + b.mismatch_kwh
         + b.wiring_mismatch_kwh
+        + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
         + b.clipping_kwh;
     assert!((b.nominal_kwh - losses - unequal.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh);
     println!("8 + 6 modules on one tracker: {:.2} %", share * 100.0);
+}
+
+/// Fits a catalogue optimizer to every module of every string.
+fn with_optimizers(mut p: Project) -> Project {
+    let o = pv_library::catalog::components()
+        .unwrap()
+        .into_iter()
+        .find(|c| matches!(c.spec, pv_model::ComponentSpec::Optimizer(_)))
+        .expect("an optimizer in the catalogue");
+    let id = o.id;
+    Command::AdoptComponents {
+        snapshots: vec![ComponentSnapshot {
+            component: o,
+            price: None,
+        }],
+    }
+    .apply(&mut p)
+    .unwrap();
+    for s in &mut p.wiring.strings {
+        s.optimizer = Some(id);
+        s.optimized = (0..s.modules.len() as u32).collect();
+    }
+    p.wiring.validate(&p).unwrap();
+    p
+}
+
+fn balance_closes(r: &pv_solar::YieldReport) -> bool {
+    let b = &r.balance;
+    let losses = b.horizon_kwh
+        + b.shading_kwh
+        + b.iam_kwh
+        + b.soiling_kwh
+        + b.low_light_kwh
+        + b.temperature_kwh
+        + b.mismatch_kwh
+        + b.wiring_mismatch_kwh
+        + b.optimizer_kwh
+        + b.dc_cable_kwh
+        + b.inverter_kwh
+        + b.clipping_kwh;
+    (b.nominal_kwh - losses - r.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh
+}
+
+#[test]
+fn optimizers_take_out_the_mismatch_at_their_own_loss() {
+    let a = SimulationAssumptions::default();
+    // Unequal strings in parallel: the optimizers adapt the voltage.
+    let unequal = simulate(&two_strings_on_one_tracker(8, 6), &a).unwrap();
+    let optimized = simulate(&with_optimizers(two_strings_on_one_tracker(8, 6)), &a).unwrap();
+    let b = &optimized.balance;
+    assert!(unequal.balance.wiring_mismatch_kwh > 0.0);
+    assert!(b.wiring_mismatch_kwh.abs() < 1e-9, "{b:?}");
+    // Their conversion loss: about 1 % of the energy at their input.
+    let share = b.optimizer_kwh / (b.nominal_kwh - b.shading_kwh - b.horizon_kwh);
+    assert!((0.002..0.03).contains(&share), "{share} {b:?}");
+    assert!(balance_closes(&optimized));
+
+    // Partial shading: each optimized module at its own maximum, no string limited by it.
+    let mut p = two_strings_on_one_tracker(8, 8);
+    p.wiring.strings[1].tracker = 1;
+    add_chimney(&mut p);
+    let plain = simulate(&p, &a).unwrap();
+    let opt = simulate(&with_optimizers(p), &a).unwrap();
+    assert!(
+        opt.balance.wiring_mismatch_kwh < 0.5 * plain.balance.wiring_mismatch_kwh,
+        "{:?} → {:?}",
+        plain.balance,
+        opt.balance
+    );
+    assert!((opt.balance.shading_kwh - plain.balance.shading_kwh).abs() < 1e-6);
+    assert!(balance_closes(&opt));
+    println!(
+        "chimney: partial shading {:.2} % → {:.2} % with optimizers (+ {:.2} % conversion)",
+        plain.balance.wiring_mismatch_kwh / plain.balance.nominal_kwh * 100.0,
+        opt.balance.wiring_mismatch_kwh / opt.balance.nominal_kwh * 100.0,
+        opt.balance.optimizer_kwh / opt.balance.nominal_kwh * 100.0
+    );
 }
 
 /// A 3 m high, 2 m wide chimney just below (south of) the middle of the modules.
@@ -302,6 +385,7 @@ fn partial_shading_of_a_string_costs_more_than_the_shaded_area() {
         + b.temperature_kwh
         + b.mismatch_kwh
         + b.wiring_mismatch_kwh
+        + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
         + b.clipping_kwh;
@@ -361,6 +445,7 @@ fn a_far_horizon_costs_energy_and_the_balance_still_closes() {
         + b.temperature_kwh
         + b.mismatch_kwh
         + b.wiring_mismatch_kwh
+        + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
         + b.clipping_kwh;

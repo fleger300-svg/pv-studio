@@ -16,6 +16,7 @@ const BALANCE = [
   'temperatureKwh',
   'mismatchKwh',
   'wiringMismatchKwh',
+  'optimizerKwh',
   'dcCableKwh',
   'inverterKwh',
   'clippingKwh',

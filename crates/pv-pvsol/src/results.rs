@@ -47,6 +47,8 @@ pub struct PvBalance {
     pub diodes: f64,
     pub mismatch: f64,
     pub mismatch_wiring: f64,
+    /// Conversion loss of the module optimizers (« PowerOptimizerVerluste »).
+    pub optimizers: f64,
     pub string_cables: f64,
     pub dc_cables: f64,
     /// Clipping and MPP adaptation at the inverter input.
@@ -161,7 +163,8 @@ pub fn parse(doc: &Node) -> Result<Option<PvsolResults>, ReadError> {
         temperature: p("EB_PV5_Temperatur"),
         diodes: p("EB_PV6_DiodenVerluste"),
         mismatch: p("EB_PV7_MismatchUser"),
-        mismatch_wiring: p("EB_PV8_MismatchVerschaltung") + p("EB_PV8a_PowerOptimizerVerluste"),
+        mismatch_wiring: p("EB_PV8_MismatchVerschaltung"),
+        optimizers: p("EB_PV8a_PowerOptimizerVerluste"),
         string_cables: p("EB_PV9_Stringverkabelung"),
         dc_cables: p("EB_PV10_VerkabelungDC"),
         inverter_input_limits: p("EB_PV12_AbregelungU")

@@ -130,7 +130,8 @@ pub fn rows(p: &PvsolResults, s: &YieldReport) -> Vec<ComparisonRow> {
     let inverter_pvsol =
         -(p.inverter.voltage_deviation + p.inverter.conversion + p.inverter.standby);
     let before_wiring = before_temp - b.temperature_kwh - b.mismatch_kwh;
-    let dc_pvstudio = before_wiring - b.wiring_mismatch_kwh - b.dc_cable_kwh;
+    let dc_pvstudio = before_wiring - b.wiring_mismatch_kwh - b.optimizer_kwh - b.dc_cable_kwh;
+    let before_wiring_pvsol = before_temp_pvsol + p.pv.temperature + p.pv.diodes + p.pv.mismatch;
     vec![
         row("peakPower", "kWp", p.dc_power_kwp, s.peak_power_kwp),
         row("ghi", "kWh/m²", i.global_horizontal, s.ghi_kwh_m2),
@@ -180,11 +181,15 @@ pub fn rows(p: &PvsolResults, s: &YieldReport) -> Vec<ComparisonRow> {
         row(
             "wiringMismatch",
             "%",
-            ratio(
-                -p.pv.mismatch_wiring,
-                before_temp_pvsol + p.pv.temperature + p.pv.diodes + p.pv.mismatch,
-            ),
+            ratio(-p.pv.mismatch_wiring, before_wiring_pvsol),
             ratio(b.wiring_mismatch_kwh, before_wiring),
+        ),
+        // Module optimizers (PV*SOL's « PowerOptimizerVerluste »).
+        row(
+            "optimizers",
+            "%",
+            ratio(-p.pv.optimizers, before_wiring_pvsol + p.pv.mismatch_wiring),
+            ratio(b.optimizer_kwh, before_wiring - b.wiring_mismatch_kwh),
         ),
         row(
             "inverter",

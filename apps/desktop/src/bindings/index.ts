@@ -1360,6 +1360,8 @@ export type EnergyBalance = {
 	 *  in parallel, held at one voltage.
 	 */
 	wiringMismatchKwh: number,
+	/**  Conversion loss of the module optimizers. */
+	optimizerKwh: number,
 	dcCableKwh: number,
 	inverterKwh: number,
 	clippingKwh: number,
@@ -2553,6 +2555,16 @@ export type PvString_Deserialize = {
 	modules: ModuleRef[],
 	/**  Locked strings are never changed by the automatic stringing. */
 	locked?: boolean,
+	/**
+	 *  Module optimizer (frozen optimizer component) fitted to the modules at `optimized`,
+	 *  one per module: each of them works at its own maximum power point.
+	 */
+	optimizer?: ComponentId | null,
+	/**
+	 *  Positions in `modules` that carry the optimizer (all of them for a fully optimised
+	 *  string, some for a partly optimised one).
+	 */
+	optimized?: number[],
 };
 
 /**  A series string of modules on one tracker (MPPT) of an inverter. */
@@ -2565,6 +2577,16 @@ export type PvString_Serialize = {
 	modules: ModuleRef[],
 	/**  Locked strings are never changed by the automatic stringing. */
 	locked: boolean,
+	/**
+	 *  Module optimizer (frozen optimizer component) fitted to the modules at `optimized`,
+	 *  one per module: each of them works at its own maximum power point.
+	 */
+	optimizer?: ComponentId | null,
+	/**
+	 *  Positions in `modules` that carry the optimizer (all of them for a fully optimised
+	 *  string, some for a partly optimised one).
+	 */
+	optimized?: number[],
 };
 
 /**

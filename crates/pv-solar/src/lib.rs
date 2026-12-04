@@ -6,8 +6,13 @@
 //! soiling → module power at the cell temperature (Faiman-type `U` value) with a low-light
 //! correction → mismatch → electrical mismatch on each tracker ([`parallel`]: partial
 //! shading of the strings, unequal strings in parallel) → DC cables → inverter efficiency and
-//! clipping at its AC power. Module optimizers are not modelled (computed as without them).
-//! Modules in no string get a generic inverter (efficiency, no clipping).
+//! clipping at its AC power. Modules in no string get a generic inverter (efficiency, no
+//! clipping).
+//!
+//! A module with an optimizer works at its own maximum power point: it neither limits the
+//! current of its string when shaded nor takes part in the mismatch of unequal strings (the
+//! optimizers adapt the string voltage); its power then goes through the optimizer's
+//! (weighted) efficiency, booked as the optimizer loss.
 //!
 //! The losses are booked one after the other, so that their sum is the gap between the
 //! nominal energy (STC efficiency × plane-of-array irradiation) and the AC energy, as in the
@@ -89,6 +94,8 @@ pub struct EnergyBalance {
     /// strings (bypass diodes, current limited by the shaded substrings) and unequal strings
     /// in parallel, held at one voltage.
     pub wiring_mismatch_kwh: f64,
+    /// Conversion loss of the module optimizers.
+    pub optimizer_kwh: f64,
     pub dc_cable_kwh: f64,
     pub inverter_kwh: f64,
     pub clipping_kwh: f64,
@@ -121,6 +128,9 @@ pub enum NotSimulated {
     NoModules,
 }
 
+/// Efficiency of an optimizer whose record gives none.
+const OPTIMIZER_EFFICIENCY: f64 = 0.99;
+
 struct Group {
     array: pv_model::ArrayId,
     tilt_deg: f64,
@@ -130,6 +140,8 @@ struct Group {
     pmax_w: f64,
     gamma: f64,
     inverter: Option<InverterId>,
+    /// Efficiency of the optimizer each module of the group carries, if any.
+    optimizer_eta: Option<f64>,
     /// Module voltages and currents at STC, `Voc` temperature coefficient [1/K].
     vmpp_v: f64,
     voc_v: f64,
@@ -151,15 +163,17 @@ struct GroupHour {
     p_shade_w: f64,
 }
 
-/// A string's modules: `(group index, array, index in the array's shade masks)`.
-type StringModules = Vec<(usize, pv_model::ArrayId, usize)>;
+/// A string's modules: `(group index, array, index in the array's shade masks, optimized)`.
+type StringModules = Vec<(usize, pv_model::ArrayId, usize, bool)>;
 
 /// One tracker: its strings as module counts per group (unshaded hours) and as modules
-/// (hours with partial shading).
+/// (hours with partial shading), and whether each string holds optimizers (its voltage then
+/// adapts: no mismatch of unequal strings).
 struct Tracker {
     inverter: InverterId,
     counts: Vec<StringGroups>,
     modules: Vec<StringModules>,
+    flexible: Vec<bool>,
 }
 
 /// Bits of the two halves of strip `s` in a shade mask (bands 0–1 and 2–3).
@@ -219,10 +233,14 @@ fn partial_shading_loss(
     let (mut p_ref, mut p_clear, mut p_linear) = (0.0, 0.0, 0.0);
     let mut shaded_strings: Vec<Vec<parallel::Block>> = Vec::with_capacity(t.modules.len());
     let mut clear_strings: Vec<Vec<parallel::Block>> = Vec::with_capacity(t.modules.len());
+    // Modules with an optimizer: each at its own maximum, outside the strings' series.
+    let (mut own_shaded, mut own_clear) = (0.0, 0.0);
+    let mut own: Vec<((usize, u32), f64)> = Vec::new();
+    let mut own_c: Vec<((usize, u32), f64)> = Vec::new();
     for s in &t.modules {
         let mut counts: Vec<((usize, u32), f64)> = Vec::new();
         let mut clear: Vec<((usize, u32), f64)> = Vec::new();
-        for &(k, array, i) in s {
+        for &(k, array, i, optimized) in s {
             let gh = hour[k];
             let lit = gh.p_sun_w > gh.p_shade_w;
             let (p_full, r, mask) = if lit {
@@ -245,14 +263,29 @@ fn partial_shading_loss(
             p_ref += SUBSTRINGS * pmax * p_full * linear;
             p_clear += SUBSTRINGS * pmax * p_full;
             let base = if lit { 0 } else { 3 };
+            if optimized {
+                own.clear();
+                own_c.clear();
+            }
+            let (sh, cl) = if optimized {
+                (&mut own, &mut own_c)
+            } else {
+                (&mut counts, &mut clear)
+            };
             for strip in 0..shade::STRIPS {
                 let (a, b) = halves(mask, strip);
-                count(&mut counts, (k, u32::from(a) + u32::from(b) + base));
-                count(&mut clear, (k, base));
+                count(sh, (k, u32::from(a) + u32::from(b) + base));
+                count(cl, (k, base));
+            }
+            if optimized {
+                own_shaded += parallel::tracker_power(&[blocks(&own)]);
+                own_clear += parallel::tracker_power(&[blocks(&own_c)]);
             }
         }
-        shaded_strings.push(blocks(&counts));
-        clear_strings.push(blocks(&clear));
+        if !counts.is_empty() {
+            shaded_strings.push(blocks(&counts));
+            clear_strings.push(blocks(&clear));
+        }
     }
     if !any || p_ref <= 0.0 {
         return None;
@@ -261,11 +294,11 @@ fn partial_shading_loss(
     // power without, against the linear expectation. (Strings mixing orientations lose as
     // much in both and are not counted, as in PV*SOL; unequal strings in parallel are
     // counted apart.)
-    let clear = parallel::tracker_power(&clear_strings);
+    let clear = parallel::tracker_power(&clear_strings) + own_clear;
     if clear <= 0.0 {
         return None;
     }
-    let ratio = parallel::tracker_power(&shaded_strings) / clear / (p_ref / p_clear);
+    let ratio = (parallel::tracker_power(&shaded_strings) + own_shaded) / clear / (p_ref / p_clear);
     Some((1.0 - ratio).clamp(0.0, 1.0) * p_linear)
 }
 
@@ -355,11 +388,26 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         .as_ref()
         .map_or((w.lat_deg, w.lon_deg), |l| (l.lat_deg, l.lon_deg));
 
-    // Inverter of each module position (wiring).
+    // Inverter of each module position (wiring), and the efficiency of its optimizer.
     let mut inverter_of: HashMap<ModuleRef, InverterId> = HashMap::new();
+    let mut optimizer_of: HashMap<ModuleRef, f64> = HashMap::new();
     for s in &project.wiring.strings {
-        for m in &s.modules {
+        let eta = s
+            .optimizer
+            .and_then(|id| project.component(id))
+            .and_then(|c| match &c.component.spec {
+                ComponentSpec::Optimizer(o) => Some(
+                    o.weighted_efficiency_pct
+                        .or(o.max_efficiency_pct)
+                        .map_or(OPTIMIZER_EFFICIENCY, |p| p / 100.0),
+                ),
+                _ => None,
+            });
+        for (i, m) in s.modules.iter().enumerate() {
             inverter_of.insert(*m, s.inverter);
+            if let Some(eta) = eta.filter(|_| s.is_optimized(i)) {
+                optimizer_of.insert(*m, eta);
+            }
         }
     }
     let mut inverters: HashMap<InverterId, Inverter> = HashMap::new();
@@ -381,9 +429,10 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         }
     }
 
-    // Groups: (array, inverter) with the array's orientation and module data.
+    // Groups: (array, inverter, optimizer) with the array's orientation and module data.
     let mut groups: Vec<Group> = Vec::new();
-    let mut index: HashMap<(pv_model::ArrayId, Option<InverterId>), usize> = HashMap::new();
+    let mut index: HashMap<(pv_model::ArrayId, Option<InverterId>, Option<u64>), usize> =
+        HashMap::new();
     let mut group_of: HashMap<ModuleRef, usize> = HashMap::new();
     for arr in &project.arrays {
         let Some(e) = arr
@@ -413,23 +462,27 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 .get(&r)
                 .copied()
                 .filter(|i| inverters.contains_key(i));
-            let k = *index.entry((arr.id, inv)).or_insert_with(|| {
-                groups.push(Group {
-                    array: arr.id,
-                    tilt_deg: tilt,
-                    azimuth_deg: azimuth,
-                    u: if flat { a.u_free } else { a.u_roof },
-                    modules: 0.0,
-                    pmax_w: e.pmax_w,
-                    gamma: e.temp_coeff_pmax_pct_per_k / 100.0,
-                    inverter: inv,
-                    vmpp_v: e.vmpp_v,
-                    voc_v: e.voc_v,
-                    isc_per_impp: e.isc_a / e.impp_a,
-                    beta_voc: e.temp_coeff_voc_pct_per_k / 100.0,
+            let opt = inv.and(optimizer_of.get(&r).copied());
+            let k = *index
+                .entry((arr.id, inv, opt.map(f64::to_bits)))
+                .or_insert_with(|| {
+                    groups.push(Group {
+                        array: arr.id,
+                        tilt_deg: tilt,
+                        azimuth_deg: azimuth,
+                        u: if flat { a.u_free } else { a.u_roof },
+                        modules: 0.0,
+                        pmax_w: e.pmax_w,
+                        gamma: e.temp_coeff_pmax_pct_per_k / 100.0,
+                        inverter: inv,
+                        optimizer_eta: opt,
+                        vmpp_v: e.vmpp_v,
+                        voc_v: e.voc_v,
+                        isc_per_impp: e.isc_a / e.impp_a,
+                        beta_voc: e.temp_coeff_voc_pct_per_k / 100.0,
+                    });
+                    groups.len() - 1
                 });
-                groups.len() - 1
-            });
             groups[k].modules += 1.0;
             group_of.insert(r, k);
         }
@@ -454,7 +507,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             let (Some(&k), Some(i)) = (group_of.get(m), shade.module_index(*m)) else {
                 continue;
             };
-            modules.push((k, m.array, i));
+            modules.push((k, m.array, i, groups[k].optimizer_eta.is_some()));
             match counts.iter_mut().find(|c| c.0 == k) {
                 Some(c) => c.1 += 1.0,
                 None => counts.push((k, 1.0)),
@@ -471,9 +524,11 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                     inverter: s.inverter,
                     counts: Vec::new(),
                     modules: Vec::new(),
+                    flexible: Vec::new(),
                 });
                 trackers.len() - 1
             });
+        trackers[t].flexible.push(modules.iter().any(|m| m.3));
         trackers[t].counts.push(counts);
         trackers[t].modules.push(modules);
     }
@@ -587,7 +642,11 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             b.low_light_kwh += after_soiling - after_low_light;
             b.temperature_kwh += after_low_light - after_temp;
             b.mismatch_kwh += after_temp - after_mismatch;
-            *dc_by_inverter.entry(g.inverter).or_default() += after_mismatch;
+            let optimizer_loss = g
+                .optimizer_eta
+                .map_or(0.0, |eta| after_mismatch * (1.0 - eta));
+            b.optimizer_kwh += optimizer_loss;
+            *dc_by_inverter.entry(g.inverter).or_default() += after_mismatch - optimizer_loss;
         }
         // Electrical mismatch on each tracker: partial shading inside its strings, unequal
         // strings in parallel.
@@ -601,12 +660,13 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 b.wiring_mismatch_kwh += lost;
                 *dc_by_inverter.entry(Some(t.inverter)).or_default() -= lost;
             }
-            if t.counts.len() < 2 {
+            // (Strings with optimizers adapt their voltage: left out.)
+            if t.flexible.iter().filter(|f| !**f).count() < 2 {
                 continue;
             }
             points.clear();
             let mut power = 0.0;
-            for s in &t.counts {
+            for (s, _) in t.counts.iter().zip(&t.flexible).filter(|(_, f)| !**f) {
                 let (mut p, mut vmpp, mut voc, mut isc_per_impp) = (0.0, 0.0, 0.0, 0.0);
                 for &(k, n) in s {
                     let (g, gh) = (&groups[k], hour_of_group[k]);
@@ -659,6 +719,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         &mut b.temperature_kwh,
         &mut b.mismatch_kwh,
         &mut b.wiring_mismatch_kwh,
+        &mut b.optimizer_kwh,
         &mut b.dc_cable_kwh,
         &mut b.inverter_kwh,
         &mut b.clipping_kwh,

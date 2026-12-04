@@ -49,6 +49,24 @@ pub struct PvString {
     /// Locked strings are never changed by the automatic stringing.
     #[serde(default)]
     pub locked: bool,
+    /// Module optimizer (frozen optimizer component) fitted to the modules at `optimized`,
+    /// one per module: each of them works at its own maximum power point.
+    #[serde(default)]
+    #[specta(optional)]
+    pub optimizer: Option<ComponentId>,
+    /// Positions in `modules` that carry the optimizer (all of them for a fully optimised
+    /// string, some for a partly optimised one).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub optimized: Vec<u32>,
+}
+
+impl PvString {
+    /// Whether the module at position `i` of the string carries an optimizer.
+    #[must_use]
+    pub fn is_optimized(&self, i: usize) -> bool {
+        self.optimizer.is_some() && self.optimized.iter().any(|&k| k as usize == i)
+    }
 }
 
 /// Design settings of the electrical checks.
@@ -93,7 +111,12 @@ impl Wiring {
     /// Components the wiring refers to.
     #[must_use]
     pub fn component_ids(&self) -> Vec<ComponentId> {
-        let mut ids: Vec<ComponentId> = self.inverters.iter().map(|i| i.component).collect();
+        let mut ids: Vec<ComponentId> = self
+            .inverters
+            .iter()
+            .map(|i| i.component)
+            .chain(self.strings.iter().filter_map(|s| s.optimizer))
+            .collect();
         ids.sort();
         ids.dedup();
         ids
@@ -166,6 +189,28 @@ impl Wiring {
                 if !used.insert(*m) {
                     return Err(invalid("modules"));
                 }
+            }
+            match s.optimizer {
+                Some(o) => {
+                    let Some(snap) = project.component(o) else {
+                        return Err(CommandError::new(keys::COMPONENT_UNKNOWN)
+                            .with_text("id", o.to_string()));
+                    };
+                    if !matches!(snap.component.spec, ComponentSpec::Optimizer(_)) {
+                        return Err(CommandError::new(keys::COMPONENT_WRONG_FAMILY)
+                            .with_text("id", o.to_string()));
+                    }
+                    let mut seen = std::collections::HashSet::new();
+                    if s.optimized.is_empty()
+                        || s.optimized
+                            .iter()
+                            .any(|&k| k as usize >= s.modules.len() || !seen.insert(k))
+                    {
+                        return Err(invalid("optimized"));
+                    }
+                }
+                None if !s.optimized.is_empty() => return Err(invalid("optimized")),
+                None => {}
             }
         }
         Ok(())

@@ -162,6 +162,8 @@ fn a_too_long_string_is_an_error() {
         tracker: 0,
         modules,
         locked: false,
+        optimizer: None,
+        optimized: Vec::new(),
     });
     Command::SetWiring {
         wiring: Box::new(w),
@@ -195,6 +197,8 @@ fn invalid_wiring_is_refused() {
             col: 0,
         }],
         locked: false,
+        optimizer: None,
+        optimized: Vec::new(),
     });
     let before = p.clone();
     assert!(Command::SetWiring {

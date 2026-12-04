@@ -569,15 +569,31 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
                 continue;
             }
             for s in &t.strings {
-                let modules: Vec<ModuleRef> = s
-                    .modules
-                    .iter()
-                    .filter_map(|m| {
-                        let r = module_refs.get(m).copied();
-                        unknown_modules += usize::from(r.is_none());
-                        r
-                    })
-                    .collect();
+                let mut modules: Vec<ModuleRef> = Vec::with_capacity(s.modules.len());
+                let mut optimized: Vec<u32> = Vec::new();
+                for (k, m) in s.modules.iter().enumerate() {
+                    let Some(r) = module_refs.get(m).copied() else {
+                        unknown_modules += 1;
+                        continue;
+                    };
+                    if s.optimized.contains(&k) {
+                        optimized.push(u32::try_from(modules.len()).unwrap_or(u32::MAX));
+                    }
+                    modules.push(r);
+                }
+                let optimizer = s.optimizer.as_ref().and_then(|id| {
+                    let c = file.db.optimizer(id);
+                    if c.is_none() {
+                        notes.push(
+                            ImportNote::new("pvsol.note.optimizerMissing")
+                                .with("inverter", &inv.label),
+                        );
+                    }
+                    c.map(|c| adopt(c, &mut snapshots))
+                });
+                if optimizer.is_none() {
+                    optimized.clear();
+                }
                 if !modules.is_empty() {
                     wiring.strings.push(PvString {
                         id: StringId::new(),
@@ -585,6 +601,8 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
                         tracker: t.index,
                         modules,
                         locked: false,
+                        optimizer: optimizer.filter(|_| !optimized.is_empty()),
+                        optimized,
                     });
                 }
             }

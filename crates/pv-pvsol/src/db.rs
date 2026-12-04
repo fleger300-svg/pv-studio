@@ -7,7 +7,8 @@
 
 use pv_model::component::{
     Component, ComponentSource, Descriptions, EquipmentDetails, InverterAc, InverterDc,
-    InverterKind, InverterSpec, ModuleDetails, ModuleElectrical, ModuleSpec, Tracker,
+    InverterKind, InverterSpec, ModuleDetails, ModuleElectrical, ModuleSpec, OptimizerSpec,
+    Tracker,
 };
 use pv_model::{ComponentId, ComponentSpec};
 use serde_json::Value;
@@ -21,6 +22,7 @@ use crate::ReadError;
 pub struct PvsolDb {
     pub modules: Vec<(String, Component)>,
     pub inverters: Vec<(String, Component)>,
+    pub optimizers: Vec<(String, Component)>,
 }
 
 impl PvsolDb {
@@ -32,6 +34,14 @@ impl PvsolDb {
     #[must_use]
     pub fn inverter(&self, id: &str) -> Option<&Component> {
         self.inverters.iter().find(|(k, _)| k == id).map(|(_, c)| c)
+    }
+
+    #[must_use]
+    pub fn optimizer(&self, id: &str) -> Option<&Component> {
+        self.optimizers
+            .iter()
+            .find(|(k, _)| k == id)
+            .map(|(_, c)| c)
     }
 }
 
@@ -211,6 +221,35 @@ fn inverter(v: &Value) -> Option<(String, Component)> {
     component(v, ComponentSpec::Inverter(Box::new(spec)))
 }
 
+/// A module optimizer (« PowerOptimizers »): one module per optimizer, efficiencies from the
+/// part-load points like an inverter's.
+fn optimizer(v: &Value) -> Option<(String, Component)> {
+    let positive = |k: &str| num(v, k).filter(|x| *x > 0.0);
+    let max_eff = ["E5", "E10", "E20", "E30", "E50", "E75", "E100"]
+        .iter()
+        .filter_map(|k| num(v, k))
+        .fold(0.0f64, f64::max);
+    let spec = OptimizerSpec {
+        modules_per_optimizer: Some(1),
+        rated_input_power_w: positive("RatedDCOutputPower")?,
+        max_input_voltage_v: positive("MaxInputVoltage")?,
+        mppt_min_v: positive("U_MPP_Min"),
+        mppt_max_v: positive("U_MPP_Max"),
+        max_input_short_circuit_current_a: positive("MaxInputCurrent"),
+        max_output_current_a: positive("MaxOutputCurrent"),
+        max_output_voltage_v: positive("MaxOutputVoltage"),
+        max_efficiency_pct: (max_eff > 0.0).then_some(max_eff * 100.0),
+        weighted_efficiency_pct: euro_efficiency(v),
+        compatible_inverters: Vec::new(),
+        string_rules: Vec::new(),
+        details: EquipmentDetails {
+            notes: vec![note()],
+            ..EquipmentDetails::default()
+        },
+    };
+    component(v, ComponentSpec::Optimizer(Box::new(spec)))
+}
+
 /// Reads `DB.json`. Records that cannot be converted are skipped (the import reports the
 /// areas or inverters left without a component).
 ///
@@ -244,6 +283,13 @@ pub fn parse(bytes: &[u8]) -> Result<PvsolDb, ReadError> {
                 if db.inverter(&id).is_none() {
                     db.inverters.push((id, c));
                 }
+            }
+        }
+    }
+    for v in list("PowerOptimizers") {
+        if let Some((id, c)) = optimizer(&v) {
+            if db.optimizer(&id).is_none() {
+                db.optimizers.push((id, c));
             }
         }
     }

@@ -16,6 +16,10 @@ pub struct WiredString {
     pub area: String,
     /// Scene module ids (normalised GUIDs).
     pub modules: Vec<String>,
+    /// Module optimizer: its database record (normalised GUID, key into `DB.json`) and the
+    /// positions in `modules` it is fitted to.
+    pub optimizer: Option<String>,
+    pub optimized: Vec<usize>,
 }
 
 /// One MPP tracker of an inverter.
@@ -56,22 +60,43 @@ pub fn parse(doc: &Node) -> Result<Vec<WiredInverter>, ReadError> {
                 .filter(|n| *n >= 1.0)
                 .map_or(u32::try_from(k).unwrap_or(0), |n| n.round() as u32 - 1);
             // A string spanning several module areas (« poly-string ») holds its modules in
-            // `SubStrang` parts, in wiring order: take every module below the string.
+            // `SubStrang` parts, in wiring order: take every module below the string. An
+            // `Optimizer` in the string, or in one of its parts, is fitted to the modules there.
             let strings = t
                 .children("Strang")
-                .map(|s| WiredString {
-                    area: guid::normalise(
-                        s.child("SubStrang")
-                            .unwrap_or(s)
-                            .text_at("AllgDaten/GUID_XML")
-                            .unwrap_or_default(),
-                    ),
-                    modules: s
-                        .descendants("Modul")
-                        .into_iter()
-                        .filter_map(|m| m.text_at("Zugehoerigkeit/GUID_Modul"))
-                        .map(guid::normalise)
-                        .collect(),
+                .map(|s| {
+                    let mut w = WiredString {
+                        area: guid::normalise(
+                            s.child("SubStrang")
+                                .unwrap_or(s)
+                                .text_at("AllgDaten/GUID_XML")
+                                .unwrap_or_default(),
+                        ),
+                        modules: Vec::new(),
+                        optimizer: None,
+                        optimized: Vec::new(),
+                    };
+                    let parts: Vec<&Node> = if s.child("SubStrang").is_some() {
+                        s.children("SubStrang").collect()
+                    } else {
+                        vec![s]
+                    };
+                    let whole = s.child("Optimizer");
+                    for part in parts {
+                        let start = w.modules.len();
+                        w.modules.extend(
+                            part.descendants("Modul")
+                                .into_iter()
+                                .filter_map(|m| m.text_at("Zugehoerigkeit/GUID_Modul"))
+                                .map(guid::normalise),
+                        );
+                        let fitted = part.child("Optimizer").or(whole);
+                        if let Some(id) = fitted.and_then(|o| o.text_at("PO_GUID")) {
+                            w.optimizer.get_or_insert_with(|| guid::normalise(id));
+                            w.optimized.extend(start..w.modules.len());
+                        }
+                    }
+                    w
                 })
                 .filter(|s| !s.modules.is_empty())
                 .collect::<Vec<_>>();

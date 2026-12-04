@@ -135,6 +135,8 @@ pub fn auto_string(project: &Project) -> Wiring {
                     tracker: slot.tracker,
                     modules: modules[pos..pos + n].iter().map(|(r, _)| *r).collect(),
                     locked: false,
+                    optimizer: None,
+                    optimized: Vec::new(),
                 });
                 pos += n;
                 placed += 1;
