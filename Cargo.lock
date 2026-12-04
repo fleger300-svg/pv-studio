@@ -2659,6 +2659,7 @@ dependencies = [
  "flate2",
  "pv-model",
  "pv-solar",
+ "pv-weather",
  "quick-xml",
  "serde",
  "serde_json",

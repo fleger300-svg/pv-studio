@@ -21,3 +21,6 @@ flate2 = "1.1.10"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+pv-weather.workspace = true
