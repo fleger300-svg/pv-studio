@@ -68,6 +68,13 @@ export const commands = {
 	 *  module slots to the front-end and back.
 	 */
 	applyLayout: (array: PanelArray_Deserialize) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("apply_layout", { array })),
+	/**
+	 *  Turns a roof face into one east-west ballasted field (see [`east_west_command`]) and
+	 *  applies it.
+	 */
+	applyEastWest: (faceId: RoofFaceId, mounting: ComponentId) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("apply_east_west", { faceId, mounting })),
+	/**  The library's ballasted (east-west) mounting systems. */
+	eastWestSystems: () => typedError<EastWestSystem[], CommandError>(__TAURI_INVOKE("east_west_systems")),
 	librarySearch: (query: SearchQuery_Deserialize) => typedError<ComponentSummary_Serialize[], CommandError>(__TAURI_INVOKE("library_search", { query })),
 	libraryComponent: (id: ComponentId) => typedError<ComponentDetail_Serialize, CommandError>(__TAURI_INVOKE("library_component", { id })),
 	/**
@@ -1327,6 +1334,14 @@ export type Driver =
 { kind: "railBars"; layer: RailLayerKind; stock_length_m: number; 
 /**  Saw cut lost between two pieces of a bar [m]. */
 kerf_m: number };
+
+/**  A ballasted east-west mounting system of the library, for the east-west picker. */
+export type EastWestSystem = {
+	id: ComponentId,
+	label: string,
+	/**  Module tilt of the system [°]. */
+	tiltDeg: number,
+};
 
 /**  Roof data of one footprint edge. */
 export type EdgeRoof = EdgeRoof_Serialize | EdgeRoof_Deserialize;

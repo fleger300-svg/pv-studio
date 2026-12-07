@@ -190,6 +190,70 @@ pub fn plan_layout(
     Ok(Command::Batch { commands })
 }
 
+/// The batch that turns a face into one east-west system (ballasted, e.g. K2 D-Dome): the
+/// face's other arrays are removed, two halves are created from `template` (its module,
+/// mounting system and layout parameters) at +90° and −90° azimuth offset, landscape,
+/// tilted at `tilt_deg` on the roof, paired, and the face is laid out. Pair pitch: the
+/// template's `row_pitch_m`, else two modules and two gaps (pairs touching but for the gap).
+/// One batch: one undo step.
+///
+/// # Errors
+/// The arrays' validation (unknown face, components not frozen…) or the layout engine's.
+pub fn plan_east_west(
+    project: &Project,
+    template: &PanelArray,
+    tilt_deg: f64,
+    search: Search,
+) -> Result<Command, CommandError> {
+    let mut commands: Vec<Command> = project
+        .arrays
+        .iter()
+        .filter(|a| a.roof_face_id == template.roof_face_id)
+        .map(|a| Command::RemoveArray { id: a.id })
+        .collect();
+    let half = |offset: f64| PanelArray {
+        id: ArrayId::new(),
+        orientation: Orientation::Landscape,
+        tilt_on_roof_deg: tilt_deg,
+        azimuth_offset_deg: offset,
+        layout: ArrayLayoutParams {
+            rails: None,
+            paired_with: None,
+            ..template.layout.clone()
+        },
+        ..template.clone()
+    };
+    let mut minus90 = half(-90.0);
+    let mut plus90 = half(90.0);
+    if plus90.layout.row_pitch_m.is_none() {
+        let (hu, _) = plus90.half_footprint();
+        let pitch = 4.0 * hu + 2.0 * plus90.layout.module_gap_u_m;
+        plus90.layout.row_pitch_m = Some(pitch);
+        minus90.layout.row_pitch_m = Some(pitch);
+    }
+    commands.push(Command::UpsertArray {
+        array: Box::new(minus90.clone()),
+        at: None,
+    });
+    plus90.layout.paired_with = Some(minus90.id);
+    commands.push(Command::UpsertArray {
+        array: Box::new(plus90.clone()),
+        at: None,
+    });
+    minus90.layout.paired_with = Some(plus90.id);
+    commands.push(Command::UpsertArray {
+        array: Box::new(minus90),
+        at: None,
+    });
+    let mut work = project.clone();
+    Command::Batch {
+        commands: commands.clone(),
+    }
+    .apply(&mut work)?;
+    commands.push(plan_layout(&work, &plus90, search)?);
+    Ok(Command::Batch { commands })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -297,6 +361,43 @@ mod tests {
             p.arrays.iter().all(|x| x.layout.row_pitch_m.is_some()),
             "pair pitch stored"
         );
+        let ids: Vec<_> = p.modules.iter().map(|m| m.id).collect();
+        crate::validate_module_positions(&p, &ids).expect("layout rules");
+        inverse.apply(&mut p).expect("undo");
+        assert_eq!(bits(&p), original);
+    }
+
+    #[test]
+    fn a_face_becomes_one_east_west_system() {
+        let mut p = StressPreset::Industrial10k.build();
+        let original = bits(&p);
+        // A plain coplanar template on the flat roof (no pair, rails, no pitch).
+        let face = p.roof_faces[0].clone();
+        let mut template = default_array(&face);
+        template.module_length_m = p.arrays[0].module_length_m;
+        template.module_width_m = p.arrays[0].module_width_m;
+        template.module = p.arrays[0].module;
+        template.mounting = p.arrays[0].mounting;
+        let cmd = plan_east_west(&p, &template, 10.0, Search::default()).expect("plan");
+        let inverse = cmd.inverse(&p);
+        cmd.apply(&mut p).expect("apply");
+        p.validate().expect("invariants");
+        let on_face: Vec<&PanelArray> = p
+            .arrays
+            .iter()
+            .filter(|a| a.roof_face_id == face.id)
+            .collect();
+        assert_eq!(on_face.len(), 2, "the old halves replaced by the new pair");
+        let (a, b) = (on_face[0], on_face[1]);
+        assert_eq!(a.layout.paired_with, Some(b.id));
+        assert_eq!(b.layout.paired_with, Some(a.id));
+        assert_eq!(a.azimuth_offset_deg + b.azimuth_offset_deg, 0.0);
+        assert!(on_face.iter().all(|x| x.tilt_on_roof_deg == 10.0
+            && x.orientation == Orientation::Landscape
+            && x.layout.rails.is_none()));
+        let count = |id| p.modules.iter().filter(|m| m.array_id == id).count();
+        assert!(count(a.id) > 1000, "{}", count(a.id));
+        assert_eq!(count(a.id), count(b.id));
         let ids: Vec<_> = p.modules.iter().map(|m| m.id).collect();
         crate::validate_module_positions(&p, &ids).expect("layout rules");
         inverse.apply(&mut p).expect("undo");

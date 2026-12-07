@@ -38,7 +38,7 @@ pub use grid::{
 pub use joints::{JointRules, JointSource};
 pub use mixing::{layout_face, FieldLayout, FieldPlan};
 pub use model::{layout_array, layout_east_west, relayout_fixed, ArrayLayout};
-pub use plan::{default_array, plan_layout};
+pub use plan::{default_array, plan_east_west, plan_layout};
 pub use rails::{
     cross_rails, every_nth, fixations, CrossRailParams, Fixations, Rail, RailLayer, RailLayout,
     TopSupports,

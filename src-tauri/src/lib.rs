@@ -53,6 +53,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             layout::default_array,
             layout::plan_layout,
             layout::apply_layout,
+            layout::apply_east_west,
+            layout::east_west_systems,
             library::library_search,
             library::library_component,
             library::library_new_component,

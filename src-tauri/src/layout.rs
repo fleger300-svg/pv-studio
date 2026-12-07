@@ -113,3 +113,125 @@ pub async fn apply_layout(
         crate::commands::finish(&app, &state, store, changes, started)
     })
 }
+
+/// The batch that turns `face_id` into one east-west ballasted field with the mounting
+/// system `mounting` (library or project id): the face's other arrays are replaced, the
+/// module is the face's current one (else the default), the tilt is the system's. Library
+/// components the project lacks are frozen first. One batch: one undo step.
+pub(crate) fn east_west_command(
+    state: &AppState,
+    project: &pv_model::Project,
+    face_id: RoofFaceId,
+    mounting: pv_model::ComponentId,
+) -> Result<Command, CommandError> {
+    let mut template = default_array_for(state, project, face_id)?;
+    // Keep the module the face already carries.
+    if let Some(a) = project
+        .arrays
+        .iter()
+        .find(|a| a.roof_face_id == face_id && a.module.is_some())
+    {
+        template.module = a.module;
+        template.module_length_m = a.module_length_m;
+        template.module_width_m = a.module_width_m;
+    }
+    template.mounting = Some(mounting);
+    let completed = state.complete_command(
+        project,
+        Command::UpsertArray {
+            array: Box::new(template.clone()),
+            at: None,
+        },
+    )?;
+    let mut preview = project.clone();
+    let adopt = match completed {
+        Command::Batch { mut commands } if commands.len() > 1 => {
+            let adopt = commands.remove(0);
+            adopt.apply(&mut preview)?;
+            Some(adopt)
+        }
+        _ => None,
+    };
+    let tilt = match preview.component(mounting).map(|s| &s.component.spec) {
+        Some(ComponentSpec::MountingSystem(m)) => match &m.structure {
+            pv_model::component::MountingStructure::Ballasted { ballast } => {
+                ballast.module_tilt_deg
+            }
+            pv_model::component::MountingStructure::CrossRail { .. } => {
+                return Err(CommandError::new(keys::LAYOUT_INVALID_PARAMETERS)
+                    .with_text("detail", "not an east-west ballasted system"));
+            }
+        },
+        _ => return Err(CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "component")),
+    };
+    let ew = pv_layout::plan_east_west(&preview, &template, tilt, Search::default())?;
+    Ok(match adopt {
+        Some(a) => Command::Batch {
+            commands: vec![a, ew],
+        },
+        None => ew,
+    })
+}
+
+/// Turns a roof face into one east-west ballasted field (see [`east_west_command`]) and
+/// applies it.
+#[tauri::command]
+#[specta::specta]
+pub async fn apply_east_west(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    face_id: RoofFaceId,
+    mounting: pv_model::ComponentId,
+) -> Result<crate::commands::ApplyResult, CommandError> {
+    state.with(|store| {
+        let started = std::time::Instant::now();
+        let cmd = east_west_command(&state, store.project(), face_id, mounting)?;
+        let changes = store
+            .apply(&cmd, pv_store::Author::User)
+            .map_err(CommandError::from)?;
+        crate::commands::finish(&app, &state, store, changes, started)
+    })
+}
+
+/// A ballasted east-west mounting system of the library, for the east-west picker.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EastWestSystem {
+    pub id: pv_model::ComponentId,
+    pub label: String,
+    /// Module tilt of the system [°].
+    pub tilt_deg: f64,
+}
+
+/// The library's ballasted (east-west) mounting systems.
+#[tauri::command]
+#[specta::specta]
+pub async fn east_west_systems(
+    state: State<'_, AppState>,
+) -> Result<Vec<EastWestSystem>, CommandError> {
+    state.with_library(|lib| {
+        let rows = lib
+            .search(&pv_library::SearchQuery {
+                family: Some(pv_model::component::ComponentFamily::MountingSystem),
+                ..pv_library::SearchQuery::default()
+            })
+            .map_err(CommandError::from)?;
+        let mut out = Vec::new();
+        for r in rows {
+            let Some(e) = lib.get(r.id).map_err(CommandError::from)? else {
+                continue;
+            };
+            if let ComponentSpec::MountingSystem(m) = &e.component.spec {
+                if let pv_model::component::MountingStructure::Ballasted { ballast } = &m.structure
+                {
+                    out.push(EastWestSystem {
+                        id: r.id,
+                        label: r.label.clone(),
+                        tilt_deg: ballast.module_tilt_deg,
+                    });
+                }
+            }
+        }
+        Ok(out)
+    })
+}

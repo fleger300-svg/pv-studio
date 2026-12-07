@@ -405,6 +405,12 @@
     "titleOn": "Champs · {face}",
     "noFace": "Cliquez sur un pan de toiture dans la vue 3D pour voir et calepiner ses champs.",
     "none": "Aucun champ sur ce pan.",
+    "eastWest": {
+      "title": "Champ est-ouest lesté",
+      "system": "Système lesté",
+      "hint": "Remplace les champs de ce pan par un champ est-ouest : modules en paires tournées vers l’est et l’ouest, lest calculé par la statique.",
+      "create": "Créer le champ est-ouest"
+    },
     "item": "Champ {n}",
     "modules": "Modules",
     "power": "Puissance crête",

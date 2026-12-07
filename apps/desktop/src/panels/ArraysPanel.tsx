@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { ArrayComponents } from '../library/ArrayComponents';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select, Stat } from '@pv/ui';
-import type { Orientation, PanelArray, RoofFaceId } from '../bindings';
+import type { EastWestSystem, Orientation, PanelArray, RoofFaceId } from '../bindings';
 import { runApplied, runCommand, toCommandError } from '../commands/runCommand';
 import { NumberField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
@@ -60,7 +61,59 @@ export function ArraysPanel() {
       <Button variant="secondary" onClick={() => void addArray(face.id)}>
         {t('arrays.add')}
       </Button>
+      {face.tiltDeg <= FLAT_ROOF_MAX_TILT_DEG && <EastWest faceId={face.id} />}
     </Panel>
+  );
+}
+
+/** Faces up to this tilt are offered the east-west ballasted field. */
+const FLAT_ROOF_MAX_TILT_DEG = 5;
+
+/**
+ * East-west ballasted field on a flat face: the library's ballasted systems, and a button
+ * that replaces the face's fields by one east-west field (one undo).
+ */
+function EastWest({ faceId }: { faceId: RoofFaceId }) {
+  const { t, i18n } = useTranslation();
+  const [systems, setSystems] = useState<EastWestSystem[] | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    unwrap(api.eastWestSystems())
+      .then((s) => {
+        if (live) setSystems(s);
+      })
+      .catch(() => {
+        if (live) setSystems([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const chosen = systems?.find((s) => s.id === picked) ?? systems?.[0];
+  if (!systems || !chosen) return null;
+  const fmt = (v: number) =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(v);
+  return (
+    <>
+      <h3 className="panel-subtitle">{t('arrays.eastWest.title')}</h3>
+      <Select<string>
+        label={t('arrays.eastWest.system')}
+        value={chosen.id}
+        options={systems.map((s) => ({
+          value: s.id,
+          label: `${s.label} (${fmt(s.tiltDeg)}°)`,
+        }))}
+        onChange={setPicked}
+      />
+      <p className="panel-hint">{t('arrays.eastWest.hint')}</p>
+      <Button
+        variant="secondary"
+        onClick={() => void runApplied('apply', () => unwrap(api.applyEastWest(faceId, chosen.id)))}
+      >
+        {t('arrays.eastWest.create')}
+      </Button>
+    </>
   );
 }
 

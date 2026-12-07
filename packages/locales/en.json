@@ -405,6 +405,12 @@
     "titleOn": "Arrays · {face}",
     "noFace": "Click a roof face in the 3D view to see and lay out its arrays.",
     "none": "No array on this face.",
+    "eastWest": {
+      "title": "East-west ballasted field",
+      "system": "Ballasted system",
+      "hint": "Replaces the fields of this face by one east-west field: modules in pairs facing east and west, ballast computed by the statics.",
+      "create": "Create the east-west field"
+    },
     "item": "Array {n}",
     "modules": "Modules",
     "power": "Peak power",

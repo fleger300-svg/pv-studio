@@ -405,6 +405,12 @@
     "titleOn": "Modulfelder · {face}",
     "noFace": "Klicken Sie in der 3D-Ansicht auf eine Dachfläche, um ihre Modulfelder zu sehen und zu belegen.",
     "none": "Kein Modulfeld auf dieser Dachfläche.",
+    "eastWest": {
+      "title": "Ost-West-Feld mit Ballast",
+      "system": "Ballastiertes System",
+      "hint": "Ersetzt die Felder dieser Dachfläche durch ein Ost-West-Feld: Module paarweise nach Osten und Westen, Ballast aus der Statik.",
+      "create": "Ost-West-Feld erstellen"
+    },
     "item": "Modulfeld {n}",
     "modules": "Module",
     "power": "Spitzenleistung",

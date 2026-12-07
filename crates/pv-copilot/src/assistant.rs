@@ -35,8 +35,12 @@ Rules:
 value: call the tool that computes it (get_project, get_statics, get_bill_of_materials, \
 check_wiring, simulate_yield). If no tool gives it, say so.
 - General technical knowledge (standards, good practice) is fine, flagged as general.
+- Questions about a component (module, inverter, mounting system): read its datasheet values \
+with get_component rather than answering from general knowledge.
 - To change the project, use the building tools (create_building, lay_out_face, \
-set_mounting_system, add_inverter, auto_string). Each call is one step the user can undo. \
+lay_out_east_west, set_mounting_system, add_inverter, auto_string). An east-west ballasted \
+field on a flat roof is made with lay_out_east_west and a ballasted system from search_library. \
+Each call is one step the user can undo. \
 Before a large change (deleting, re-laying out a whole roof) say what you will do in one \
 sentence. After building, report what changed with the tools' numbers.
 - Ballast of east-west / ballasted systems is computed by the statics: read it with get_statics.
@@ -80,6 +84,17 @@ pub fn tools() -> Value {
             "name": "simulate_yield",
             "description": "Hourly yield simulation over the project's typical weather year: annual AC energy, specific yield, performance ratio, monthly energy, loss balance.",
             "input_schema": empty
+        },
+        {
+            "name": "get_component",
+            "description": "Datasheet values of one component (module, inverter, mounting system, part…) by id: dimensions, electrical values, temperature coefficients, limits, statics data of mounting systems. The project's frozen copy if the project uses it, else the library's. Use it to answer questions about a component instead of general knowledge.",
+            "input_schema": {
+                "type": "object",
+                "properties": { "id": string_prop("Component id from search_library or get_project") },
+                "required": ["id"],
+                "additionalProperties": false
+            },
+            "strict": true
         },
         {
             "name": "search_library",
@@ -126,6 +141,20 @@ pub fn tools() -> Value {
                     "orientation": { "type": "string", "enum": ["portrait", "landscape"] }
                 },
                 "required": ["face_name", "orientation"],
+                "additionalProperties": false
+            },
+            "strict": true
+        },
+        {
+            "name": "lay_out_east_west",
+            "description": "Turns a (flat) roof face into one east-west ballasted field with the given ballasted mounting system (e.g. K2 D-Dome): the face's existing fields are replaced, modules face east and west in pairs at the system's tilt, ballast is then computed by the statics. Returns the number of pairs and modules.",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "face_name": string_prop("Roof face name as given by get_project"),
+                    "mounting_id": string_prop("Ballasted east-west mounting system id from search_library")
+                },
+                "required": ["face_name", "mounting_id"],
                 "additionalProperties": false
             },
             "strict": true
@@ -336,6 +365,17 @@ mod tests {
             .map(|t| t["name"].as_str().unwrap())
             .collect();
         assert!(names.contains(&"create_building") && names.contains(&"get_statics"));
+        assert!(names.contains(&"lay_out_east_west") && names.contains(&"get_component"));
+        // Strict tools must close their schema.
+        for t in b["tools"].as_array().unwrap() {
+            if t["strict"] == true {
+                assert_eq!(
+                    t["input_schema"]["additionalProperties"], false,
+                    "{}",
+                    t["name"]
+                );
+            }
+        }
         assert!(b["system"].as_str().unwrap().contains("Never invent"));
     }
 

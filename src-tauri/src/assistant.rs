@@ -234,6 +234,40 @@ fn project_facts(p: &Project) -> Value {
     })
 }
 
+/// The roof face named `name` (exact, else the first containing it; case ignored).
+fn find_face(state: &AppState, name: &str) -> Result<pv_model::RoofFaceId, CommandError> {
+    let name = name.to_lowercase();
+    state.with(|s| {
+        let faces = &s.project().roof_faces;
+        faces
+            .iter()
+            .find(|f| f.name.to_lowercase() == name)
+            .or_else(|| faces.iter().find(|f| f.name.to_lowercase().contains(&name)))
+            .map(|f| f.id)
+            .ok_or_else(|| CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "roofFace"))
+    })
+}
+
+/// Active modules of the face's arrays, per array.
+fn face_module_counts(
+    state: &AppState,
+    face_id: pv_model::RoofFaceId,
+) -> Result<Vec<usize>, CommandError> {
+    state.with(|s| {
+        let p = s.project();
+        Ok(p.arrays
+            .iter()
+            .filter(|a| a.roof_face_id == face_id)
+            .map(|a| {
+                p.modules
+                    .iter()
+                    .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
+                    .count()
+            })
+            .collect())
+    })
+}
+
 /// Runs one tool; returns its result and whether it changed the project.
 fn run_tool(
     app: &AppHandle,
@@ -415,6 +449,39 @@ fn run_tool(
                     .count())
             })?;
             Ok((json!({ "modules": n }), true))
+        }
+        "lay_out_east_west" => {
+            let face_id = find_face(state, str_arg(input, "face_name")?)?;
+            let mounting: ComponentId = serde_json::from_value(input["mounting_id"].clone())
+                .map_err(|_| invalid("mounting_id"))?;
+            apply(app, state, |p| {
+                crate::layout::east_west_command(state, p, face_id, mounting)
+            })?;
+            let counts = face_module_counts(state, face_id)?;
+            Ok((
+                json!({ "pairs": counts.first().copied().unwrap_or(0), "modules": counts.iter().sum::<usize>() }),
+                true,
+            ))
+        }
+        "get_component" => {
+            let id: ComponentId =
+                serde_json::from_value(input["id"].clone()).map_err(|_| invalid("id"))?;
+            // As frozen in the project (what the project uses), else as the library holds it.
+            let frozen =
+                state.with(|s| Ok(s.project().component(id).map(|c| c.component.clone())))?;
+            let component = match frozen {
+                Some(c) => Some(c),
+                None => state.with_library(|lib| {
+                    Ok(lib
+                        .get(id)
+                        .map_err(CommandError::from)?
+                        .map(|e| e.component))
+                })?,
+            };
+            let c = component.ok_or_else(|| {
+                CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "component")
+            })?;
+            Ok((to_value(&c), false))
         }
         "set_mounting_system" => {
             let face_name = str_arg(input, "face_name")?.to_lowercase();
