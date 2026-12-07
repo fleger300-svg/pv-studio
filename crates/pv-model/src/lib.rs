@@ -11,6 +11,7 @@
 pub mod article;
 pub mod command;
 pub mod component;
+pub mod consumption;
 pub mod fingerprint;
 pub mod geometry;
 pub mod ids;
@@ -29,6 +30,10 @@ pub mod wiring;
 pub use article::Article;
 pub use command::{ChangeSet, Command, CommandError, ErrorParam, ModulePosition, ModuleSlot};
 pub use component::{Component, ComponentSnapshot, ComponentSpec};
+pub use consumption::{
+    Battery, Consumption, ConsumptionSummary, Economics, LoadProfile, LoadProfileKind,
+    LoadProfileSummary,
+};
 pub use fingerprint::fingerprint;
 pub use geometry::{Quat, RoofFrame, Vec3};
 pub use ids::{

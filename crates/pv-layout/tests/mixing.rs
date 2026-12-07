@@ -154,6 +154,7 @@ fn project(b: Building, f: RoofFace, arrays: Vec<PanelArray>, layouts: &[ArrayLa
         components: Vec::new(),
         wiring: pv_model::Wiring::default(),
         site: pv_model::ProjectSite::default(),
+        consumption: pv_model::Consumption::default(),
     }
 }
 

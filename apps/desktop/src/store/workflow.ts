@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 
 /** Editing steps. */
-export type Step = 'building' | 'roof' | 'layout' | 'connection';
+export type Step = 'building' | 'roof' | 'layout' | 'connection' | 'consumption';
 
-export const STEPS: readonly Step[] = ['building', 'roof', 'layout', 'connection'];
+export const STEPS: readonly Step[] = ['building', 'roof', 'layout', 'connection', 'consumption'];
 
 interface WorkflowState {
   step: Step;

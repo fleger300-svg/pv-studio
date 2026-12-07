@@ -176,6 +176,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN site_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v11: consumption, battery and economics (M8), replaced part by part by
+    // `SetLoadProfile`, `SetBattery` and `SetEconomics`.
+    r#"
+    ALTER TABLE project ADD COLUMN consumption_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

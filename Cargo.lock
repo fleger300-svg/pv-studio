@@ -2717,6 +2717,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pv-storage"
+version = "0.1.0"
+dependencies = [
+ "pv-model",
+ "serde",
+ "serde_json",
+ "specta",
+]
+
+[[package]]
 name = "pv-store"
 version = "0.1.0"
 dependencies = [
@@ -2750,6 +2760,7 @@ dependencies = [
  "pv-secrets",
  "pv-solar",
  "pv-statics",
+ "pv-storage",
  "pv-store",
  "pv-weather",
  "reqwest",

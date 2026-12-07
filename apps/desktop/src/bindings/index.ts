@@ -171,6 +171,18 @@ export const commands = {
 	assistantCloudModels: () => typedError<LocalModel[], CommandError>(__TAURI_INVOKE("assistant_cloud_models")),
 	/**  Simulates the AC yield of the open project. */
 	simulateYield: () => typedError<YieldReport, CommandError>(__TAURI_INVOKE("simulate_yield")),
+	/**  Self-consumption, battery and economics of the open project. */
+	consumptionReport: () => typedError<ConsumptionReport_Serialize, CommandError>(__TAURI_INVOKE("consumption_report")),
+	/**
+	 *  Every size of a library battery simulated on the open project (with its battery's
+	 *  efficiency and reserve, or typical ones).
+	 */
+	batterySizes: (component: ComponentId) => typedError<SizeResult[], CommandError>(__TAURI_INVOKE("battery_sizes", { component })),
+	/**
+	 *  Reads a measured load curve (CSV): the profile to set with `SetLoadProfile`, or `None`
+	 *  when the dialog is cancelled.
+	 */
+	readLoadCurve: (path: string | null) => typedError<LoadProfile_Serialize | null, CommandError>(__TAURI_INVOKE("read_load_curve", { path })),
 	/**
 	 *  Shading of each module of the open project over its weather year (share of its
 	 *  irradiation lost to the horizon and to the near shading), for the 3-D view.
@@ -544,6 +556,9 @@ export type BallastSpec = {
 	frictionSource: string,
 };
 
+/**  A stationary battery, AC-coupled for the energy flows. */
+export type Battery = Battery_Serialize | Battery_Deserialize;
+
 /**  One configuration printed by the datasheet (number of modules). */
 export type BatteryConfiguration = BatteryConfiguration_Serialize | BatteryConfiguration_Deserialize;
 
@@ -611,6 +626,13 @@ export type BatteryPowerRule =
 /**  Limited by the inverter only. */
 { kind: "inverterLimited" };
 
+/**  One buildable size. */
+export type BatterySize = {
+	modules: number,
+	capacityKwh: number,
+	powerKw: number,
+};
+
 export type BatterySpec = BatterySpec_Serialize | BatterySpec_Deserialize;
 
 export type BatterySpec_Deserialize = {
@@ -663,6 +685,46 @@ export type BatterySpec_Serialize = {
 	massKgPerModule?: number | null,
 	compatibleInverters: string[],
 	details: EquipmentDetails_Serialize,
+};
+
+/**  A stationary battery, AC-coupled for the energy flows. */
+export type Battery_Deserialize = {
+	/**  Library battery it was sized from, if any. */
+	component?: ComponentId | null,
+	/**  Modules of that battery. */
+	modules?: number | null,
+	/**  Usable capacity [kWh]. */
+	capacityKwh: number,
+	/**  Charge and discharge power limit [kW]. */
+	powerKw: number,
+	/**  Round-trip efficiency (AC to AC) [-]. */
+	roundTripEfficiency: number,
+	/**  State of charge kept in reserve [-]. */
+	minSoc: number,
+	/**  Price of the battery, installed [CHF] (0: not entered). */
+	priceChf?: number,
+	/**  Expected life [years]; replaced at its end within the study period. */
+	lifeYears?: number,
+};
+
+/**  A stationary battery, AC-coupled for the energy flows. */
+export type Battery_Serialize = {
+	/**  Library battery it was sized from, if any. */
+	component?: ComponentId,
+	/**  Modules of that battery. */
+	modules?: number,
+	/**  Usable capacity [kWh]. */
+	capacityKwh: number,
+	/**  Charge and discharge power limit [kW]. */
+	powerKw: number,
+	/**  Round-trip efficiency (AC to AC) [-]. */
+	roundTripEfficiency: number,
+	/**  State of charge kept in reserve [-]. */
+	minSoc: number,
+	/**  Price of the battery, installed [CHF] (0: not entered). */
+	priceChf: number,
+	/**  Expected life [years]; replaced at its end within the study period. */
+	lifeYears: number,
 };
 
 /**  Identifies a stored file (datasheet PDF) of the component library. */
@@ -960,6 +1022,18 @@ export type CablingSettings_Serialize = {
 	lightningProtection: boolean,
 };
 
+/**  One year of the study. */
+export type CashFlowYear = {
+	year: number,
+	/**  Electricity not bought thanks to the self-consumed PV [CHF]. */
+	savingsChf: number,
+	feedInChf: number,
+	/**  Maintenance and replacements [CHF]. */
+	costsChf: number,
+	/**  Cumulative net cash flow, investment included, not discounted [CHF]. */
+	cumulativeChf: number,
+};
+
 /**  Who changed the library. */
 export type ChangeAuthor = "user" | "import" | "seed" | "copilot";
 
@@ -978,6 +1052,8 @@ export type ChangeSet_Deserialize = {
 	wiring?: boolean,
 	/**  The project's location or weather changed. */
 	site?: boolean,
+	/**  The consumption, battery or economics changed. */
+	consumption?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1003,6 +1079,8 @@ export type ChangeSet_Serialize = {
 	wiring: boolean,
 	/**  The project's location or weather changed. */
 	site: boolean,
+	/**  The consumption, battery or economics changed. */
+	consumption: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1090,6 +1168,12 @@ export type Command_Deserialize =
 { type: "SetSite"; site: ProjectSite_Deserialize } | 
 /**  Replaces the inverters, strings and electrical settings of the project. */
 { type: "SetWiring"; wiring: Wiring_Deserialize } | 
+/**  Sets (or, with `None`, removes) the site's load profile. */
+{ type: "SetLoadProfile"; profile?: LoadProfile_Deserialize | null } | 
+/**  Sets (or removes) the battery. */
+{ type: "SetBattery"; battery?: Battery_Deserialize | null } | 
+/**  Replaces the economic parameters. */
+{ type: "SetEconomics"; economics: Economics_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1143,6 +1227,12 @@ export type Command_Serialize =
 { type: "SetSite"; site: ProjectSite_Serialize } | 
 /**  Replaces the inverters, strings and electrical settings of the project. */
 { type: "SetWiring"; wiring: Wiring_Serialize } | 
+/**  Sets (or, with `None`, removes) the site's load profile. */
+{ type: "SetLoadProfile"; profile: LoadProfile_Serialize | null } | 
+/**  Sets (or removes) the battery. */
+{ type: "SetBattery"; battery: Battery_Serialize | null } | 
+/**  Replaces the economic parameters. */
+{ type: "SetEconomics"; economics: Economics_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -1351,6 +1441,48 @@ export type ComputeState = {
 /**  Consequence class (SIA 260), sets the importance factor K_FI. */
 export type ConsequenceClass = "CC1" | "CC2" | "CC3";
 
+/**  The consumption study of a project. */
+export type ConsumptionReport = ConsumptionReport_Serialize | ConsumptionReport_Deserialize;
+
+/**  The consumption study of a project. */
+export type ConsumptionReport_Deserialize = {
+	/**  With the project's battery (or without, if it has none). */
+	flows: Flows,
+	/**  Without battery, for comparison (`None` when the project has no battery). */
+	withoutBattery?: Flows | null,
+	economics: EconomicReport_Deserialize,
+	/**  Hours of the load curve that were reconstructed. */
+	filledHours: number,
+};
+
+/**  The consumption study of a project. */
+export type ConsumptionReport_Serialize = {
+	/**  With the project's battery (or without, if it has none). */
+	flows: Flows,
+	/**  Without battery, for comparison (`None` when the project has no battery). */
+	withoutBattery?: Flows | null,
+	economics: EconomicReport_Serialize,
+	/**  Hours of the load curve that were reconstructed. */
+	filledHours: number,
+};
+
+/**  Consumption, storage and economics without the hourly values (project summary). */
+export type ConsumptionSummary = ConsumptionSummary_Serialize | ConsumptionSummary_Deserialize;
+
+/**  Consumption, storage and economics without the hourly values (project summary). */
+export type ConsumptionSummary_Deserialize = {
+	profile?: LoadProfileSummary | null,
+	battery?: Battery_Deserialize | null,
+	economics: Economics_Deserialize,
+};
+
+/**  Consumption, storage and economics without the hourly values (project summary). */
+export type ConsumptionSummary_Serialize = {
+	profile?: LoadProfileSummary | null,
+	battery?: Battery_Serialize | null,
+	economics: Economics_Serialize,
+};
+
 /**  Explicit pressure coefficients of one zone. */
 export type CpEntrySpec = {
 	zone: WindZone,
@@ -1473,6 +1605,92 @@ export type EastWestSystem = {
 	label: string,
 	/**  Module tilt of the system [°]. */
 	tiltDeg: number,
+};
+
+/**  Result of the study. */
+export type EconomicReport = EconomicReport_Serialize | EconomicReport_Deserialize;
+
+/**  Result of the study. */
+export type EconomicReport_Deserialize = {
+	/**  Investment after the subsidy, battery included [CHF]. */
+	netInvestmentChf: number,
+	/**  Year-1 electricity bill without PV, and with it (purchases minus feed-in) [CHF]. */
+	billWithoutPvChf: number,
+	billWithPvChf: number,
+	/**  Payback time [years] (fractional), `None` beyond the study period. */
+	paybackYears?: number | null,
+	npvChf: number,
+	/**  Levelised cost of the PV kWh [CHF/kWh]. */
+	lcoeChfKwh: number,
+	years: CashFlowYear[],
+};
+
+/**  Result of the study. */
+export type EconomicReport_Serialize = {
+	/**  Investment after the subsidy, battery included [CHF]. */
+	netInvestmentChf: number,
+	/**  Year-1 electricity bill without PV, and with it (purchases minus feed-in) [CHF]. */
+	billWithoutPvChf: number,
+	billWithPvChf: number,
+	/**  Payback time [years] (fractional), `None` beyond the study period. */
+	paybackYears?: number | null,
+	npvChf: number,
+	/**  Levelised cost of the PV kWh [CHF/kWh]. */
+	lcoeChfKwh: number,
+	years: CashFlowYear[],
+};
+
+/**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
+export type Economics = Economics_Serialize | Economics_Deserialize;
+
+/**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
+export type Economics_Deserialize = {
+	/**  Price of the PV installation, installed (battery apart) [CHF]. */
+	investmentChf?: number,
+	/**  One-time subsidy (e.g. Pronovo one-off remuneration) [CHF]. */
+	subsidyChf?: number,
+	/**  Electricity purchase price, energy and grid use [CHF/kWh]. */
+	purchaseChfKwh?: number,
+	/**  Feed-in remuneration [CHF/kWh]. */
+	feedInChfKwh?: number,
+	/**  Yearly operation and maintenance [CHF]. */
+	maintenanceChfYear?: number,
+	/**  Inverter replacement [CHF], in `inverter_replacement_year`. */
+	inverterReplacementChf?: number,
+	inverterReplacementYear?: number,
+	/**  Study period [years]. */
+	lifetimeYears?: number,
+	/**  Discount rate [-]. */
+	discountRate?: number,
+	/**  Yearly loss of PV output [-]. */
+	degradation?: number,
+	/**  Yearly change of the purchase price [-]. */
+	priceEscalation?: number,
+};
+
+/**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
+export type Economics_Serialize = {
+	/**  Price of the PV installation, installed (battery apart) [CHF]. */
+	investmentChf: number,
+	/**  One-time subsidy (e.g. Pronovo one-off remuneration) [CHF]. */
+	subsidyChf: number,
+	/**  Electricity purchase price, energy and grid use [CHF/kWh]. */
+	purchaseChfKwh: number,
+	/**  Feed-in remuneration [CHF/kWh]. */
+	feedInChfKwh: number,
+	/**  Yearly operation and maintenance [CHF]. */
+	maintenanceChfYear: number,
+	/**  Inverter replacement [CHF], in `inverter_replacement_year`. */
+	inverterReplacementChf: number,
+	inverterReplacementYear: number,
+	/**  Study period [years]. */
+	lifetimeYears: number,
+	/**  Discount rate [-]. */
+	discountRate: number,
+	/**  Yearly loss of PV output [-]. */
+	degradation: number,
+	/**  Yearly change of the purchase price [-]. */
+	priceEscalation: number,
 };
 
 /**  Roof data of one footprint edge. */
@@ -1739,6 +1957,22 @@ export type FixationCapacity = {
 	upliftKn: number,
 	pressureKn: number,
 	parallelKn: number,
+};
+
+/**  The year's flows. */
+export type Flows = {
+	year: Totals,
+	monthly: Totals[],
+	/**  Share of the PV energy used on site [-]. */
+	selfConsumptionRate: number,
+	/**  Share of the consumption covered by the PV [-]. */
+	autarkyRate: number,
+	/**  Battery losses (round trip) [kWh]. */
+	batteryLossKwh: number,
+	/**  Full equivalent cycles over the year (output over usable capacity). */
+	batteryCycles: number,
+	/**  Highest hourly grid draw [kW]. */
+	peakGridKw: number,
 };
 
 /**  A frozen bill of materials, read back for an export. */
@@ -2095,6 +2329,47 @@ export type LibraryEntry_Serialize = {
 	component: Component_Serialize,
 	archived: boolean,
 };
+
+/**  The site's consumption over a year. */
+export type LoadProfile = LoadProfile_Serialize | LoadProfile_Deserialize;
+
+/**  Standard load profile shapes, scaled to the annual consumption. */
+export type LoadProfileKind = 
+/**  Household: morning and evening peaks, higher in winter. */
+"household" | 
+/**  Household with a heat pump: much higher in winter, flatter over the day. */
+"householdHeatPump" | 
+/**  Shop: opening hours, six days a week. */
+"commerce" | 
+/**  Office: working hours, five days a week. */
+"office" | 
+/**  Industry: two shifts on working days, base load at night and at weekends. */
+"industry";
+
+/**  The load profile without its hourly values (project summary). */
+export type LoadProfileSummary = { type: "standard"; kind: LoadProfileKind; annualKwh: number } | { type: "measured"; source: string; annualKwh: number; filledHours: number };
+
+/**  The site's consumption over a year. */
+export type LoadProfile_Deserialize = 
+/**  A standard shape scaled to `annual_kwh`. */
+{ type: "standard"; kind: LoadProfileKind; annualKwh: number } | 
+/**  A measured load curve, resampled to hours (8760 values, kWh per hour). */
+{ type: "measured"; 
+/**  File it came from (name only). */
+source: string; hourlyKwh: number[]; 
+/**  Hours that were missing and reconstructed from the same weekday and month. */
+filledHours?: number };
+
+/**  The site's consumption over a year. */
+export type LoadProfile_Serialize = 
+/**  A standard shape scaled to `annual_kwh`. */
+{ type: "standard"; kind: LoadProfileKind; annualKwh: number } | 
+/**  A measured load curve, resampled to hours (8760 values, kWh per hour). */
+{ type: "measured"; 
+/**  File it came from (name only). */
+source: string; hourlyKwh: number[]; 
+/**  Hours that were missing and reconstructed from the same weekday and month. */
+filledHours: number };
 
 /**  A model installed in the local Ollama. */
 export type LocalModel = {
@@ -2750,6 +3025,8 @@ export type ProjectSummary_Deserialize = {
 	 *  for the 3-D view.
 	 */
 	objects: ShadingObject_Deserialize[],
+	/**  Consumption, battery and economics, without the hourly load values. */
+	consumption: ConsumptionSummary_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -2781,6 +3058,8 @@ export type ProjectSummary_Serialize = {
 	 *  for the 3-D view.
 	 */
 	objects: ShadingObject_Serialize[],
+	/**  Consumption, battery and economics, without the hourly load values. */
+	consumption: ConsumptionSummary_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -3346,6 +3625,16 @@ export type SiteParams = {
 	serviceLifeModel: ServiceLifeModel,
 };
 
+/**  One candidate battery size, simulated. */
+export type SizeResult = {
+	size: BatterySize,
+	selfConsumptionRate: number,
+	autarkyRate: number,
+	cycles: number,
+	/**  Year-1 gain over no battery: grid purchases avoided minus feed-in lost [CHF]. */
+	yearlyGainChf: number,
+};
+
 /**  Snow exposure (coefficient C_e). */
 export type SnowExposure = "windswept" | "normal" | "sheltered";
 
@@ -3517,6 +3806,20 @@ export type SystemStatics_Serialize = {
 
 /**  SIA 261 terrain category (tab. 4). */
 export type TerrainCategory = "II" | "IIa" | "III" | "IV";
+
+/**  Energy totals of a period [kWh]. */
+export type Totals = {
+	pvKwh: number,
+	loadKwh: number,
+	/**  PV consumed directly. */
+	directKwh: number,
+	/**  PV stored (battery input). */
+	chargeKwh: number,
+	/**  Battery output to the consumption. */
+	dischargeKwh: number,
+	feedInKwh: number,
+	gridKwh: number,
+};
 
 /**  One MPP tracker. */
 export type Tracker = Tracker_Serialize | Tracker_Deserialize;

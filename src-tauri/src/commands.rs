@@ -280,7 +280,11 @@ pub(crate) fn finish(
         module_ids: changes.module_ids.clone(),
         // The summary carries the wiring and the site too: a change of either alone must
         // reach the front end, or its next `SetWiring` would be built on a stale copy.
-        reload: !changes.modules_only() || changes.components || changes.wiring || changes.site,
+        reload: !changes.modules_only()
+            || changes.components
+            || changes.wiring
+            || changes.site
+            || changes.consumption,
         can_undo,
         can_redo,
     };

@@ -137,5 +137,6 @@ pub fn fixture_project() -> Project {
         components: Vec::new(),
         wiring: pv_model::Wiring::default(),
         site: pv_model::ProjectSite::default(),
+        consumption: pv_model::Consumption::default(),
     }
 }

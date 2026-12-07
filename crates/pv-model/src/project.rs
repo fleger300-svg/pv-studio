@@ -304,6 +304,9 @@ pub struct Project {
     /// Location and weather.
     #[serde(default)]
     pub site: crate::weather::ProjectSite,
+    /// Consumption, storage and economics (M8).
+    #[serde(default)]
+    pub consumption: crate::consumption::Consumption,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -346,6 +349,7 @@ impl Project {
             components: Vec::new(),
             wiring: crate::wiring::Wiring::default(),
             site: crate::weather::ProjectSite::default(),
+            consumption: crate::consumption::Consumption::default(),
         }
     }
 
@@ -628,6 +632,7 @@ pub(crate) mod fixtures {
             components: Vec::new(),
             wiring: crate::wiring::Wiring::default(),
             site: crate::weather::ProjectSite::default(),
+            consumption: crate::consumption::Consumption::default(),
         }
     }
 }

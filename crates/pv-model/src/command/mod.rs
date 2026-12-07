@@ -92,6 +92,11 @@ pub mod keys {
     /// Yield simulation (pv-solar).
     pub const YIELD_NO_WEATHER: &str = "errors.yield.noWeather";
     pub const YIELD_NO_MODULES: &str = "errors.yield.noModules";
+    /// Consumption study (pv-storage).
+    pub const CONSUMPTION_NO_PROFILE: &str = "errors.consumption.noProfile";
+    pub const CONSUMPTION_NO_DATA: &str = "errors.consumption.noData";
+    pub const CONSUMPTION_TOO_SHORT: &str = "errors.consumption.tooShort";
+    pub const CONSUMPTION_NOT_BATTERY: &str = "errors.consumption.notBattery";
     /// API key (pv-secrets).
     pub const SECRETS_FORMAT: &str = "errors.secrets.format";
     pub const SECRETS_UNAVAILABLE: &str = "errors.secrets.unavailable";
@@ -161,6 +166,10 @@ pub mod keys {
         SITE_NO_WEATHER,
         YIELD_NO_WEATHER,
         YIELD_NO_MODULES,
+        CONSUMPTION_NO_PROFILE,
+        CONSUMPTION_NO_DATA,
+        CONSUMPTION_TOO_SHORT,
+        CONSUMPTION_NOT_BATTERY,
     ];
 }
 
@@ -254,6 +263,18 @@ pub enum Command {
     },
     /// Replaces the inverters, strings and electrical settings of the project.
     SetWiring { wiring: Box<crate::wiring::Wiring> },
+    /// Sets (or, with `None`, removes) the site's load profile.
+    SetLoadProfile {
+        profile: Option<Box<crate::consumption::LoadProfile>>,
+    },
+    /// Sets (or removes) the battery.
+    SetBattery {
+        battery: Option<Box<crate::consumption::Battery>>,
+    },
+    /// Replaces the economic parameters.
+    SetEconomics {
+        economics: Box<crate::consumption::Economics>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -275,6 +296,9 @@ pub struct ChangeSet {
     /// The project's location or weather changed.
     #[serde(default)]
     pub site: bool,
+    /// The consumption, battery or economics changed.
+    #[serde(default)]
+    pub consumption: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -284,6 +308,18 @@ pub struct ChangeSet {
     /// Modules were added or removed for good: ids were renumbered, every module-indexed
     /// view (GPU buffers, selections) must be rebuilt.
     pub structure: bool,
+}
+
+/// Replaces one part of the consumption; the change set says whether it differed.
+fn consumption_changed<T: PartialEq>(slot: &mut T, next: T) -> ChangeSet {
+    let changed = *slot != next;
+    if changed {
+        *slot = next;
+    }
+    ChangeSet {
+        consumption: changed,
+        ..ChangeSet::default()
+    }
 }
 
 fn union<T: Ord + Copy>(a: &mut Vec<T>, b: &[T]) {
@@ -317,6 +353,7 @@ impl ChangeSet {
         self.components |= other.components;
         self.wiring |= other.wiring;
         self.site |= other.site;
+        self.consumption |= other.consumption;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -336,6 +373,7 @@ impl ChangeSet {
             && !self.components
             && !self.wiring
             && !self.site
+            && !self.consumption
             && self.modules_only()
     }
 }
@@ -419,6 +457,15 @@ impl Command {
             Command::SetWiring { .. } => Command::SetWiring {
                 wiring: Box::new(project.wiring.clone()),
             },
+            Command::SetLoadProfile { .. } => Command::SetLoadProfile {
+                profile: project.consumption.profile.clone().map(Box::new),
+            },
+            Command::SetBattery { .. } => Command::SetBattery {
+                battery: project.consumption.battery.clone().map(Box::new),
+            },
+            Command::SetEconomics { .. } => Command::SetEconomics {
+                economics: Box::new(project.consumption.economics.clone()),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -462,6 +509,27 @@ impl Command {
                 mounting,
             } => components::apply_set_array(project, *array_id, *module, *mounting),
             Command::SetWiring { wiring } => wiring::apply_set_wiring(project, wiring),
+            Command::SetLoadProfile { profile } => {
+                if let Some(p) = profile {
+                    crate::consumption::validate_profile(p)?;
+                }
+                let next = profile.as_deref().cloned();
+                Ok(consumption_changed(&mut project.consumption.profile, next))
+            }
+            Command::SetBattery { battery } => {
+                if let Some(b) = battery {
+                    crate::consumption::validate_battery(b)?;
+                }
+                let next = battery.as_deref().cloned();
+                Ok(consumption_changed(&mut project.consumption.battery, next))
+            }
+            Command::SetEconomics { economics } => {
+                crate::consumption::validate_economics(economics)?;
+                Ok(consumption_changed(
+                    &mut project.consumption.economics,
+                    (**economics).clone(),
+                ))
+            }
             Command::SetSite { site } => {
                 site.validate()?;
                 let changed = project.site != **site;

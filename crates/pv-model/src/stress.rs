@@ -66,6 +66,7 @@ impl Builder {
                 components: Vec::new(),
                 wiring: crate::wiring::Wiring::default(),
                 site: crate::weather::ProjectSite::default(),
+                consumption: crate::consumption::Consumption::default(),
             },
         }
     }

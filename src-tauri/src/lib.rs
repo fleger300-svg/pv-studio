@@ -5,6 +5,7 @@ mod assistant;
 mod bench;
 mod commands;
 mod compute;
+mod consumption;
 mod export;
 mod layout;
 mod library;
@@ -93,6 +94,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             assistant::assistant_local_models,
             assistant::assistant_cloud_models,
             production::simulate_yield,
+            consumption::consumption_report,
+            consumption::battery_sizes,
+            consumption::read_load_curve,
             production::module_shading,
             production::roof_shading,
             production::surroundings_view,

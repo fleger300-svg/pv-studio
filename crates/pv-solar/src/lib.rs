@@ -127,6 +127,10 @@ pub struct YieldReport {
     pub monthly_ac_kwh: Vec<f64>,
     pub balance: EnergyBalance,
     pub assumptions: SimulationAssumptions,
+    /// AC energy of every hour of the year [kWh] (for the consumption study; not sent to
+    /// the front end).
+    #[serde(skip)]
+    pub hourly_ac_kwh: Vec<f32>,
 }
 
 /// Why a project cannot be simulated.
@@ -568,6 +572,9 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
     let mut ghi_sum = 0.0;
     let mut poa_weighted = 0.0;
     let mut dc_by_inverter: HashMap<Option<InverterId>, f64> = HashMap::new();
+    let mut hourly = vec![0f32; HOURS_PER_YEAR];
+    // `h` indexes the weather series and the hourly output alike.
+    #[allow(clippy::needless_range_loop)]
     for h in 0..HOURS_PER_YEAR {
         let ghi = f64::from(w.ghi_w_m2[h]);
         let temp = f64::from(w.temp_c[h]);
@@ -742,6 +749,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             let ac_lost = ac_cable.map_or(0.0, |(f, p)| (f * ac * ac / p).clamp(0.0, ac));
             b.ac_cable_kwh += ac_lost;
             monthly[month] += ac - ac_lost;
+            hourly[h] += ((ac - ac_lost) / 1000.0) as f32;
         }
     }
     // W·h → kWh.
@@ -784,5 +792,6 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         monthly_ac_kwh: monthly,
         balance: b,
         assumptions: *a,
+        hourly_ac_kwh: hourly,
     })
 }

@@ -1,0 +1,19 @@
+[package]
+name = "pv-storage"
+description = "PV Studio consumption and storage (M8): load profiles, self-consumption with a battery, battery sizes, economics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pv-model.workspace = true
+serde.workspace = true
+specta.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

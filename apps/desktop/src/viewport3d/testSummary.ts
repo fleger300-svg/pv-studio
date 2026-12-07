@@ -76,6 +76,7 @@ export function flatRoofFixture(): { summary: ProjectSummary; data: ModuleData }
     ],
     walls: [],
     objects: [],
+    consumption: { economics: {} },
     canUndo: false,
     wiring: {
       inverters: [],

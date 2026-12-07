@@ -13,6 +13,7 @@ import { ProjectSitePanel } from '../panels/ProjectSitePanel';
 import { RoofPanel } from '../panels/RoofPanel';
 import { ArraysPanel } from '../panels/ArraysPanel';
 import { ConnectionPanel } from '../panels/ConnectionPanel';
+import { ConsumptionPanel } from '../panels/ConsumptionPanel';
 import { ProductionPanel } from '../panels/ProductionPanel';
 import { useWorkflowStore } from '../store/workflow';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -38,6 +39,15 @@ export function SidePanel() {
       <aside className="app__right">
         <ErrorBoundary>
           <RoofPanel />
+        </ErrorBoundary>
+      </aside>
+    );
+  }
+  if (step === 'consumption') {
+    return (
+      <aside className="app__right">
+        <ErrorBoundary>
+          <ConsumptionPanel />
         </ErrorBoundary>
       </aside>
     );

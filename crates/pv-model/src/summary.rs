@@ -99,6 +99,8 @@ pub struct ProjectSummary {
     /// Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
     /// for the 3-D view.
     pub objects: Vec<crate::weather::ShadingObject>,
+    /// Consumption, battery and economics, without the hourly load values.
+    pub consumption: crate::consumption::ConsumptionSummary,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -179,6 +181,7 @@ impl ProjectSummary {
             }),
             horizon: project.site.horizon.clone(),
             objects: project.site.objects.clone(),
+            consumption: (&project.consumption).into(),
             can_undo,
             can_redo,
         }
