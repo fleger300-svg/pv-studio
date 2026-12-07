@@ -158,7 +158,8 @@
       "truncated": "La réponse a été tronquée : réessayez, ou saisissez les valeurs à la main.",
       "invalid": "La réponse est illisible ({detail}).",
       "incomplete": "La fiche ne donne pas : {fields}. Saisissez le composant à la main.",
-      "tooLarge": "Le PDF est trop volumineux pour être envoyé ({size} Mo, au plus {max} Mo)."
+      "tooLarge": "Le PDF est trop volumineux pour être envoyé ({size} Mo, au plus {max} Mo).",
+      "noOllamaKey": "Saisissez votre clé Ollama dans les paramètres pour utiliser un modèle Ollama Cloud."
     },
     "secrets": {
       "format": "Ceci ne ressemble pas à une clé API Anthropic (elle commence par « sk-ant- »).",
@@ -714,7 +715,28 @@
       "anthropicHint": "Le plus capable et le plus rapide. Entrez votre clé API Anthropic ci-dessous ; chaque question est facturée sur votre compte (environ 0,02 à 0,10 USD).",
       "localHint": "Gratuit et hors ligne, tourne sur ce PC via Ollama. Le plus gros modèle répond mieux, le plus petit plus vite. Sans carte graphique, comptez plusieurs minutes par question ; les constructions en plusieurs étapes restent peu fiables.",
       "noOllama": "Aucun modèle local trouvé : installez Ollama et un modèle (par exemple « ollama pull qwen3:8b » ou, plus léger, « ollama pull qwen3:4b »).",
-      "localMissing": "{model} : local, plus installé"
+      "localMissing": "{model} : local, plus installé",
+      "cloud": "{model} : Ollama Cloud (votre forfait)",
+      "cloudMissing": "{model} : Ollama Cloud, plus proposé",
+      "cloudHint": "Tourne sur les serveurs d’Ollama avec votre forfait (prix fixe, pas de facturation au token). Rapide, sans carte graphique sur ce PC. Les valeurs du projet sont envoyées à Ollama.",
+      "noCloud": "Pour les modèles Ollama Cloud, enregistrez votre clé Ollama ci-dessous."
+    },
+    "ollama": {
+      "title": "Clé Ollama Cloud (votre forfait)",
+      "notConfigured": "Aucune clé Ollama : les modèles Ollama Cloud ne sont pas proposés.",
+      "envOverride": "La variable d’environnement OLLAMA_API_KEY est définie : elle est utilisée à la place de la clé enregistrée.",
+      "key": "Clé API Ollama",
+      "placeholder": "Clé créée sur ollama.com",
+      "saved": "La clé Ollama est enregistrée dans le trousseau du système.",
+      "removed": "La clé Ollama est supprimée.",
+      "result": {
+        "valid": "La clé Ollama fonctionne.",
+        "invalid": "Ollama refuse cette clé (invalide ou révoquée).",
+        "inconclusive": "Ollama n’a pas confirmé la clé pour l’instant : réessayez plus tard."
+      },
+      "privacy": "La clé est conservée par le système d’exploitation et n’est plus jamais affichée. La tester ne coûte rien ; les questions sont couvertes par votre forfait Ollama, selon ses limites d’usage.",
+      "help": "Créez une clé sur ollama.com, rubrique Settings → Keys (un compte et un forfait Ollama sont nécessaires).",
+      "configured": "Clé configurée · …{hint} · {source}"
     }
   },
   "connection": {
@@ -852,7 +874,10 @@
     "privacy": "Chaque question est envoyée à Anthropic avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable.",
     "local": "Modèle local {model} (gratuit)",
     "thinkingLocal": "Le modèle local travaille… (sans carte graphique, cela peut prendre une à deux minutes)",
-    "privacyLocal": "Le modèle tourne sur ce PC (Ollama) : rien ne quitte l’ordinateur. Chaque modification est annulable."
+    "privacyLocal": "Le modèle tourne sur ce PC (Ollama) : rien ne quitte l’ordinateur. Chaque modification est annulable.",
+    "cloud": "Ollama Cloud {model} (forfait)",
+    "noOllamaKey": "Saisissez votre clé Ollama dans les paramètres pour utiliser ce modèle Ollama Cloud.",
+    "privacyCloud": "Chaque question est envoyée à Ollama Cloud avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable."
   },
   "report": {
     "open": "Rapport",

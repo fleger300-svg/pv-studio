@@ -134,6 +134,12 @@ export const commands = {
 	deleteApiKey: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("delete_api_key")),
 	/**  Checks the key in use against the API (lists models: free). */
 	testApiKey: () => typedError<KeyCheck, CommandError>(__TAURI_INVOKE("test_api_key")),
+	ollamaKeyStatus: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("ollama_key_status")),
+	/**  Stores the Ollama Cloud key typed by the user (replacing the previous one). */
+	setOllamaKey: (key: string) => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("set_ollama_key", { key })),
+	deleteOllamaKey: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("delete_ollama_key")),
+	/**  Checks the Ollama Cloud key (lists the plan's models: free). */
+	testOllamaKey: () => typedError<KeyCheck, CommandError>(__TAURI_INVOKE("test_ollama_key")),
 	/**
 	 *  Exports the plan of the open project as DXF (English layers). Without `path`, asks where
 	 *  (native dialog); `None` when the user cancels.
@@ -161,6 +167,8 @@ export const commands = {
 	assistantReset: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_reset")),
 	/**  Models installed in the local Ollama, largest first (empty when Ollama does not run). */
 	assistantLocalModels: () => typedError<LocalModel[], CommandError>(__TAURI_INVOKE("assistant_local_models")),
+	/**  Models of the user's Ollama Cloud plan, largest first (empty without a key or a network). */
+	assistantCloudModels: () => typedError<LocalModel[], CommandError>(__TAURI_INVOKE("assistant_cloud_models")),
 	/**  Simulates the AC yield of the open project. */
 	simulateYield: () => typedError<YieldReport, CommandError>(__TAURI_INVOKE("simulate_yield")),
 	/**
@@ -1402,12 +1410,15 @@ export type EnergyBalance = {
 };
 
 /**
- *  Which model answers: Claude through the Anthropic API (the user's key, billed), or a
- *  model run on the user's computer by Ollama (free).
+ *  Which model answers: Claude through the Anthropic API (the user's key, billed per token),
+ *  a model run on the user's computer by Ollama (free), or a model of the user's Ollama Cloud
+ *  plan (their Ollama key, flat subscription).
  */
 export type Engine = { kind: "anthropic" } | 
 /**  `model`: an Ollama model name, e.g. `qwen3:8b`. */
-{ kind: "local"; model: string };
+{ kind: "local"; model: string } | 
+/**  `model`: an Ollama Cloud model name, e.g. `gpt-oss:120b`. */
+{ kind: "ollamaCloud"; model: string };
 
 /**  Datasheet facts shared by every electrical component (not used by the engines). */
 export type EquipmentDetails = EquipmentDetails_Serialize | EquipmentDetails_Deserialize;

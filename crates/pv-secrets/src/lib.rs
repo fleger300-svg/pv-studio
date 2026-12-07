@@ -1,5 +1,5 @@
-//! The Anthropic API key, kept in the operating system's credential store (Windows Credential
-//! Manager, macOS Keychain).
+//! The API keys (Anthropic, Ollama Cloud), kept in the operating system's credential store
+//! (Windows Credential Manager, macOS Keychain), one entry per [`Provider`].
 //!
 //! The key goes in once and never comes out: nothing here hands it to the front end. The
 //! front end only gets an [`ApiKeyStatus`] (configured, source, last four characters). While
@@ -24,6 +24,35 @@ pub const ACCOUNT: &str = "anthropic-api-key";
 /// Environment variable that overrides the stored key.
 pub const ENV_VAR: &str = "ANTHROPIC_API_KEY";
 
+/// Whose key: Anthropic (Claude, billed per token) or Ollama Cloud (the user's plan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Provider {
+    #[default]
+    Anthropic,
+    Ollama,
+}
+
+impl Provider {
+    /// Account name of the credential store entry.
+    #[must_use]
+    pub const fn account(self) -> &'static str {
+        match self {
+            Provider::Anthropic => ACCOUNT,
+            Provider::Ollama => "ollama-api-key",
+        }
+    }
+
+    /// Environment variable that overrides the stored key.
+    #[must_use]
+    pub const fn env_var(self) -> &'static str {
+        match self {
+            Provider::Anthropic => ENV_VAR,
+            Provider::Ollama => "OLLAMA_API_KEY",
+        }
+    }
+}
+
 /// An API key in memory: wiped on drop, redacted in `Debug` / `Display`.
 pub struct ApiKey(Zeroizing<String>);
 
@@ -33,8 +62,21 @@ impl ApiKey {
     /// # Errors
     /// [`keys::SECRETS_FORMAT`].
     pub fn parse(raw: &str) -> Result<Self, CommandError> {
+        Self::parse_for(Provider::Anthropic, raw)
+    }
+
+    /// Checks the shape of a key of `provider`: Anthropic keys start with `sk-ant-`; Ollama
+    /// keys have no documented shape (only length and no whitespace are checked).
+    ///
+    /// # Errors
+    /// [`keys::SECRETS_FORMAT`].
+    pub fn parse_for(provider: Provider, raw: &str) -> Result<Self, CommandError> {
         let key = raw.trim();
-        let plausible = key.starts_with("sk-ant-")
+        let prefix = match provider {
+            Provider::Anthropic => "sk-ant-",
+            Provider::Ollama => "",
+        };
+        let plausible = key.starts_with(prefix)
             && key.len() >= 20
             && key.len() <= 512
             && !key.chars().any(char::is_whitespace);
@@ -45,7 +87,7 @@ impl ApiKey {
         }
     }
 
-    /// The key, for the `x-api-key` header only.
+    /// The key, for the request's authentication header only.
     #[must_use]
     pub fn expose(&self) -> &str {
         &self.0
@@ -113,15 +155,19 @@ fn unavailable(detail: impl fmt::Display) -> CommandError {
     CommandError::new(keys::SECRETS_UNAVAILABLE).with_text("detail", detail.to_string())
 }
 
-/// The operating system's credential store, entry `service` / [`ACCOUNT`].
+/// The operating system's credential store, entry `service` / the provider's account.
 #[derive(Debug, Clone, Copy)]
 pub struct OsStore {
     service: &'static str,
+    provider: Provider,
 }
 
 impl Default for OsStore {
     fn default() -> Self {
-        Self { service: SERVICE }
+        Self {
+            service: SERVICE,
+            provider: Provider::Anthropic,
+        }
     }
 }
 
@@ -129,7 +175,19 @@ impl OsStore {
     /// Another entry (tests use their own, never the application's).
     #[must_use]
     pub const fn with_service(service: &'static str) -> Self {
-        Self { service }
+        Self {
+            service,
+            provider: Provider::Anthropic,
+        }
+    }
+
+    /// The same store, for `provider`'s key.
+    #[must_use]
+    pub const fn for_provider(self, provider: Provider) -> Self {
+        Self {
+            service: self.service,
+            provider,
+        }
     }
 
     /// The application's entry, or the one named by `PV_SECRETS_SERVICE` (end-to-end tests:
@@ -143,14 +201,17 @@ impl OsStore {
                 .filter(|s| !s.trim().is_empty())
                 .map_or(SERVICE, |s| &*Box::leak(s.into_boxed_str()))
         });
-        Self { service }
+        Self {
+            service,
+            provider: Provider::Anthropic,
+        }
     }
 }
 
 #[cfg(any(windows, target_os = "macos"))]
 impl OsStore {
     fn entry(&self) -> Result<keyring::Entry, CommandError> {
-        keyring::Entry::new(self.service, ACCOUNT).map_err(unavailable)
+        keyring::Entry::new(self.service, self.provider.account()).map_err(unavailable)
     }
 }
 
@@ -159,7 +220,7 @@ impl SecretStore for OsStore {
     fn load(&self) -> Result<Option<ApiKey>, CommandError> {
         match self.entry()?.get_password() {
             // A stored value that no longer parses is treated as absent.
-            Ok(secret) => Ok(ApiKey::parse(&Zeroizing::new(secret)).ok()),
+            Ok(secret) => Ok(ApiKey::parse_for(self.provider, &Zeroizing::new(secret)).ok()),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(unavailable(e)),
         }
@@ -249,7 +310,18 @@ pub fn resolve(
 pub fn resolve_from_env(
     store: &dyn SecretStore,
 ) -> Result<Option<(ApiKey, KeySource)>, CommandError> {
-    let env = std::env::var(ENV_VAR).ok().map(Zeroizing::new);
+    resolve_from_env_for(Provider::Anthropic, store)
+}
+
+/// [`resolve`] with `provider`'s environment variable.
+///
+/// # Errors
+/// As [`resolve`].
+pub fn resolve_from_env_for(
+    provider: Provider,
+    store: &dyn SecretStore,
+) -> Result<Option<(ApiKey, KeySource)>, CommandError> {
+    let env = std::env::var(provider.env_var()).ok().map(Zeroizing::new);
     resolve(env.as_deref().map(String::as_str), store)
 }
 
@@ -286,6 +358,17 @@ mod tests {
             store_available: true,
         };
         assert!(!format!("{status:?}").contains("sk-ant"));
+    }
+
+    #[test]
+    fn each_provider_has_its_entry_and_shape() {
+        assert_ne!(Provider::Anthropic.account(), Provider::Ollama.account());
+        assert_eq!(Provider::Ollama.env_var(), "OLLAMA_API_KEY");
+        let ollama = "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP";
+        assert!(ApiKey::parse_for(Provider::Ollama, ollama).is_ok());
+        assert!(ApiKey::parse(ollama).is_err(), "not an Anthropic key");
+        assert!(ApiKey::parse_for(Provider::Ollama, "short").is_err());
+        assert!(ApiKey::parse_for(Provider::Ollama, "abc def ghi jkl mno pqr").is_err());
     }
 
     #[test]

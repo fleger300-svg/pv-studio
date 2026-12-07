@@ -77,6 +77,7 @@ pub mod keys {
     pub const COMPONENT_EXISTS: &str = "errors.component.exists";
     /// Copilot (pv-copilot): datasheet extraction.
     pub const COPILOT_NO_KEY: &str = "errors.copilot.noKey";
+    pub const COPILOT_NO_OLLAMA_KEY: &str = "errors.copilot.noOllamaKey";
     pub const COPILOT_NETWORK: &str = "errors.copilot.network";
     pub const COPILOT_HTTP: &str = "errors.copilot.http";
     pub const COPILOT_REFUSED: &str = "errors.copilot.refused";
@@ -145,6 +146,7 @@ pub mod keys {
         COMPONENT_STALE_REVISION,
         COMPONENT_EXISTS,
         COPILOT_NO_KEY,
+        COPILOT_NO_OLLAMA_KEY,
         COPILOT_NETWORK,
         COPILOT_HTTP,
         COPILOT_REFUSED,

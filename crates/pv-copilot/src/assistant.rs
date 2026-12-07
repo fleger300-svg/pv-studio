@@ -195,8 +195,9 @@ pub fn tools() -> Value {
     ])
 }
 
-/// Which model answers: Claude through the Anthropic API (the user's key, billed), or a
-/// model run on the user's computer by Ollama (free).
+/// Which model answers: Claude through the Anthropic API (the user's key, billed per token),
+/// a model run on the user's computer by Ollama (free), or a model of the user's Ollama Cloud
+/// plan (their Ollama key, flat subscription).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Engine {
@@ -205,10 +206,14 @@ pub enum Engine {
     Local {
         model: String,
     },
+    /// `model`: an Ollama Cloud model name, e.g. `gpt-oss:120b`.
+    OllamaCloud {
+        model: String,
+    },
 }
 
 impl Engine {
-    /// Whether answers cost money (Claude) or not (local).
+    /// Whether answers are billed per token (Claude); local is free, the cloud plan is flat.
     #[must_use]
     pub fn is_billed(&self) -> bool {
         matches!(self, Engine::Anthropic)
@@ -221,7 +226,7 @@ impl Engine {
             Engine::Anthropic => "/v1/messages",
             // Ollama's own chat API: unlike its Messages-compatible one, it takes the context
             // length and can turn the model's thinking off.
-            Engine::Local { .. } => "/api/chat",
+            Engine::Local { .. } | Engine::OllamaCloud { .. } => "/api/chat",
         }
     }
 }
@@ -245,7 +250,19 @@ pub fn build_turn_for(messages: &[Value], engine: &Engine) -> ApiCall {
                 "keep_alive": "30m",
                 "options": { "num_ctx": LOCAL_CONTEXT_TOKENS, "num_predict": 8000 },
                 "tools": local_tools(),
-                "messages": local_messages(messages),
+                // `/no_think`: Qwen 3 ignores `think: false` on tool turns; other models
+                // ignore the tag.
+                "messages": local_messages(messages, &format!("{SYSTEM}\n/no_think")),
+            }),
+        },
+        // Ollama's servers pick the context and thinking of each model.
+        Engine::OllamaCloud { model } => ApiCall {
+            headers: Vec::new(),
+            body: json!({
+                "model": model,
+                "stream": false,
+                "tools": local_tools(),
+                "messages": local_messages(messages, SYSTEM),
             }),
         },
     }
@@ -275,9 +292,8 @@ fn local_tools() -> Value {
 }
 
 /// The conversation (Messages API form) in Ollama's chat form.
-fn local_messages(messages: &[Value]) -> Vec<Value> {
-    // `/no_think`: Qwen 3 ignores `think: false` on tool turns; other models ignore the tag.
-    let mut out = vec![json!({ "role": "system", "content": format!("{SYSTEM}\n/no_think") })];
+fn local_messages(messages: &[Value], system: &str) -> Vec<Value> {
+    let mut out = vec![json!({ "role": "system", "content": system })];
     let mut names = std::collections::HashMap::new();
     for m in messages {
         let blocks = m["content"].as_array().cloned().unwrap_or_default();
@@ -327,9 +343,9 @@ fn local_messages(messages: &[Value]) -> Vec<Value> {
 /// # Errors
 /// As [`parse_turn`].
 pub fn parse_turn_for(engine: &Engine, status: u16, body: &str) -> Result<Turn, CommandError> {
-    let Engine::Local { .. } = engine else {
+    if *engine == Engine::Anthropic {
         return parse_turn(status, body);
-    };
+    }
     if status != 200 {
         return Err(CommandError::new(keys::COPILOT_HTTP).with_number("status", f64::from(status)));
     }
@@ -606,6 +622,26 @@ Combien ?"
         );
         assert_eq!(b["tools"][0]["type"], "function");
         assert!(!engine.is_billed() && Engine::Anthropic.is_billed());
+    }
+
+    #[test]
+    fn cloud_engine_uses_the_same_chat_without_local_settings() {
+        let engine = Engine::OllamaCloud {
+            model: "gpt-oss:120b".into(),
+        };
+        let call = build_turn_for(&[user_message("Combien ?", "fr")], &engine);
+        let b = &call.body;
+        assert_eq!(engine.path(), "/api/chat");
+        assert!(!engine.is_billed());
+        for k in ["options", "think", "keep_alive"] {
+            assert!(b.get(k).is_none(), "{k}");
+        }
+        assert_eq!(b["messages"][0]["content"], SYSTEM);
+        let body = r#"{"created_at":"c","message":{"role":"assistant","content":"","thinking":"…","tool_calls":[{"function":{"name":"get_project","arguments":{}}}]},"done_reason":"stop"}"#;
+        assert_eq!(
+            parse_turn_for(&engine, 200, body).unwrap().tool_calls[0].name,
+            "get_project"
+        );
     }
 
     #[test]

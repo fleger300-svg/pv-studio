@@ -11,6 +11,8 @@ function initial(): Engine {
       if (e.kind === 'anthropic') return { kind: 'anthropic' };
       if (e.kind === 'local' && typeof e.model === 'string')
         return { kind: 'local', model: e.model };
+      if (e.kind === 'ollamaCloud' && typeof e.model === 'string')
+        return { kind: 'ollamaCloud', model: e.model };
     }
   } catch {
     // Per-computer preference only.
@@ -18,7 +20,10 @@ function initial(): Engine {
   return { kind: 'anthropic' };
 }
 
-/** Which model the assistant uses on this computer: Claude (API key) or a local Ollama model. */
+/**
+ * Which model the assistant uses on this computer: Claude (API key), a local Ollama model, or a
+ * model of the user's Ollama Cloud plan (Ollama key).
+ */
 interface EngineState {
   engine: Engine;
   setEngine: (engine: Engine) => void;

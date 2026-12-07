@@ -158,7 +158,8 @@
       "truncated": "Die Antwort wurde abgeschnitten: Bitte erneut versuchen oder die Werte von Hand eingeben.",
       "invalid": "Die Antwort ist nicht lesbar ({detail}).",
       "incomplete": "Das Datenblatt enthält nicht: {fields}. Bitte die Komponente von Hand erfassen.",
-      "tooLarge": "Das PDF ist zu gross zum Senden ({size} MB, höchstens {max} MB)."
+      "tooLarge": "Das PDF ist zu gross zum Senden ({size} MB, höchstens {max} MB).",
+      "noOllamaKey": "Geben Sie Ihren Ollama-Schlüssel in den Einstellungen ein, um ein Ollama-Cloud-Modell zu nutzen."
     },
     "secrets": {
       "format": "Dies sieht nicht wie ein Anthropic-API-Schlüssel aus (er beginnt mit « sk-ant- »).",
@@ -714,7 +715,28 @@
       "anthropicHint": "Am leistungsfähigsten und schnellsten. Geben Sie unten Ihren Anthropic-API-Schlüssel ein; jede Frage wird Ihrem Konto belastet (etwa 0,02 bis 0,10 USD).",
       "localHint": "Kostenlos und offline, läuft über Ollama auf diesem Computer. Das grössere Modell antwortet besser, das kleinere schneller. Ohne Grafikkarte dauert eine Frage mehrere Minuten; mehrstufige Aufbauten bleiben unzuverlässig.",
       "noOllama": "Kein lokales Modell gefunden: Installieren Sie Ollama und ein Modell (z. B. „ollama pull qwen3:8b“ oder, leichter, „ollama pull qwen3:4b“).",
-      "localMissing": "{model}: lokal, nicht mehr installiert"
+      "localMissing": "{model}: lokal, nicht mehr installiert",
+      "cloud": "{model}: Ollama Cloud (Ihr Abo)",
+      "cloudMissing": "{model}: Ollama Cloud, nicht mehr angeboten",
+      "cloudHint": "Läuft auf den Servern von Ollama mit Ihrem Abo (Pauschalpreis, keine Abrechnung pro Token). Schnell, keine Grafikkarte auf diesem Computer nötig. Die Werte des Projekts werden an Ollama gesendet.",
+      "noCloud": "Für Ollama-Cloud-Modelle speichern Sie unten Ihren Ollama-Schlüssel."
+    },
+    "ollama": {
+      "title": "Ollama-Cloud-Schlüssel (Ihr Abo)",
+      "notConfigured": "Kein Ollama-Schlüssel: Ollama-Cloud-Modelle werden nicht angeboten.",
+      "envOverride": "Die Umgebungsvariable OLLAMA_API_KEY ist gesetzt: Sie wird anstelle des gespeicherten Schlüssels verwendet.",
+      "key": "Ollama-API-Schlüssel",
+      "placeholder": "Auf ollama.com erstellter Schlüssel",
+      "saved": "Der Ollama-Schlüssel ist im Schlüsselbund des Systems gespeichert.",
+      "removed": "Der Ollama-Schlüssel ist gelöscht.",
+      "result": {
+        "valid": "Der Ollama-Schlüssel funktioniert.",
+        "invalid": "Ollama lehnt diesen Schlüssel ab (ungültig oder widerrufen).",
+        "inconclusive": "Ollama hat den Schlüssel noch nicht bestätigt: später erneut versuchen."
+      },
+      "privacy": "Der Schlüssel wird vom Betriebssystem aufbewahrt und nie wieder angezeigt. Der Test ist kostenlos; Fragen sind durch Ihr Ollama-Abo gedeckt, im Rahmen seiner Nutzungslimits.",
+      "help": "Erstellen Sie einen Schlüssel auf ollama.com unter Settings → Keys (ein Ollama-Konto und -Abo sind nötig).",
+      "configured": "Schlüssel eingerichtet · …{hint} · {source}"
     }
   },
   "connection": {
@@ -852,7 +874,10 @@
     "privacy": "Jede Frage wird mit den berechneten Projektwerten (Geometrie, Ergebnisse) an Anthropic gesendet, nie mit Preisen. Jede Änderung ist rückgängig zu machen.",
     "local": "Lokales Modell {model} (kostenlos)",
     "thinkingLocal": "Das lokale Modell arbeitet… (ohne Grafikkarte kann das ein bis zwei Minuten dauern)",
-    "privacyLocal": "Das Modell läuft auf diesem PC (Ollama): Nichts verlässt den Computer. Jede Änderung ist rückgängig zu machen."
+    "privacyLocal": "Das Modell läuft auf diesem PC (Ollama): Nichts verlässt den Computer. Jede Änderung ist rückgängig zu machen.",
+    "cloud": "Ollama Cloud {model} (Abo)",
+    "noOllamaKey": "Geben Sie Ihren Ollama-Schlüssel in den Einstellungen ein, um dieses Ollama-Cloud-Modell zu nutzen.",
+    "privacyCloud": "Jede Frage wird mit den berechneten Werten des Projekts (Geometrie, Ergebnisse), nie mit Preisen, an Ollama Cloud gesendet. Jede Änderung lässt sich rückgängig machen."
   },
   "report": {
     "open": "Bericht",

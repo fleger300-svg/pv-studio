@@ -59,22 +59,27 @@ pub async fn assistant_ask(
     language: String,
     engine: Engine,
 ) -> Result<AssistantReply, CommandError> {
-    // Claude needs the key; a local model runs on this computer (Ollama), free.
+    // Claude needs the Anthropic key, Ollama Cloud the user's Ollama key; a local model runs
+    // on this computer, free.
     let key = match engine {
         Engine::Anthropic => Some(crate::settings::current_key()?),
+        Engine::OllamaCloud { .. } => Some(crate::settings::current_ollama_key()?),
         Engine::Local { .. } => None,
     };
     let base = match engine {
         Engine::Anthropic => crate::settings::api_base(),
         Engine::Local { .. } => crate::settings::ollama_base(),
+        Engine::OllamaCloud { .. } => crate::settings::ollama_cloud_base(),
     };
     let client = reqwest::Client::builder()
         // A local model without a graphics card may take minutes per answer.
-        .timeout(Duration::from_secs(if engine.is_billed() {
-            300
-        } else {
-            900
-        }))
+        .timeout(Duration::from_secs(
+            if matches!(engine, Engine::Local { .. }) {
+                900
+            } else {
+                300
+            },
+        ))
         .build()
         .map_err(network)?;
     let mut messages = conversation()
@@ -92,7 +97,10 @@ pub async fn assistant_ask(
             .post(format!("{base}{}", engine.path()))
             .header("content-type", "application/json");
         if let Some(key) = &key {
-            request = request.header("x-api-key", key.expose());
+            request = match engine {
+                Engine::Anthropic => request.header("x-api-key", key.expose()),
+                _ => request.bearer_auth(key.expose()),
+            };
         }
         for (name, value) in call.headers {
             request = request.header(name, value);
@@ -158,17 +166,34 @@ pub struct LocalModel {
 #[tauri::command]
 #[specta::specta]
 pub async fn assistant_local_models() -> Result<Vec<LocalModel>, CommandError> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(5))
-        .build()
-        .map_err(network)?;
-    let Ok(r) = client
-        .get(format!("{}/api/tags", crate::settings::ollama_base()))
-        .send()
-        .await
-    else {
+    list_models(&crate::settings::ollama_base(), None).await
+}
+
+/// Models of the user's Ollama Cloud plan, largest first (empty without a key or a network).
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_cloud_models() -> Result<Vec<LocalModel>, CommandError> {
+    let Ok(key) = crate::settings::current_ollama_key() else {
         return Ok(Vec::new());
     };
+    list_models(&crate::settings::ollama_cloud_base(), Some(key.expose())).await
+}
+
+async fn list_models(base: &str, key: Option<&str>) -> Result<Vec<LocalModel>, CommandError> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(if key.is_some() { 15 } else { 5 }))
+        .build()
+        .map_err(network)?;
+    let mut request = client.get(format!("{base}/api/tags"));
+    if let Some(key) = key {
+        request = request.bearer_auth(key);
+    }
+    let Ok(r) = request.send().await else {
+        return Ok(Vec::new());
+    };
+    if !r.status().is_success() {
+        return Ok(Vec::new());
+    }
     let v: Value = serde_json::from_str(&r.text().await.unwrap_or_default()).unwrap_or(Value::Null);
     let mut models: Vec<LocalModel> = v["models"]
         .as_array()

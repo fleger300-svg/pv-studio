@@ -158,7 +158,8 @@
       "truncated": "The answer was cut off: try again, or enter the values by hand.",
       "invalid": "The answer could not be read ({detail}).",
       "incomplete": "The datasheet does not give: {fields}. Enter the component by hand.",
-      "tooLarge": "The PDF is too large to send ({size} MB, at most {max} MB)."
+      "tooLarge": "The PDF is too large to send ({size} MB, at most {max} MB).",
+      "noOllamaKey": "Enter your Ollama key in the settings to use an Ollama Cloud model."
     },
     "secrets": {
       "format": "This does not look like an Anthropic API key (it starts with « sk-ant- »).",
@@ -714,7 +715,28 @@
       "anthropicHint": "The most capable and the fastest. Enter your Anthropic API key below; each question is billed to your account (about USD 0.02 to 0.10).",
       "localHint": "Free and offline, runs on this computer through Ollama. The larger model answers better, the smaller one faster. Without a graphics card, expect several minutes per question; multi-step builds remain unreliable.",
       "noOllama": "No local model found: install Ollama and a model (e.g. “ollama pull qwen3:8b” or, lighter, “ollama pull qwen3:4b”).",
-      "localMissing": "{model}: local, no longer installed"
+      "localMissing": "{model}: local, no longer installed",
+      "cloud": "{model}: Ollama Cloud (your plan)",
+      "cloudMissing": "{model}: Ollama Cloud, no longer offered",
+      "cloudHint": "Runs on Ollama’s servers with your plan (flat price, no per-token billing). Fast, no graphics card needed on this computer. The project’s values are sent to Ollama.",
+      "noCloud": "For Ollama Cloud models, save your Ollama key below."
+    },
+    "ollama": {
+      "title": "Ollama Cloud key (your plan)",
+      "notConfigured": "No Ollama key: Ollama Cloud models are not offered.",
+      "envOverride": "The OLLAMA_API_KEY environment variable is set: it is used instead of the saved key.",
+      "key": "Ollama API key",
+      "placeholder": "Key created on ollama.com",
+      "saved": "The Ollama key is saved in the system keychain.",
+      "removed": "The Ollama key is deleted.",
+      "result": {
+        "valid": "The Ollama key works.",
+        "invalid": "Ollama refuses this key (invalid or revoked).",
+        "inconclusive": "Ollama has not confirmed the key yet: try again later."
+      },
+      "privacy": "The key is kept by the operating system and never shown again. Testing it is free; questions are covered by your Ollama plan, within its usage limits.",
+      "help": "Create a key on ollama.com, under Settings → Keys (an Ollama account and plan are needed).",
+      "configured": "Key configured · …{hint} · {source}"
     }
   },
   "connection": {
@@ -852,7 +874,10 @@
     "privacy": "Each question is sent to Anthropic with the project’s computed values (geometry, results), never prices. Every change can be undone.",
     "local": "Local model {model} (free)",
     "thinkingLocal": "The local model is working… (without a graphics card this may take a minute or two)",
-    "privacyLocal": "The model runs on this PC (Ollama): nothing leaves the computer. Every change can be undone."
+    "privacyLocal": "The model runs on this PC (Ollama): nothing leaves the computer. Every change can be undone.",
+    "cloud": "Ollama Cloud {model} (plan)",
+    "noOllamaKey": "Enter your Ollama key in the settings to use this Ollama Cloud model.",
+    "privacyCloud": "Each question is sent to Ollama Cloud with the project’s computed values (geometry, results), never prices. Every change can be undone."
   },
   "report": {
     "open": "Report",

@@ -52,18 +52,19 @@ export function AssistantPanel() {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const engine = useEngineStore((s) => s.engine);
   const local = engine.kind === 'local';
+  const cloud = engine.kind === 'ollamaCloud';
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open || local) return;
-    unwrap(api.apiKeyStatus())
+    unwrap(cloud ? api.ollamaKeyStatus() : api.apiKeyStatus())
       .then((s) => {
         setConfigured(s.configured);
       })
       .catch(() => {
         setConfigured(false);
       });
-  }, [open, local]);
+  }, [open, local, cloud]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [messages]);
@@ -92,9 +93,9 @@ export function AssistantPanel() {
       <header className="assistant__header">
         <h2 className="assistant__title">{t('assistant.title')}</h2>
         <span className="panel-hint">
-          {local
-            ? t('assistant.local', { model: engine.model })
-            : t('assistant.cost', { cost: fmt.format(costUsd) })}
+          {engine.kind === 'anthropic'
+            ? t('assistant.cost', { cost: fmt.format(costUsd) })
+            : t(local ? 'assistant.local' : 'assistant.cloud', { model: engine.model })}
         </span>
         <button
           type="button"
@@ -138,7 +139,7 @@ export function AssistantPanel() {
       </div>
       {!local && configured === false ? (
         <div className="assistant__nokey">
-          <p className="panel-hint">{t('assistant.noKey')}</p>
+          <p className="panel-hint">{t(cloud ? 'assistant.noOllamaKey' : 'assistant.noKey')}</p>
           <Button
             variant="secondary"
             onClick={() => {
@@ -176,7 +177,9 @@ export function AssistantPanel() {
         </form>
       )}
       <p className="assistant__privacy">
-        {t(local ? 'assistant.privacyLocal' : 'assistant.privacy')}
+        {t(
+          local ? 'assistant.privacyLocal' : cloud ? 'assistant.privacyCloud' : 'assistant.privacy',
+        )}
       </p>
     </section>
   );
