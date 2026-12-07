@@ -272,6 +272,9 @@
     "label": "Plan 2D",
     "grid": "Grille {step} m",
     "fit": "Ajuster à la vue",
+    "ortho": "Photo aérienne (SWISSIMAGE)",
+    "orthoLoading": "Chargement de la photo aérienne…",
+    "orthoFailed": "Photo aérienne indisponible (réseau)",
     "empty": "Aucun bâtiment sur ce site pour l’instant.",
     "splitter": "Redimensionner le plan et la vue 3D",
     "tools": {

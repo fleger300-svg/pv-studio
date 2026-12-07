@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
+import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import { IconButton } from '@pv/ui';
 import type {
   Building,
@@ -11,7 +11,7 @@ import type {
 } from '../bindings';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
-import { IconFit, IconPolygon, IconRect, IconSelect } from '../shell/icons';
+import { IconFit, IconPhoto, IconPolygon, IconRect, IconSelect } from '../shell/icons';
 import { usePlanStore } from '../store/plan';
 import { useSelectionStore } from '../store/selection';
 import { useUiStore } from '../store/ui';
@@ -38,6 +38,7 @@ import {
   type ToolId,
   type ToolView,
 } from './tools';
+import { useOrtho } from './useOrtho';
 import {
   fit,
   gridStep,
@@ -212,7 +213,8 @@ interface PreviewState {
  * drag it whole, double-click a dimension to type a length), rectangle, polygon. While a
  * footprint is dragged its roof is previewed by Rust on every frame (refused corners in
  * red); a gesture ends with one command. Wheel zooms around the cursor; dragging the empty
- * plan (or with the middle / right button) pans.
+ * plan (or with the middle / right button) pans. A located project shows the SWISSIMAGE
+ * aerial photo underneath (location = plan origin), to trace the buildings on.
  */
 export function PlanView({ summary }: { summary: ProjectSummary }) {
   const { t: tr, i18n } = useTranslation();
@@ -228,6 +230,11 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
   const setTool = usePlanStore((s) => s.setTool);
   const selectedBuilding = useSelectionStore((s) => s.buildingId);
   const selectedFace = useSelectionStore((s) => s.faceId);
+  const orthoOn = usePlanStore((s) => s.ortho);
+  const setOrtho = usePlanStore((s) => s.setOrtho);
+  const location = summary.location ?? null;
+  const ortho = useOrtho(location, orthoOn);
+  const photo = ortho.status === 'ready' ? ortho.value : null;
 
   const buildings = useMemo(() => planBuildings(summary), [summary]);
   const faces = useMemo(() => planFaces(summary), [summary]);
@@ -543,6 +550,18 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
     >
       {t && w > 0 && h > 0 && (
         <Stage width={w} height={h} listening={false}>
+          {photo && (
+            <Layer listening={false}>
+              <KonvaImage
+                image={photo.image}
+                x={t.x + photo.ortho.minEastM * t.scale}
+                y={t.y - (photo.ortho.minNorthM + photo.ortho.sideM) * t.scale}
+                width={photo.ortho.sideM * t.scale}
+                height={photo.ortho.sideM * t.scale}
+                opacity={0.85}
+              />
+            </Layer>
+          )}
           <Layer listening={false}>
             <GridLines t={t} w={w} h={h} colors={colors} />
           </Layer>
@@ -730,6 +749,23 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         ))}
       </div>
       <div className="plan-view__ui plan-view__overlay">
+        {photo && <span className="plan-view__scale">{photo.ortho.attribution}</span>}
+        {ortho.status === 'loading' && (
+          <span className="plan-view__scale">{tr('plan.orthoLoading')}</span>
+        )}
+        {ortho.status === 'failed' && (
+          <span className="plan-view__scale">{tr('plan.orthoFailed')}</span>
+        )}
+        {location && (
+          <IconButton
+            label={tr('plan.ortho')}
+            icon={<IconPhoto />}
+            active={orthoOn}
+            onClick={() => {
+              setOrtho(!orthoOn);
+            }}
+          />
+        )}
         <span className="plan-view__scale">
           {tr('plan.grid', { step: t ? gridStep(t.scale) : 1 })}
         </span>

@@ -173,8 +173,8 @@ export const commands = {
 	/**  Swiss addresses and places matching `text` (geo.admin.ch search). */
 	siteSearch: (text: string) => typedError<Place[], CommandError>(__TAURI_INVOKE("site_search", { text })),
 	/**
-	 *  Sets the project location to `place` with its terrain altitude (swissALTI3D). Keeps the
-	 *  weather. One undo step.
+	 *  Sets the project location to `place` with its terrain altitude (swissALTI3D), copied into
+	 *  the buildings' SIA site data. Keeps the weather. One undo step.
 	 */
 	siteLocate: (place: Place) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_locate", { place })),
 	/**
@@ -189,6 +189,12 @@ export const commands = {
 	 *  stores it in the project in place of any other far horizon. One undo step.
 	 */
 	siteFetchHorizon: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_horizon")),
+	/**
+	 *  The aerial photo centred on the project location, `None` without a location. Fetched
+	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the
+	 *  coordinates of the location are sent.
+	 */
+	siteOrtho: () => typedError<Ortho | null, CommandError>(__TAURI_INVOKE("site_ortho")),
 	/**  Checks of the open project's inverters and strings (computed on demand: fast). */
 	wiringReport: () => typedError<WiringReport_Serialize, CommandError>(__TAURI_INVOKE("wiring_report")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
@@ -2241,6 +2247,19 @@ export type Orientation =
 "portrait" | 
 /**  Long side across the module's slope direction. */
 "landscape";
+
+/**  Aerial photo (swisstopo SWISSIMAGE) around the project location, for the plan. */
+export type Ortho = {
+	/**  `data:image/jpeg;base64,…` */
+	dataUrl: string,
+	/**  South-west corner in the project frame (east, north) [m]; the location is the origin. */
+	minEastM: number,
+	minNorthM: number,
+	/**  Side of the square image [m]. */
+	sideM: number,
+	/**  Credit to show with the image. */
+	attribution: string,
+};
 
 /**  Wind-tunnel coefficients of an east-west module pair for one check. */
 export type PairCoefficientsSpec = {

@@ -54,6 +54,13 @@ export const IconFit = () => (
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
   </svg>
 );
+export const IconPhoto = () => (
+  <svg {...base}>
+    <rect x="3" y="5" width="18" height="14" rx="1" />
+    <path d="M3 16l5-5 4 4 3-3 6 6" />
+    <circle cx="16" cy="9" r="1.5" />
+  </svg>
+);
 export const IconRect = () => (
   <svg {...base}>
     <rect x="4" y="6" width="16" height="12" />

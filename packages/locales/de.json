@@ -272,6 +272,9 @@
     "label": "2D-Plan",
     "grid": "Raster {step} m",
     "fit": "In Ansicht einpassen",
+    "ortho": "Luftbild (SWISSIMAGE)",
+    "orthoLoading": "Luftbild wird geladen…",
+    "orthoFailed": "Luftbild nicht verfügbar (Netzwerk)",
     "empty": "Auf diesem Grundstück steht noch kein Gebäude.",
     "splitter": "Plan und 3D-Ansicht in der Grösse anpassen",
     "tools": {

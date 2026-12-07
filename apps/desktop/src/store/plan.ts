@@ -13,6 +13,9 @@ interface PlanState {
   tool: ToolId;
   /** Edge of the selected building highlighted from the panels (per-edge table). */
   highlightEdge: number | null;
+  /** Aerial photo (SWISSIMAGE) under the plan when the project is located. */
+  ortho: boolean;
+  setOrtho: (on: boolean) => void;
   setHighlightEdge: (edge: number | null) => void;
   /**
    * Keys for the plan (set by the mounted plan view): `true` when the plan used the key, so
@@ -27,6 +30,15 @@ interface PlanState {
 }
 
 const RATIO_KEY = 'pv.planRatio';
+const ORTHO_KEY = 'pv.planOrtho';
+
+function initialOrtho(): boolean {
+  try {
+    return localStorage.getItem(ORTHO_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 function initialRatio(): number {
   try {
@@ -43,6 +55,15 @@ export const usePlanStore = create<PlanState>()((set) => ({
   ratio: initialRatio(),
   tool: 'select',
   highlightEdge: null,
+  ortho: initialOrtho(),
+  setOrtho: (ortho) => {
+    try {
+      localStorage.setItem(ORTHO_KEY, ortho ? '1' : '0');
+    } catch {
+      // Per-viewer convenience only.
+    }
+    set({ ortho });
+  },
   setHighlightEdge: (highlightEdge) => {
     set({ highlightEdge });
   },

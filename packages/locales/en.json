@@ -272,6 +272,9 @@
     "label": "2D plan",
     "grid": "Grid {step} m",
     "fit": "Fit to view",
+    "ortho": "Aerial photo (SWISSIMAGE)",
+    "orthoLoading": "Loading the aerial photo…",
+    "orthoFailed": "Aerial photo unavailable (network)",
     "empty": "No building on this site yet.",
     "splitter": "Resize the plan and the 3D view",
     "tools": {

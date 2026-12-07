@@ -285,3 +285,86 @@ pub async fn site_fetch_weather(
         objects: old.objects.clone(),
     })
 }
+
+/// Side of the aerial image around the project location [m].
+const ORTHO_SIDE_M: f64 = 256.0;
+/// Its size in pixels: 12.5 cm a pixel (SWISSIMAGE is 10 cm).
+const ORTHO_PX: u32 = 2048;
+
+/// Aerial photo (swisstopo SWISSIMAGE) around the project location, for the plan.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Ortho {
+    /// `data:image/jpeg;base64,…`
+    pub data_url: String,
+    /// South-west corner in the project frame (east, north) [m]; the location is the origin.
+    pub min_east_m: f64,
+    pub min_north_m: f64,
+    /// Side of the square image [m].
+    pub side_m: f64,
+    /// Credit to show with the image.
+    pub attribution: String,
+}
+
+/// The aerial photo centred on the project location, `None` without a location. Fetched
+/// once from the swisstopo WMS, then read from the app's cache (works offline). Only the
+/// coordinates of the location are sent.
+#[tauri::command]
+#[specta::specta]
+pub async fn site_ortho(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<Ortho>, CommandError> {
+    use base64::Engine as _;
+    use tauri::Manager as _;
+    let location = state.with(|store| Ok(store.project().site.location.clone()))?;
+    let Some(l) = location else {
+        return Ok(None);
+    };
+    let (e, n) = (l.east_m.round(), l.north_m.round());
+    let half = ORTHO_SIDE_M / 2.0;
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(network)?
+        .join("swissimage");
+    let file = dir.join(format!("{e:.0}_{n:.0}_{ORTHO_PX}.jpg"));
+    let bytes = if let Ok(b) = std::fs::read(&file) {
+        b
+    } else {
+        let url = format!(
+            "https://wms.geo.admin.ch/?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap\
+             &LAYERS=ch.swisstopo.swissimage&STYLES=&CRS=EPSG:2056\
+             &BBOX={},{},{},{}&WIDTH={ORTHO_PX}&HEIGHT={ORTHO_PX}&FORMAT=image/jpeg",
+            e - half,
+            n - half,
+            e + half,
+            n + half
+        );
+        let r = client()?.get(&url).send().await.map_err(network)?;
+        let ok = r.status().is_success()
+            && r.headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .is_some_and(|v| v.as_bytes().starts_with(b"image/"));
+        if !ok {
+            return Err(network(format!("WMS HTTP {}", r.status().as_u16())));
+        }
+        let b = r.bytes().await.map_err(network)?.to_vec();
+        // A failed cache write only costs a new download next time.
+        if std::fs::create_dir_all(&dir).is_ok() {
+            let _ = std::fs::write(&file, &b);
+        }
+        b
+    };
+    Ok(Some(Ortho {
+        data_url: format!(
+            "data:image/jpeg;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(bytes)
+        ),
+        // The image is centred on the rounded coordinates.
+        min_east_m: e - l.east_m - half,
+        min_north_m: n - l.north_m - half,
+        side_m: ORTHO_SIDE_M,
+        attribution: "© swisstopo (SWISSIMAGE)".to_owned(),
+    }))
+}
