@@ -368,3 +368,42 @@ pub async fn site_ortho(
         attribution: "© swisstopo (SWISSIMAGE)".to_owned(),
     }))
 }
+
+/// Suggested SIA 261 site values for the project location (see `pv_statics::suggest`).
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SiaSuggestion {
+    pub qp0_kn_m2: f64,
+    pub snow_altitude_correction_m: f64,
+    /// Terrain altitude of the location [m].
+    pub altitude_m: f64,
+    /// Commune the values come from, and its distance from the location [m].
+    pub commune: String,
+    pub distance_m: f64,
+    /// K2 reports read there, and how many chose other values.
+    pub reports: u32,
+    pub disagreeing: u32,
+    pub source: String,
+}
+
+/// SIA 261 values used by K2 reports near the project location, to be confirmed by the
+/// user; `None` without a location or without a known commune within reach. Offline.
+#[tauri::command]
+#[specta::specta]
+pub fn site_sia_suggestion(
+    state: State<'_, AppState>,
+) -> Result<Option<SiaSuggestion>, CommandError> {
+    let location = state.with(|store| Ok(store.project().site.location.clone()))?;
+    Ok(location.and_then(|l| {
+        pv_statics::suggest::suggest(l.east_m, l.north_m).map(|s| SiaSuggestion {
+            qp0_kn_m2: s.qp0_kn_m2,
+            snow_altitude_correction_m: s.snow_altitude_correction_m,
+            altitude_m: l.altitude_m,
+            commune: s.commune,
+            distance_m: s.distance_m,
+            reports: s.reports,
+            disagreeing: s.disagreeing,
+            source: s.source,
+        })
+    }))
+}

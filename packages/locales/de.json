@@ -434,6 +434,10 @@
   "site": {
     "title": "Standort (Statik SIA 261)",
     "missing": "Geben Sie die Höhe und den Referenzwert des Staudrucks q_p0 des Standorts ein: Die Statik braucht sie.",
+    "suggestion": "Vorschlag: q_p0 {qp0} kN/m², Höhenkorrektur {dh} m, so gewählt in {count, plural, one {# K2-Bericht} other {# K2-Berichten}} in {commune} ({km} km).",
+    "suggestionDisagree": "Achtung: {count, plural, one {# Bericht} other {# Berichte}} dieser Gemeinde {count, plural, one {hat} other {haben}} andere Werte gewählt.",
+    "suggestionCheck": "Die Karten der SIA 261 sind nicht öffentlich: Prüfen Sie diese Werte vor der Verwendung.",
+    "applySuggestion": "Vorschlag übernehmen",
     "altitude": "Höhe ü. M.",
     "snowCorrection": "Korrektur der Schneekarte",
     "qp0": "Referenzwert des Staudrucks q_p0",

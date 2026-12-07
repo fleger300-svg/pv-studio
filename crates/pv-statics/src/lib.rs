@@ -30,6 +30,7 @@ pub mod cp;
 pub mod descent;
 pub mod site;
 pub mod snow;
+pub mod suggest;
 pub mod trace;
 pub mod wind;
 pub mod zones;

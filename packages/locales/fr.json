@@ -434,6 +434,10 @@
   "site": {
     "title": "Site (statique SIA 261)",
     "missing": "Renseignez l’altitude et la pression dynamique de référence q_p0 du site : la statique en a besoin.",
+    "suggestion": "Suggestion : q_p0 {qp0} kN/m², correction d’altitude {dh} m, valeurs retenues par {count, plural, one {# rapport K2} other {# rapports K2}} à {commune} ({km} km).",
+    "suggestionDisagree": "Attention : {count, plural, one {# rapport} other {# rapports}} de cette commune {count, plural, one {a retenu} other {ont retenu}} d’autres valeurs.",
+    "suggestionCheck": "Les cartes SIA 261 ne sont pas publiques : vérifiez ces valeurs avant de les utiliser.",
+    "applySuggestion": "Appliquer la suggestion",
     "altitude": "Altitude",
     "snowCorrection": "Correction de la carte de neige",
     "qp0": "Pression dynamique de référence q_p0",

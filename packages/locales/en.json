@@ -434,6 +434,10 @@
   "site": {
     "title": "Site (statics, SIA 261)",
     "missing": "Enter the altitude and the reference peak velocity pressure q_p0 of the site: the statics need them.",
+    "suggestion": "Suggestion: q_p0 {qp0} kN/m², altitude correction {dh} m, as chosen by {count, plural, one {# K2 report} other {# K2 reports}} in {commune} ({km} km).",
+    "suggestionDisagree": "Note: {count, plural, one {# report} other {# reports}} in this commune chose other values.",
+    "suggestionCheck": "The SIA 261 maps are not public: check these values before using them.",
+    "applySuggestion": "Apply the suggestion",
     "altitude": "Altitude",
     "snowCorrection": "Snow map correction",
     "qp0": "Reference peak velocity pressure q_p0",

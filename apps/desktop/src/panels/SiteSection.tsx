@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Select } from '@pv/ui';
 import type {
   Building,
   ConsequenceClass,
   ServiceLifeModel,
+  SiaSuggestion,
   SiteParams,
   SnowExposure,
   TerrainCategory,
 } from '../bindings';
 import { runCommand } from '../commands/runCommand';
 import { commitBuildingOnly } from '../editor2d/buildingCommands';
+import { api, unwrap } from '../ipc';
 import { NumberField } from '../forms/fields';
 import { useProjectStore } from '../store/project';
 
@@ -34,6 +36,67 @@ export function newSite(altitudeM: number, windReferencePressureKnM2: number): S
     consequenceClass: 'CC2',
     serviceLifeModel: { kind: 'en1991' },
   };
+}
+
+/**
+ * SIA values K2 reports used near the project location (`null`: none, or no location);
+ * read again when the location changes.
+ */
+function useSiaSuggestion(): SiaSuggestion | null {
+  const location = useProjectStore((s) => s.summary?.location ?? null);
+  const key = location ? `${String(location.eastM)}_${String(location.northM)}` : null;
+  const [done, setDone] = useState<{ key: string; value: SiaSuggestion | null } | null>(null);
+  useEffect(() => {
+    if (key === null) return;
+    let live = true;
+    unwrap(api.siteSiaSuggestion())
+      .then((value) => {
+        if (live) setDone({ key, value });
+      })
+      .catch(() => {
+        if (live) setDone({ key, value: null });
+      });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return key !== null && done?.key === key ? done.value : null;
+}
+
+/** The suggestion, its origin, and a button to apply it (hidden when already applied). */
+function Suggestion({
+  value,
+  applied,
+  onApply,
+}: {
+  value: SiaSuggestion;
+  applied: boolean;
+  onApply: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const fmt = (v: number, digits = 1) =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
+  const dh = value.snowAltitudeCorrectionM;
+  return (
+    <div className="panel-hint" role="note">
+      <p>
+        {t('site.suggestion', {
+          qp0: fmt(value.qp0KnM2),
+          dh: `${dh > 0 ? '+' : dh < 0 ? '−' : '±'}${fmt(Math.abs(dh), 0)}`,
+          commune: value.commune,
+          km: fmt(value.distanceM / 1000),
+          count: value.reports,
+        })}
+      </p>
+      {value.disagreeing > 0 && <p>{t('site.suggestionDisagree', { count: value.disagreeing })}</p>}
+      <p>{t('site.suggestionCheck')}</p>
+      {!applied && (
+        <Button variant="secondary" onClick={onApply}>
+          {t('site.applySuggestion')}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /** Site data of the building (SIA 261 snow and wind). Changing them reruns the statics. */
@@ -65,6 +128,7 @@ function NewSite({ building: b }: { building: Building }) {
     located === null ? null : Math.round(located),
   );
   const [qp0, setQp0] = useState<number | null>(null);
+  const suggestion = useSiaSuggestion();
   const commit = (a: number | null, q: number | null) =>
     a !== null && q !== null
       ? commitBuildingOnly({ ...b, site: newSite(a, q) })
@@ -72,6 +136,21 @@ function NewSite({ building: b }: { building: Building }) {
   return (
     <>
       <p className="panel-hint">{t('site.missing')}</p>
+      {suggestion && (
+        <Suggestion
+          value={suggestion}
+          applied={false}
+          onApply={() =>
+            void commitBuildingOnly({
+              ...b,
+              site: {
+                ...newSite(altitude ?? Math.round(suggestion.altitudeM), suggestion.qp0KnM2),
+                snowAltitudeCorrectionM: suggestion.snowAltitudeCorrectionM,
+              },
+            })
+          }
+        />
+      )}
       <NumberField
         label={t('site.altitude')}
         unit="m"
@@ -114,8 +193,24 @@ function SiteForm({ building: b, site }: { building: Building; site: SiteParams 
     (v: number | null): Promise<boolean> =>
       v === null ? Promise.resolve(false) : apply(v);
   const explicit = site.serviceLifeModel.kind === 'explicit' ? site.serviceLifeModel : null;
+  const suggestion = useSiaSuggestion();
   return (
     <>
+      {suggestion && (
+        <Suggestion
+          value={suggestion}
+          applied={
+            suggestion.qp0KnM2 === site.windReferencePressureKnM2 &&
+            suggestion.snowAltitudeCorrectionM === site.snowAltitudeCorrectionM
+          }
+          onApply={() =>
+            void set({
+              windReferencePressureKnM2: suggestion.qp0KnM2,
+              snowAltitudeCorrectionM: suggestion.snowAltitudeCorrectionM,
+            })
+          }
+        />
+      )}
       <div className="form-grid">
         <NumberField
           label={t('site.altitude')}

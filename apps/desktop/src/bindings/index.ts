@@ -195,6 +195,11 @@ export const commands = {
 	 *  coordinates of the location are sent.
 	 */
 	siteOrtho: () => typedError<Ortho | null, CommandError>(__TAURI_INVOKE("site_ortho")),
+	/**
+	 *  SIA 261 values used by K2 reports near the project location, to be confirmed by the
+	 *  user; `None` without a location or without a known commune within reach. Offline.
+	 */
+	siteSiaSuggestion: () => typedError<SiaSuggestion | null, CommandError>(__TAURI_INVOKE("site_sia_suggestion")),
 	/**  Checks of the open project's inverters and strings (computed on demand: fast). */
 	wiringReport: () => typedError<WiringReport_Serialize, CommandError>(__TAURI_INVOKE("wiring_report")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
@@ -3061,6 +3066,21 @@ export type ShadingObject_Serialize = {
 	 *  for an opaque object.
 	 */
 	opacityByMonth: number[],
+};
+
+/**  Suggested SIA 261 site values for the project location (see `pv_statics::suggest`). */
+export type SiaSuggestion = {
+	qp0KnM2: number,
+	snowAltitudeCorrectionM: number,
+	/**  Terrain altitude of the location [m]. */
+	altitudeM: number,
+	/**  Commune the values come from, and its distance from the location [m]. */
+	commune: string,
+	distanceM: number,
+	/**  K2 reports read there, and how many chose other values. */
+	reports: number,
+	disagreeing: number,
+	source: string,
 };
 
 /**  Assumptions of the simulation (shown with the results). */

@@ -1,6 +1,7 @@
 // M2 site data in the running app (French UI): a residential preset is located at a public
 // place (Bern federal square), the building's SIA altitude follows the location's, and the
-// plan and the 3-D ground show the SWISSIMAGE aerial photo (toggle, attribution); screenshots.
+// plan and the 3-D ground show the SWISSIMAGE aerial photo (toggle, attribution), and the
+// SIA values of nearby K2 reports are suggested and applied; screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m2-site.mjs <output directory>
@@ -20,7 +21,7 @@ const s0 = await summary(page);
 const b0 = s0.buildings[0];
 const site = {
   altitudeM: 100,
-  snowAltitudeCorrectionM: 0,
+  snowAltitudeCorrectionM: 400,
   windReferencePressureKnM2: 0.9,
   terrain: 'III',
   snowExposure: 'normal',
@@ -67,5 +68,26 @@ await page.screenshot({ path: path.join(out, 'm2-ortho-off.png') });
 await toggle.click();
 await credit.waitFor();
 check(true, 'photo back (from the cache)');
+
+// SIA suggestion from nearby K2 reports, applied from the building's site section.
+await hook((id) => window.__pv.selection.getState().selectBuilding(id), b0.id);
+const note = page.getByRole('note').filter({ hasText: 'Suggestion' });
+await note.waitFor({ timeout: 20000 });
+check(true, `suggestion: ${(await note.innerText()).replace(/\s+/g, ' ')}`);
+await page.screenshot({ path: path.join(out, 'm2-sia-suggestion.png') });
+const suggested = await invoke(page, 'site_sia_suggestion');
+await note.getByRole('button', { name: 'Appliquer la suggestion' }).click();
+await waitFor(
+  page,
+  async () => {
+    const b = (await summary(page)).buildings.find((x) => x.id === b0.id);
+    return (
+      b.site.windReferencePressureKnM2 === suggested.qp0KnM2 &&
+      b.site.snowAltitudeCorrectionM === suggested.snowAltitudeCorrectionM
+    );
+  },
+  'suggestion applied',
+);
+check(true, 'suggestion applied to the building');
 
 await browser.close();

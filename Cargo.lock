@@ -2748,6 +2748,7 @@ dependencies = [
  "pv-roof",
  "pv-secrets",
  "pv-solar",
+ "pv-statics",
  "pv-store",
  "pv-weather",
  "reqwest",
