@@ -12,6 +12,7 @@ pv-geo.workspace = true
 pv-graph.workspace = true
 pv-layout.workspace = true
 pv-bom.workspace = true
+pv-electrical.workspace = true
 pv-model.workspace = true
 pv-statics.workspace = true
 serde.workspace = true
@@ -19,7 +20,6 @@ specta.workspace = true
 
 [dev-dependencies]
 pv-library.workspace = true
-pv-electrical.workspace = true
 pv-solar.workspace = true
 pv-cad.workspace = true
 pv-store.workspace = true

@@ -279,6 +279,7 @@ export function CablingPanel({
                 <span>
                   {t(c.kind === 'dc' ? 'cabling.totalDc' : 'cabling.totalAc', {
                     section: fmt(c.sectionMm2),
+                    cores: c.cores,
                   })}
                 </span>
                 <span>{fmt(c.lengthM, 0)} m</span>

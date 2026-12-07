@@ -17,8 +17,10 @@
 //!    on the whole project, offcuts reused across faces; the bars saved are reported).
 //! 4. [`pricing`]: sale units and prices in integer cents, with the project's discount per
 //!    manufacturer.
+//! 5. [`cables`]: the cable to order (from the cabling), by the metre, on the Total.
 
 pub mod aggregate;
+pub mod cables;
 pub mod counts;
 pub mod cutting;
 pub mod error;
@@ -26,7 +28,8 @@ pub mod pricing;
 pub mod rules;
 pub mod table;
 
-pub use aggregate::compute;
+pub use aggregate::{compute, compute_with};
+pub use cables::{cable_article, cable_lines, CableRun};
 pub use counts::{FaceRef, FieldCounts, TopRail};
 pub use cutting::{cut, CutPlan};
 pub use error::BomError;

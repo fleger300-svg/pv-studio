@@ -290,6 +290,7 @@ export function ReportView() {
                 <li key={`${c.kind}-${String(c.sectionMm2)}`}>
                   {t(c.kind === 'dc' ? 'cabling.totalDc' : 'cabling.totalAc', {
                     section: n(c.sectionMm2),
+                    cores: c.cores,
                   })}{' '}
                   : {n(c.lengthM, 0)} m
                 </li>

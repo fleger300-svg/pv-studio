@@ -78,6 +78,12 @@ serde_input!(
     Pricing
 );
 serde_input!(
+    /// Cable to order (from the cabling): lines of the bill of materials' Total.
+    CablesIn,
+    "in.cables",
+    Vec<pv_bom::CableRun>
+);
+serde_input!(
     /// Ids of every entity of the project.
     ProjectIndexIn,
     "in.index",

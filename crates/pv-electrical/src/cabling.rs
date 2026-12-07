@@ -125,6 +125,8 @@ pub struct AcLine {
 pub struct CableTotal {
     /// `dc` (solar cable, per conductor) or `ac` (multi-core cable).
     pub kind: String,
+    /// Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC.
+    pub cores: u32,
     pub section_mm2: f64,
     pub length_m: f64,
 }
@@ -327,7 +329,7 @@ pub fn cabling(project: &Project) -> CablingReport {
         }
     }
 
-    let mut lengths: BTreeMap<(&str, i64), f64> = BTreeMap::new();
+    let mut lengths: BTreeMap<(&str, u32, i64), f64> = BTreeMap::new();
     let key = |a: f64| (a * 100.0).round() as i64;
     let mut losses: BTreeMap<InverterId, (f64, f64)> = BTreeMap::new();
     let name = |cable: &StringCable| {
@@ -371,7 +373,7 @@ pub fn cabling(project: &Project) -> CablingReport {
                     .num("section", section),
             );
         }
-        *lengths.entry(("dc", key(section))).or_default() += cable.length_m;
+        *lengths.entry(("dc", 1, key(section))).or_default() += cable.length_m;
         let l = losses.entry(cable.inverter).or_default();
         let n = w
             .strings
@@ -446,7 +448,8 @@ pub fn cabling(project: &Project) -> CablingReport {
         let loss = conductors * l.current * l.current * RHO_CU * l.length / l.section;
         let power = if l.three { 3f64.sqrt() } else { 1.0 } * l.voltage * l.current;
         ac_losses.insert(l.inverter, (loss, power));
-        *lengths.entry(("ac", key(l.section))).or_default() += l.length;
+        let cores = if l.three { 5 } else { 3 };
+        *lengths.entry(("ac", cores, key(l.section))).or_default() += l.length;
         report.ac.push(AcLine {
             inverter: l.inverter,
             length_m: round(l.length, 1),
@@ -467,8 +470,9 @@ pub fn cabling(project: &Project) -> CablingReport {
 
     report.totals = lengths
         .into_iter()
-        .map(|((kind, a), l)| CableTotal {
+        .map(|((kind, cores, a), l)| CableTotal {
             kind: kind.to_owned(),
+            cores,
             section_mm2: a as f64 / 100.0,
             length_m: (l / 5.0).ceil() * 5.0,
         })

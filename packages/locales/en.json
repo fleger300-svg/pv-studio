@@ -1018,7 +1018,7 @@
     "acCable1": "3 × {section} mm²",
     "totalsTitle": "Cable to order",
     "totalDc": "Solar cable {section} mm² (per conductor)",
-    "totalAc": "AC cable {section} mm²",
+    "totalAc": "AC cable {cores} × {section} mm²",
     "totalsHint": "Lengths rounded up to 5 m, routing reserve included.",
     "protectionsTitle": "Protections to plan",
     "settings": "Cabling settings",

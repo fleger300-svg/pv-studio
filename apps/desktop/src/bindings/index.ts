@@ -860,6 +860,8 @@ export type Building_Serialize = {
 export type CableTotal = {
 	/**  `dc` (solar cable, per conductor) or `ac` (multi-core cable). */
 	kind: string,
+	/**  Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC. */
+	cores: number,
 	sectionMm2: number,
 	lengthM: number,
 };

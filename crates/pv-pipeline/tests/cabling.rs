@@ -234,3 +234,37 @@ fn simulation_books_the_computed_cable_loss() {
         f.dc_cable_kwh / before
     );
 }
+
+#[test]
+fn bill_of_materials_lists_the_cable_to_order() {
+    use pv_pipeline::nodes::bom::ProjectBom;
+    let p = wired(Some([0.0, 0.0, 0.0]));
+    let r = cabling(&p);
+    let mut g = graph_for(&p);
+    let bom = g.get::<ProjectBom>(pv_graph::Instance::Project).unwrap();
+    // On the Total only, one line per cable, by the metre.
+    for t in &r.totals {
+        let line = bom
+            .total
+            .lines
+            .iter()
+            .find(|l| {
+                l.label
+                    .contains(&format!("{}×", if t.kind == "dc" { 1 } else { t.cores }))
+                    && l.label.contains(&format!("{} mm²", t.section_mm2))
+                    && (l.manufacturer == "KBE") == (t.kind == "dc")
+            })
+            .unwrap_or_else(|| panic!("no line for {t:?}"));
+        assert_eq!(f64::from(line.quantity), t.length_m);
+    }
+    let ac = bom
+        .total
+        .lines
+        .iter()
+        .find(|l| l.manufacturer == "FE05C")
+        .expect("AC cable line");
+    assert!(ac.article_no.starts_with("777 8"), "{}", ac.article_no);
+    for f in &bom.faces {
+        assert!(f.lines.iter().all(|l| l.manufacturer != "KBE"));
+    }
+}

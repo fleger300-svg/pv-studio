@@ -13,7 +13,7 @@ use pv_model::{
 };
 
 use crate::inputs::{
-    ArrayComponentsIn, ArrayIn, BuildingIn, ComponentsIn, FaceIn, ModulesIn, PricingIn,
+    ArrayComponentsIn, ArrayIn, BuildingIn, CablesIn, ComponentsIn, FaceIn, ModulesIn, PricingIn,
     ProjectIndex, ProjectIndexIn, SiteIn,
 };
 use crate::nodes::bom::ProjectBom;
@@ -32,6 +32,9 @@ pub struct InputBatch {
     pub pricing: Option<Pricing>,
     /// Full syncs, and commands that changed the frozen components.
     pub components: Option<Vec<ComponentSnapshot>>,
+    /// Cable to order: every batch of a project with strings (module moves change the
+    /// lengths), full syncs always.
+    pub cables: Option<Vec<pv_bom::CableRun>>,
 }
 
 /// What applying a batch changed.
@@ -83,7 +86,26 @@ pub fn batch_for_project(project: &Project) -> InputBatch {
             .collect(),
         pricing: Some(project.pricing.clone()),
         components: Some(project.components.clone()),
+        cables: Some(cables_of(project)),
     }
+}
+
+/// The cable to order of the project (none without strings).
+#[must_use]
+pub fn cables_of(project: &Project) -> Vec<pv_bom::CableRun> {
+    if project.wiring.strings.is_empty() {
+        return Vec::new();
+    }
+    pv_electrical::cabling::cabling(project)
+        .totals
+        .into_iter()
+        .map(|t| pv_bom::CableRun {
+            kind: t.kind,
+            cores: t.cores,
+            section_mm2: t.section_mm2,
+            length_m: t.length_m,
+        })
+        .collect()
 }
 
 /// After a command: the module lists of the arrays it touched. A command that changed
@@ -107,6 +129,7 @@ pub fn batch_for_changes(project: &Project, changes: &ChangeSet) -> InputBatch {
             .collect(),
         pricing: changes.pricing.then(|| project.pricing.clone()),
         components: changes.components.then(|| project.components.clone()),
+        cables: (!project.wiring.strings.is_empty()).then(|| cables_of(project)),
         ..InputBatch::default()
     }
 }
@@ -147,6 +170,9 @@ pub fn apply_batch(graph: &mut Graph, batch: InputBatch) -> Result<SyncReport, G
     }
     for f in batch.faces {
         changed += usize::from(graph.set_input::<FaceIn>(Instance::Face(f.id), f)?);
+    }
+    if let Some(c) = batch.cables {
+        changed += usize::from(graph.set_input::<CablesIn>(Instance::Project, c)?);
     }
     if let Some(c) = batch.components {
         changed += usize::from(graph.set_input::<ComponentsIn>(Instance::Project, c)?);

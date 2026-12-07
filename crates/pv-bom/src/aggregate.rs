@@ -101,6 +101,20 @@ pub fn compute(
     pricing: &Pricing,
     total_title: &str,
 ) -> Result<Bom, BomError> {
+    compute_with(fields, &[], pricing, total_title)
+}
+
+/// [`compute`], with project-wide lines (the cables) appended to the Total only: they
+/// belong to no face.
+///
+/// # Errors
+/// As [`compute`].
+pub fn compute_with(
+    fields: &[FieldCounts],
+    project_lines: &[(Article, u64)],
+    pricing: &Pricing,
+    total_title: &str,
+) -> Result<Bom, BomError> {
     // Faces, in order.
     let mut faces: Vec<&FaceRef> = Vec::new();
     let mut face_of: HashMap<&str, usize> = HashMap::new();
@@ -182,7 +196,9 @@ pub fn compute(
     let total = table(
         None,
         total_title.to_owned(),
-        accs.iter().map(|a| (a.article.clone(), a.total())),
+        accs.iter()
+            .map(|a| (a.article.clone(), a.total()))
+            .chain(project_lines.iter().cloned()),
         pricing,
     )?;
     let saved_bars = accs

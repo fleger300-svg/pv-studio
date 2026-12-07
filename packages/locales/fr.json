@@ -1018,7 +1018,7 @@
     "acCable1": "3 × {section} mm²",
     "totalsTitle": "Câbles à commander",
     "totalDc": "Câble solaire {section} mm² (par conducteur)",
-    "totalAc": "Câble AC {section} mm²",
+    "totalAc": "Câble AC {cores} × {section} mm²",
     "totalsHint": "Longueurs arrondies aux 5 m supérieurs, réserve de pose comprise.",
     "protectionsTitle": "Protections à prévoir",
     "settings": "Réglages du câblage",

@@ -1018,7 +1018,7 @@
     "acCable1": "3 × {section} mm²",
     "totalsTitle": "Zu bestellende Kabel",
     "totalDc": "Solarkabel {section} mm² (je Leiter)",
-    "totalAc": "AC-Kabel {section} mm²",
+    "totalAc": "AC-Kabel {cores} × {section} mm²",
     "totalsHint": "Längen auf 5 m aufgerundet, Verlegereserve inbegriffen.",
     "protectionsTitle": "Vorzusehende Schutzeinrichtungen",
     "settings": "Einstellungen der Verkabelung",

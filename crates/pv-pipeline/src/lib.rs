@@ -62,6 +62,7 @@ pub fn register(graph: &mut Graph) -> Result<(), GraphError> {
     graph.register_input::<ModulesIn>()?;
     graph.register_input::<ProjectIndexIn>()?;
     graph.register_input::<PricingIn>()?;
+    graph.register_input::<CablesIn>()?;
     graph.register::<components::MountingNode>()?;
     graph.register::<geometry::Outline>()?;
     graph.register::<geometry::Roof>()?;

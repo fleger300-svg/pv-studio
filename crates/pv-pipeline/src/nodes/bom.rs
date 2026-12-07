@@ -5,7 +5,7 @@
 //! inside its block leaves the counters unchanged and the bill of materials is not
 //! recomputed.
 
-use pv_bom::{compute, Bom, FaceRef, FieldCounts, TopRail};
+use pv_bom::{compute_with, Bom, FaceRef, FieldCounts, TopRail};
 use pv_graph::{Ctx, Derived, GraphError, Instance};
 use pv_model::{Driver, ModuleState};
 
@@ -14,7 +14,7 @@ use super::components::MountingNode;
 use super::layout::{Hardware, StructureNode};
 use super::{array_of, kind};
 use crate::error::bom_error;
-use crate::inputs::{ArrayIn, BuildingIn, FaceIn, ModulesIn, PricingIn, ProjectIndexIn};
+use crate::inputs::{ArrayIn, BuildingIn, CablesIn, FaceIn, ModulesIn, PricingIn, ProjectIndexIn};
 
 fn mm(length_m: f64) -> f64 {
     (length_m * 1000.0).round() / 1000.0
@@ -190,7 +190,12 @@ impl Derived for ProjectBom {
         for (a, _) in &index.arrays {
             fields.push((*ctx.get::<FieldCountsNode>(Instance::Array(*a))?).clone());
         }
+        // Cables: none until a batch sets them (a project without strings has none).
+        let cables = ctx
+            .get::<CablesIn>(Instance::Project)
+            .map(|c| pv_bom::cable_lines(&c))
+            .unwrap_or_default();
         // The Total tab's title is translated by the front end.
-        compute(&fields, &pricing, "total").map_err(|e| bom_error(&e).into())
+        compute_with(&fields, &cables, &pricing, "total").map_err(|e| bom_error(&e).into())
     }
 }
