@@ -195,6 +195,45 @@ pub fn tools() -> Value {
     ])
 }
 
+/// Which model answers: Claude through the Anthropic API (the user's key, billed), or a
+/// model run on the user's computer by Ollama (free; Ollama serves the same Messages API).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Engine {
+    Anthropic,
+    /// `model`: an Ollama model name, e.g. `qwen3:8b`.
+    Local {
+        model: String,
+    },
+}
+
+impl Engine {
+    /// Whether answers cost money (Claude) or not (local).
+    #[must_use]
+    pub fn is_billed(&self) -> bool {
+        matches!(self, Engine::Anthropic)
+    }
+}
+
+/// One request of the loop for `engine`. A local model gets the same system prompt, tools
+/// and conversation, without the Claude-only settings (effort, refusal fallbacks, caching).
+#[must_use]
+pub fn build_turn_for(messages: &[Value], engine: &Engine) -> ApiCall {
+    match engine {
+        Engine::Anthropic => build_turn(messages),
+        Engine::Local { model } => ApiCall {
+            headers: vec![("anthropic-version", API_VERSION)],
+            body: json!({
+                "model": model,
+                "max_tokens": 8000,
+                "system": SYSTEM,
+                "tools": tools(),
+                "messages": messages,
+            }),
+        },
+    }
+}
+
 /// One request of the loop. `messages` is the whole conversation so far (user, assistant
 /// contents as returned, tool results).
 #[must_use]
@@ -377,6 +416,22 @@ mod tests {
             }
         }
         assert!(b["system"].as_str().unwrap().contains("Never invent"));
+    }
+
+    #[test]
+    fn local_engine_drops_claude_only_settings() {
+        let engine = Engine::Local {
+            model: "qwen3:8b".into(),
+        };
+        let call = build_turn_for(&[user_message("Combien ?", "fr")], &engine);
+        let b = &call.body;
+        assert_eq!(b["model"], "qwen3:8b");
+        for k in ["fallbacks", "output_config", "cache_control"] {
+            assert!(b.get(k).is_none(), "{k}");
+        }
+        assert!(call.headers.iter().all(|(h, _)| *h != "anthropic-beta"));
+        assert_eq!(b["tools"], tools());
+        assert!(!engine.is_billed() && Engine::Anthropic.is_billed());
     }
 
     #[test]

@@ -705,6 +705,15 @@
       "storeUnavailable": "The system credential store is not available on this computer: the key cannot be saved.",
       "privacy": "The key is kept by the operating system (Windows Credential Manager, macOS Keychain) and never shown again. Testing it costs nothing; each datasheet read is billed by Anthropic.",
       "help": "Create a key in the Anthropic Console (console.anthropic.com), under API keys."
+    },
+    "engine": {
+      "title": "Assistant model",
+      "label": "Model",
+      "anthropic": "Claude Opus 5.5 (API key, billed)",
+      "local": "{model} (local, free)",
+      "anthropicHint": "The most capable. Each question is billed to your Anthropic account (about USD 0.02 to 0.10).",
+      "localHint": "Free and offline, runs on this PC through Ollama. Slower and less reliable for multi-step building.",
+      "noOllama": "No local model found: install Ollama and a model (e.g. “ollama pull qwen3:8b”)."
     }
   },
   "connection": {
@@ -839,7 +848,10 @@
     "noKey": "Enter your Anthropic API key in the settings to use the assistant.",
     "placeholder": "Your question or request (Enter to send)",
     "send": "Send",
-    "privacy": "Each question is sent to Anthropic with the project’s computed values (geometry, results), never prices. Every change can be undone."
+    "privacy": "Each question is sent to Anthropic with the project’s computed values (geometry, results), never prices. Every change can be undone.",
+    "local": "Local model {model} (free)",
+    "thinkingLocal": "The local model is working… (without a graphics card this may take a minute or two)",
+    "privacyLocal": "The model runs on this PC (Ollama): nothing leaves the computer. Every change can be undone."
   },
   "report": {
     "open": "Report",

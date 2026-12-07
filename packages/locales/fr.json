@@ -705,6 +705,15 @@
       "storeUnavailable": "Le trousseau du système n’est pas disponible sur cet ordinateur : la clé ne peut pas être enregistrée.",
       "privacy": "La clé est conservée par le système d’exploitation (Gestionnaire d’identification Windows, Trousseau macOS) et n’est plus jamais affichée. La tester ne coûte rien ; chaque fiche lue est facturée par Anthropic.",
       "help": "Créez une clé dans la console Anthropic (console.anthropic.com), rubrique API keys."
+    },
+    "engine": {
+      "title": "Modèle de l’assistant",
+      "label": "Modèle",
+      "anthropic": "Claude Opus 5.5 (clé API, payant)",
+      "local": "{model} (local, gratuit)",
+      "anthropicHint": "Le plus capable. Chaque question est facturée sur votre compte Anthropic (environ 0,02 à 0,10 USD).",
+      "localHint": "Gratuit et hors ligne, tourne sur ce PC via Ollama. Plus lent et moins fiable pour les constructions en plusieurs étapes.",
+      "noOllama": "Aucun modèle local trouvé : installez Ollama et un modèle (par exemple « ollama pull qwen3:8b »)."
     }
   },
   "connection": {
@@ -839,7 +848,10 @@
     "noKey": "Saisissez votre clé API Anthropic dans les paramètres pour utiliser l’assistant.",
     "placeholder": "Votre question ou votre demande (Entrée pour envoyer)",
     "send": "Envoyer",
-    "privacy": "Chaque question est envoyée à Anthropic avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable."
+    "privacy": "Chaque question est envoyée à Anthropic avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable.",
+    "local": "Modèle local {model} (gratuit)",
+    "thinkingLocal": "Le modèle local travaille… (sans carte graphique, cela peut prendre une à deux minutes)",
+    "privacyLocal": "Le modèle tourne sur ce PC (Ollama) : rien ne quitte l’ordinateur. Chaque modification est annulable."
   },
   "report": {
     "open": "Rapport",

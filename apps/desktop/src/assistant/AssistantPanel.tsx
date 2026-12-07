@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { Button } from '@pv/ui';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
+import { useEngineStore } from '../store/engine';
 import { useSettingsStore } from '../store/settings';
 import { useToastStore } from '../store/toast';
 
@@ -49,10 +50,12 @@ export function AssistantPanel() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
+  const engine = useEngineStore((s) => s.engine);
+  const local = engine.kind === 'local';
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || local) return;
     unwrap(api.apiKeyStatus())
       .then((s) => {
         setConfigured(s.configured);
@@ -60,7 +63,7 @@ export function AssistantPanel() {
       .catch(() => {
         setConfigured(false);
       });
-  }, [open]);
+  }, [open, local]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [messages]);
@@ -75,7 +78,7 @@ export function AssistantPanel() {
     push({ role: 'user', text: question });
     setBusy(true);
     try {
-      const r = await unwrap(api.assistantAsk(question, i18n.language));
+      const r = await unwrap(api.assistantAsk(question, i18n.language, engine));
       push({ role: 'assistant', text: r.text, actions: r.actions }, r.costUsd);
     } catch (e) {
       useToastStore.getState().push(toCommandError(e));
@@ -88,7 +91,11 @@ export function AssistantPanel() {
     <section className="assistant" aria-label={t('assistant.title')}>
       <header className="assistant__header">
         <h2 className="assistant__title">{t('assistant.title')}</h2>
-        <span className="panel-hint">{t('assistant.cost', { cost: fmt.format(costUsd) })}</span>
+        <span className="panel-hint">
+          {local
+            ? t('assistant.local', { model: engine.model })
+            : t('assistant.cost', { cost: fmt.format(costUsd) })}
+        </span>
         <button
           type="button"
           className="link-button"
@@ -122,10 +129,14 @@ export function AssistantPanel() {
             )}
           </div>
         ))}
-        {busy && <p className="panel-hint">{t('assistant.thinking')}</p>}
+        {busy && (
+          <p className="panel-hint">
+            {t(local ? 'assistant.thinkingLocal' : 'assistant.thinking')}
+          </p>
+        )}
         <div ref={end} />
       </div>
-      {configured === false ? (
+      {!local && configured === false ? (
         <div className="assistant__nokey">
           <p className="panel-hint">{t('assistant.noKey')}</p>
           <Button
@@ -164,7 +175,9 @@ export function AssistantPanel() {
           <Button disabled={busy || text.trim() === ''}>{t('assistant.send')}</Button>
         </form>
       )}
-      <p className="assistant__privacy">{t('assistant.privacy')}</p>
+      <p className="assistant__privacy">
+        {t(local ? 'assistant.privacyLocal' : 'assistant.privacy')}
+      </p>
     </section>
   );
 }

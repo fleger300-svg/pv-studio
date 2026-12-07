@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use pv_copilot::assistant::{
-    build_turn, parse_turn, tool_results, user_message, Usage, MAX_TOOL_ROUNDS,
+    build_turn_for, parse_turn, tool_results, user_message, Engine, Usage, MAX_TOOL_ROUNDS,
 };
 use pv_library::SearchQuery;
 use pv_model::command::keys;
@@ -57,10 +57,24 @@ pub async fn assistant_ask(
     state: State<'_, AppState>,
     question: String,
     language: String,
+    engine: Engine,
 ) -> Result<AssistantReply, CommandError> {
-    let key = crate::settings::current_key()?;
+    // Claude needs the key; a local model runs on this computer (Ollama), free.
+    let key = match engine {
+        Engine::Anthropic => Some(crate::settings::current_key()?),
+        Engine::Local { .. } => None,
+    };
+    let base = match engine {
+        Engine::Anthropic => crate::settings::api_base(),
+        Engine::Local { .. } => crate::settings::ollama_base(),
+    };
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(300))
+        // A local model without a graphics card may take minutes per answer.
+        .timeout(Duration::from_secs(if engine.is_billed() {
+            300
+        } else {
+            900
+        }))
         .build()
         .map_err(network)?;
     let mut messages = conversation()
@@ -73,11 +87,13 @@ pub async fn assistant_ask(
     let mut changed = false;
     let mut text = String::new();
     for _ in 0..=MAX_TOOL_ROUNDS {
-        let call = build_turn(&messages);
+        let call = build_turn_for(&messages, &engine);
         let mut request = client
-            .post(format!("{}/v1/messages", crate::settings::api_base()))
-            .header("x-api-key", key.expose())
+            .post(format!("{base}/v1/messages"))
             .header("content-type", "application/json");
+        if let Some(key) = &key {
+            request = request.header("x-api-key", key.expose());
+        }
         for (name, value) in call.headers {
             request = request.header(name, value);
         }
@@ -118,9 +134,39 @@ pub async fn assistant_ask(
         text,
         actions,
         changed,
-        cost_usd: usage.cost_usd(),
+        cost_usd: if engine.is_billed() {
+            usage.cost_usd()
+        } else {
+            0.0
+        },
         usage,
     })
+}
+
+/// Models installed in the local Ollama (empty when Ollama does not run).
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_local_models() -> Result<Vec<String>, CommandError> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .build()
+        .map_err(network)?;
+    let Ok(r) = client
+        .get(format!("{}/api/tags", crate::settings::ollama_base()))
+        .send()
+        .await
+    else {
+        return Ok(Vec::new());
+    };
+    let v: Value = serde_json::from_str(&r.text().await.unwrap_or_default()).unwrap_or(Value::Null);
+    Ok(v["models"]
+        .as_array()
+        .map(|m| {
+            m.iter()
+                .filter_map(|x| x["name"].as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default())
 }
 
 /// Starts a new conversation.

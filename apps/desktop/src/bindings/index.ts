@@ -156,9 +156,11 @@ export const commands = {
 	/**  Redoes the last undone command. */
 	redo: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("redo")),
 	/**  Asks the assistant. Runs tools until it answers (at most `MAX_TOOL_ROUNDS` rounds). */
-	assistantAsk: (question: string, language: string) => typedError<AssistantReply, CommandError>(__TAURI_INVOKE("assistant_ask", { question, language })),
+	assistantAsk: (question: string, language: string, engine: Engine) => typedError<AssistantReply, CommandError>(__TAURI_INVOKE("assistant_ask", { question, language, engine })),
 	/**  Starts a new conversation. */
 	assistantReset: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_reset")),
+	/**  Models installed in the local Ollama (empty when Ollama does not run). */
+	assistantLocalModels: () => typedError<string[], CommandError>(__TAURI_INVOKE("assistant_local_models")),
 	/**  Simulates the AC yield of the open project. */
 	simulateYield: () => typedError<YieldReport, CommandError>(__TAURI_INVOKE("simulate_yield")),
 	/**
@@ -1398,6 +1400,14 @@ export type EnergyBalance = {
 	inverterKwh: number,
 	clippingKwh: number,
 };
+
+/**
+ *  Which model answers: Claude through the Anthropic API (the user's key, billed), or a
+ *  model run on the user's computer by Ollama (free; Ollama serves the same Messages API).
+ */
+export type Engine = { kind: "anthropic" } | 
+/**  `model`: an Ollama model name, e.g. `qwen3:8b`. */
+{ kind: "local"; model: string };
 
 /**  Datasheet facts shared by every electrical component (not used by the engines). */
 export type EquipmentDetails = EquipmentDetails_Serialize | EquipmentDetails_Deserialize;

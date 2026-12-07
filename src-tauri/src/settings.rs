@@ -17,6 +17,22 @@ pub(crate) fn api_base() -> String {
         .unwrap_or_else(|| "https://api.anthropic.com".to_owned())
 }
 
+/// Base URL of the local Ollama server (`OLLAMA_HOST` overrides it, as for Ollama itself).
+pub(crate) fn ollama_base() -> String {
+    std::env::var("OLLAMA_HOST")
+        .ok()
+        .map(|b| b.trim().trim_end_matches('/').to_owned())
+        .filter(|b| !b.is_empty())
+        .map(|b| {
+            if b.starts_with("http") {
+                b
+            } else {
+                format!("http://{b}")
+            }
+        })
+        .unwrap_or_else(|| "http://127.0.0.1:11434".to_owned())
+}
+
 /// The key in use (environment first, then the credential store).
 ///
 /// # Errors

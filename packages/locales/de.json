@@ -705,6 +705,15 @@
       "storeUnavailable": "Der Schlüsselbund des Systems ist auf diesem Computer nicht verfügbar: Der Schlüssel kann nicht gespeichert werden.",
       "privacy": "Der Schlüssel wird vom Betriebssystem verwahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund) und nie wieder angezeigt. Der Test ist kostenlos; jedes gelesene Datenblatt wird von Anthropic verrechnet.",
       "help": "Erstellen Sie einen Schlüssel in der Anthropic-Konsole (console.anthropic.com) unter API keys."
+    },
+    "engine": {
+      "title": "Modell des Assistenten",
+      "label": "Modell",
+      "anthropic": "Claude Opus 5.5 (API-Schlüssel, kostenpflichtig)",
+      "local": "{model} (lokal, kostenlos)",
+      "anthropicHint": "Am leistungsfähigsten. Jede Frage wird Ihrem Anthropic-Konto belastet (etwa 0,02 bis 0,10 USD).",
+      "localHint": "Kostenlos und offline, läuft über Ollama auf diesem PC. Langsamer und weniger zuverlässig bei mehrstufigen Aufbauten.",
+      "noOllama": "Kein lokales Modell gefunden: Installieren Sie Ollama und ein Modell (z. B. „ollama pull qwen3:8b“)."
     }
   },
   "connection": {
@@ -839,7 +848,10 @@
     "noKey": "Geben Sie Ihren Anthropic-API-Schlüssel in den Einstellungen ein, um den Assistenten zu nutzen.",
     "placeholder": "Ihre Frage oder Anfrage (Enter zum Senden)",
     "send": "Senden",
-    "privacy": "Jede Frage wird mit den berechneten Projektwerten (Geometrie, Ergebnisse) an Anthropic gesendet, nie mit Preisen. Jede Änderung ist rückgängig zu machen."
+    "privacy": "Jede Frage wird mit den berechneten Projektwerten (Geometrie, Ergebnisse) an Anthropic gesendet, nie mit Preisen. Jede Änderung ist rückgängig zu machen.",
+    "local": "Lokales Modell {model} (kostenlos)",
+    "thinkingLocal": "Das lokale Modell arbeitet… (ohne Grafikkarte kann das ein bis zwei Minuten dauern)",
+    "privacyLocal": "Das Modell läuft auf diesem PC (Ollama): Nichts verlässt den Computer. Jede Änderung ist rückgängig zu machen."
   },
   "report": {
     "open": "Bericht",

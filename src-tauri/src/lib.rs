@@ -86,6 +86,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::redo,
             assistant::assistant_ask,
             assistant::assistant_reset,
+            assistant::assistant_local_models,
             production::simulate_yield,
             production::module_shading,
             production::roof_shading,

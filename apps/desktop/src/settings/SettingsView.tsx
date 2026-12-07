@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Panel } from '@pv/ui';
+import { Button, Panel, Select } from '@pv/ui';
 import type { ApiKeyStatus_Serialize, KeyCheck } from '../bindings';
 import { api, unwrap } from '../ipc';
 import { toCommandError } from '../commands/runCommand';
+import { useEngineStore } from '../store/engine';
 import { useSettingsStore } from '../store/settings';
 import { useToastStore } from '../store/toast';
 
@@ -29,9 +30,62 @@ export function SettingsView() {
         </Button>
       </header>
       <div className="settings__body">
+        <EngineSection />
         <ApiKeySection />
       </div>
     </section>
+  );
+}
+
+/**
+ * The assistant's model: Claude (the API key below, billed per question) or a model of the
+ * local Ollama (free, on this computer). Remembered on this computer.
+ */
+function EngineSection() {
+  const { t } = useTranslation();
+  const engine = useEngineStore((s) => s.engine);
+  const setEngine = useEngineStore((s) => s.setEngine);
+  const [models, setModels] = useState<string[] | null>(null);
+  useEffect(() => {
+    unwrap(api.assistantLocalModels())
+      .then(setModels)
+      .catch(() => {
+        setModels([]);
+      });
+  }, []);
+  const value = engine.kind === 'local' ? `local:${engine.model}` : 'anthropic';
+  const options = [
+    { value: 'anthropic', label: t('settings.engine.anthropic') },
+    ...(models ?? []).map((m) => ({
+      value: `local:${m}`,
+      label: t('settings.engine.local', { model: m }),
+    })),
+  ];
+  // A chosen local model that is no longer installed stays listed.
+  if (engine.kind === 'local' && !options.some((o) => o.value === value)) {
+    options.push({ value, label: t('settings.engine.local', { model: engine.model }) });
+  }
+  return (
+    <Panel title={t('settings.engine.title')}>
+      <Select<string>
+        label={t('settings.engine.label')}
+        value={value}
+        options={options}
+        onChange={(v) => {
+          setEngine(
+            v === 'anthropic' ? { kind: 'anthropic' } : { kind: 'local', model: v.slice(6) },
+          );
+        }}
+      />
+      <p className="panel-hint">
+        {engine.kind === 'local'
+          ? t('settings.engine.localHint')
+          : t('settings.engine.anthropicHint')}
+      </p>
+      {models !== null && models.length === 0 && (
+        <p className="panel-hint">{t('settings.engine.noOllama')}</p>
+      )}
+    </Panel>
   );
 }
 
