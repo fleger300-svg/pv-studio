@@ -13,6 +13,20 @@ export type OrthoState =
   | { status: 'ready'; value: LoadedOrtho }
   | { status: 'failed' };
 
+/** One request per location for the whole app (the plan and the 3-D view share it). */
+const requests = new Map<string, Promise<Ortho | null>>();
+
+function request(key: string): Promise<Ortho | null> {
+  let r = requests.get(key);
+  if (!r) {
+    r = unwrap(api.siteOrtho());
+    requests.set(key, r);
+    // A failure may be the network: try again next time.
+    r.catch(() => requests.delete(key));
+  }
+  return r;
+}
+
 /**
  * The aerial photo around the project location, loaded when `enabled` and the location
  * changes (the back-end caches it on disk: offline after the first time).
@@ -28,7 +42,7 @@ export function useOrtho(location: GeoLocation | null, enabled: boolean): OrthoS
     const finish = (state: OrthoState) => {
       if (live) setDone({ key, state });
     };
-    unwrap(api.siteOrtho())
+    request(key)
       .then((ortho) => {
         if (!ortho) {
           finish({ status: 'none' });

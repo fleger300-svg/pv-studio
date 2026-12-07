@@ -20,6 +20,8 @@ import { sceneBounds, vec3 } from './frames';
 import { PanelMeshes } from './PanelMeshes';
 import { ShadingObjects } from './ShadingObjects';
 import { Surroundings } from './Surroundings';
+import { OrthoGround } from './OrthoGround';
+import { useOrtho } from '../editor2d/useOrtho';
 import { surroundingsFloor } from './surroundingsGeometry';
 import { RoofShading } from './RoofShading';
 import { GridIndex } from './gridIndex';
@@ -63,6 +65,9 @@ function Scene({ summary, modules }: SceneProps) {
   const colorMode = useViewStore((s) => s.colorMode);
   const ground = tokens[useUiStore((s) => s.theme)].ground;
   const showSurroundings = useViewStore((s) => s.showSurroundings);
+  const orthoOn = usePlanStore((s) => s.ortho);
+  const ortho = useOrtho(summary.location ?? null, orthoOn);
+  const photo = ortho.status === 'ready' ? ortho.value : null;
 
   // Terrain and neighbouring buildings (surface model), as the shading sees them; read
   // again with every new summary (the site may have changed).
@@ -279,6 +284,8 @@ function Scene({ summary, modules }: SceneProps) {
         <planeGeometry args={[radius * 8, radius * 8]} />
         <meshStandardMaterial color={ground} roughness={1} />
       </mesh>
+      {/* Just above the plain ground; the drawn terrain, if any, covers it. */}
+      {photo && <OrthoGround photo={photo} z={floor + 0.02} />}
       <Buildings summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} />}

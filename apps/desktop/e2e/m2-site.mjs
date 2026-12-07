@@ -1,6 +1,6 @@
 // M2 site data in the running app (French UI): a residential preset is located at a public
 // place (Bern federal square), the building's SIA altitude follows the location's, and the
-// plan shows the SWISSIMAGE aerial photo underneath (toggle, attribution); screenshots.
+// plan and the 3-D ground show the SWISSIMAGE aerial photo (toggle, attribution); screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m2-site.mjs <output directory>
@@ -53,6 +53,11 @@ const credit = page.getByText('© swisstopo (SWISSIMAGE)');
 await credit.waitFor({ timeout: 60000 });
 check(true, 'aerial photo shown with its credit');
 await page.screenshot({ path: path.join(out, 'm2-ortho-on.png') });
+// The same photo lies on the ground of the 3-D view (step 3 shows the 3-D view alone).
+await page.getByRole('button', { name: '3. Calepinage' }).click();
+await page.waitForTimeout(1500);
+await page.screenshot({ path: path.join(out, 'm2-ortho-3d.png') });
+await page.getByRole('button', { name: '1. Bâtiment' }).click();
 
 const toggle = page.getByRole('button', { name: 'Photo aérienne (SWISSIMAGE)' });
 await toggle.click();
