@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use pv_copilot::assistant::{
-    build_turn_for, parse_turn, tool_results, user_message, Engine, Usage, MAX_TOOL_ROUNDS,
+    build_turn_for, parse_turn_for, tool_results, user_message, Engine, Usage, MAX_TOOL_ROUNDS,
 };
 use pv_library::SearchQuery;
 use pv_model::command::keys;
@@ -89,7 +89,7 @@ pub async fn assistant_ask(
     for _ in 0..=MAX_TOOL_ROUNDS {
         let call = build_turn_for(&messages, &engine);
         let mut request = client
-            .post(format!("{base}/v1/messages"))
+            .post(format!("{base}{}", engine.path()))
             .header("content-type", "application/json");
         if let Some(key) = &key {
             request = request.header("x-api-key", key.expose());
@@ -104,7 +104,7 @@ pub async fn assistant_ask(
             .map_err(network)?;
         let status = response.status().as_u16();
         let body = response.text().await.map_err(network)?;
-        let turn = parse_turn(status, &body)?;
+        let turn = parse_turn_for(&engine, status, &body)?;
         usage.add(&turn.usage);
         messages.push(turn.message.clone());
         if !turn.text.is_empty() {
@@ -143,10 +143,21 @@ pub async fn assistant_ask(
     })
 }
 
-/// Models installed in the local Ollama (empty when Ollama does not run).
+/// A model installed in the local Ollama.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModel {
+    pub name: String,
+    /// As Ollama reports it, e.g. "8.2B" (empty when unknown).
+    pub parameters: String,
+    /// Download size [GB].
+    pub size_gb: f64,
+}
+
+/// Models installed in the local Ollama, largest first (empty when Ollama does not run).
 #[tauri::command]
 #[specta::specta]
-pub async fn assistant_local_models() -> Result<Vec<String>, CommandError> {
+pub async fn assistant_local_models() -> Result<Vec<LocalModel>, CommandError> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
         .build()
@@ -159,14 +170,26 @@ pub async fn assistant_local_models() -> Result<Vec<String>, CommandError> {
         return Ok(Vec::new());
     };
     let v: Value = serde_json::from_str(&r.text().await.unwrap_or_default()).unwrap_or(Value::Null);
-    Ok(v["models"]
+    let mut models: Vec<LocalModel> = v["models"]
         .as_array()
         .map(|m| {
             m.iter()
-                .filter_map(|x| x["name"].as_str().map(str::to_owned))
+                .filter_map(|x| {
+                    Some(LocalModel {
+                        name: x["name"].as_str()?.to_owned(),
+                        parameters: x["details"]["parameter_size"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_owned(),
+                        #[allow(clippy::cast_precision_loss)]
+                        size_gb: x["size"].as_u64().unwrap_or(0) as f64 / 1e9,
+                    })
+                })
                 .collect()
         })
-        .unwrap_or_default())
+        .unwrap_or_default();
+    models.sort_by(|a, b| b.size_gb.total_cmp(&a.size_gb));
+    Ok(models)
 }
 
 /// Starts a new conversation.

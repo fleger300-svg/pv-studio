@@ -681,7 +681,7 @@
     "title": "Settings",
     "close": "Close",
     "ai": {
-      "title": "Artificial intelligence (datasheet reading)",
+      "title": "Anthropic API key (Claude assistant and datasheet reading)",
       "configured": "Key configured · …{hint} · {source}",
       "notConfigured": "No key configured: datasheet reading is disabled.",
       "sources": {
@@ -709,11 +709,12 @@
     "engine": {
       "title": "Assistant model",
       "label": "Model",
-      "anthropic": "Claude Opus 5.5 (API key, billed)",
-      "local": "{model} (local, free)",
-      "anthropicHint": "The most capable. Each question is billed to your Anthropic account (about USD 0.02 to 0.10).",
-      "localHint": "Free and offline, runs on this PC through Ollama. Slower and less reliable for multi-step building.",
-      "noOllama": "No local model found: install Ollama and a model (e.g. “ollama pull qwen3:8b”)."
+      "anthropic": "Claude Opus 5.5 (your API key, paid)",
+      "local": "{model}: local, free ({size} GB)",
+      "anthropicHint": "The most capable and the fastest. Enter your Anthropic API key below; each question is billed to your account (about USD 0.02 to 0.10).",
+      "localHint": "Free and offline, runs on this computer through Ollama. The larger model answers better, the smaller one faster. Without a graphics card, expect several minutes per question; multi-step builds remain unreliable.",
+      "noOllama": "No local model found: install Ollama and a model (e.g. “ollama pull qwen3:8b” or, lighter, “ollama pull qwen3:4b”).",
+      "localMissing": "{model}: local, no longer installed"
     }
   },
   "connection": {

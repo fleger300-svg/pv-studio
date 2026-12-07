@@ -159,8 +159,8 @@ export const commands = {
 	assistantAsk: (question: string, language: string, engine: Engine) => typedError<AssistantReply, CommandError>(__TAURI_INVOKE("assistant_ask", { question, language, engine })),
 	/**  Starts a new conversation. */
 	assistantReset: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_reset")),
-	/**  Models installed in the local Ollama (empty when Ollama does not run). */
-	assistantLocalModels: () => typedError<string[], CommandError>(__TAURI_INVOKE("assistant_local_models")),
+	/**  Models installed in the local Ollama, largest first (empty when Ollama does not run). */
+	assistantLocalModels: () => typedError<LocalModel[], CommandError>(__TAURI_INVOKE("assistant_local_models")),
 	/**  Simulates the AC yield of the open project. */
 	simulateYield: () => typedError<YieldReport, CommandError>(__TAURI_INVOKE("simulate_yield")),
 	/**
@@ -1403,7 +1403,7 @@ export type EnergyBalance = {
 
 /**
  *  Which model answers: Claude through the Anthropic API (the user's key, billed), or a
- *  model run on the user's computer by Ollama (free; Ollama serves the same Messages API).
+ *  model run on the user's computer by Ollama (free).
  */
 export type Engine = { kind: "anthropic" } | 
 /**  `model`: an Ollama model name, e.g. `qwen3:8b`. */
@@ -1911,6 +1911,15 @@ export type LibraryEntry_Deserialize = {
 export type LibraryEntry_Serialize = {
 	component: Component_Serialize,
 	archived: boolean,
+};
+
+/**  A model installed in the local Ollama. */
+export type LocalModel = {
+	name: string,
+	/**  As Ollama reports it, e.g. "8.2B" (empty when unknown). */
+	parameters: string,
+	/**  Download size [GB]. */
+	sizeGb: number,
 };
 
 /**  Discount granted by a manufacturer. */

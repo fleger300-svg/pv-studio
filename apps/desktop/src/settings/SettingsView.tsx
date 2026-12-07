@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select } from '@pv/ui';
-import type { ApiKeyStatus_Serialize, KeyCheck } from '../bindings';
+import type { ApiKeyStatus_Serialize, KeyCheck, LocalModel } from '../bindings';
 import { api, unwrap } from '../ipc';
 import { toCommandError } from '../commands/runCommand';
 import { useEngineStore } from '../store/engine';
@@ -42,10 +42,10 @@ export function SettingsView() {
  * local Ollama (free, on this computer). Remembered on this computer.
  */
 function EngineSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const engine = useEngineStore((s) => s.engine);
   const setEngine = useEngineStore((s) => s.setEngine);
-  const [models, setModels] = useState<string[] | null>(null);
+  const [models, setModels] = useState<LocalModel[] | null>(null);
   useEffect(() => {
     unwrap(api.assistantLocalModels())
       .then(setModels)
@@ -57,13 +57,16 @@ function EngineSection() {
   const options = [
     { value: 'anthropic', label: t('settings.engine.anthropic') },
     ...(models ?? []).map((m) => ({
-      value: `local:${m}`,
-      label: t('settings.engine.local', { model: m }),
+      value: `local:${m.name}`,
+      label: t('settings.engine.local', {
+        model: m.name,
+        size: m.sizeGb.toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+      }),
     })),
   ];
   // A chosen local model that is no longer installed stays listed.
   if (engine.kind === 'local' && !options.some((o) => o.value === value)) {
-    options.push({ value, label: t('settings.engine.local', { model: engine.model }) });
+    options.push({ value, label: t('settings.engine.localMissing', { model: engine.model }) });
   }
   return (
     <Panel title={t('settings.engine.title')}>

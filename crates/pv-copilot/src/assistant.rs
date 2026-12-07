@@ -196,7 +196,7 @@ pub fn tools() -> Value {
 }
 
 /// Which model answers: Claude through the Anthropic API (the user's key, billed), or a
-/// model run on the user's computer by Ollama (free; Ollama serves the same Messages API).
+/// model run on the user's computer by Ollama (free).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Engine {
@@ -213,25 +213,183 @@ impl Engine {
     pub fn is_billed(&self) -> bool {
         matches!(self, Engine::Anthropic)
     }
+
+    /// Path of the endpoint, after the server's base URL.
+    #[must_use]
+    pub fn path(&self) -> &'static str {
+        match self {
+            Engine::Anthropic => "/v1/messages",
+            // Ollama's own chat API: unlike its Messages-compatible one, it takes the context
+            // length and can turn the model's thinking off.
+            Engine::Local { .. } => "/api/chat",
+        }
+    }
 }
 
+/// Context length asked of a local model [tokens]: the system prompt and tools alone take
+/// about 4000, Ollama's default.
+pub const LOCAL_CONTEXT_TOKENS: u32 = 16_384;
+
 /// One request of the loop for `engine`. A local model gets the same system prompt, tools
-/// and conversation, without the Claude-only settings (effort, refusal fallbacks, caching).
+/// and conversation, in Ollama's chat format, without thinking (minutes on a CPU).
 #[must_use]
 pub fn build_turn_for(messages: &[Value], engine: &Engine) -> ApiCall {
     match engine {
         Engine::Anthropic => build_turn(messages),
         Engine::Local { model } => ApiCall {
-            headers: vec![("anthropic-version", API_VERSION)],
+            headers: Vec::new(),
             body: json!({
                 "model": model,
-                "max_tokens": 8000,
-                "system": SYSTEM,
-                "tools": tools(),
-                "messages": messages,
+                "stream": false,
+                "think": false,
+                "keep_alive": "30m",
+                "options": { "num_ctx": LOCAL_CONTEXT_TOKENS, "num_predict": 8000 },
+                "tools": local_tools(),
+                "messages": local_messages(messages),
             }),
         },
     }
+}
+
+fn local_tools() -> Value {
+    let tools = tools();
+    Value::Array(
+        tools
+            .as_array()
+            .map(|ts| {
+                ts.iter()
+                    .map(|t| {
+                        json!({
+                            "type": "function",
+                            "function": {
+                                "name": t["name"],
+                                "description": t["description"],
+                                "parameters": t["input_schema"],
+                            }
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+    )
+}
+
+/// The conversation (Messages API form) in Ollama's chat form.
+fn local_messages(messages: &[Value]) -> Vec<Value> {
+    // `/no_think`: Qwen 3 ignores `think: false` on tool turns; other models ignore the tag.
+    let mut out = vec![json!({ "role": "system", "content": format!("{SYSTEM}\n/no_think") })];
+    let mut names = std::collections::HashMap::new();
+    for m in messages {
+        let blocks = m["content"].as_array().cloned().unwrap_or_default();
+        let text: Vec<&str> = blocks
+            .iter()
+            .filter(|b| b["type"] == "text")
+            .filter_map(|b| b["text"].as_str())
+            .collect();
+        if m["role"] == "assistant" {
+            let calls: Vec<Value> = blocks
+                .iter()
+                .filter(|b| b["type"] == "tool_use")
+                .map(|b| {
+                    names.insert(
+                        b["id"].as_str().unwrap_or_default().to_owned(),
+                        b["name"].clone(),
+                    );
+                    json!({ "function": { "name": b["name"], "arguments": b["input"] } })
+                })
+                .collect();
+            let mut msg = json!({ "role": "assistant", "content": text.join("
+") });
+            if !calls.is_empty() {
+                msg["tool_calls"] = Value::Array(calls);
+            }
+            out.push(msg);
+        } else {
+            for b in blocks.iter().filter(|b| b["type"] == "tool_result") {
+                let name = names
+                    .get(b["tool_use_id"].as_str().unwrap_or_default())
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                out.push(json!({ "role": "tool", "tool_name": name, "content": b["content"] }));
+            }
+            if !text.is_empty() {
+                out.push(json!({ "role": "user", "content": text.join("
+") }));
+            }
+        }
+    }
+    out
+}
+
+/// Parses one response of `engine`; a local one is turned into the Messages API form, so the
+/// conversation stays in one form whichever engine answered.
+///
+/// # Errors
+/// As [`parse_turn`].
+pub fn parse_turn_for(engine: &Engine, status: u16, body: &str) -> Result<Turn, CommandError> {
+    let Engine::Local { .. } = engine else {
+        return parse_turn(status, body);
+    };
+    if status != 200 {
+        return Err(CommandError::new(keys::COPILOT_HTTP).with_number("status", f64::from(status)));
+    }
+    let v: Value = serde_json::from_str(body)
+        .map_err(|e| CommandError::new(keys::COPILOT_INVALID).with_text("detail", e.to_string()))?;
+    if v["done_reason"] == "length" {
+        return Err(CommandError::new(keys::COPILOT_TRUNCATED));
+    }
+    let m = &v["message"];
+    let raw = m["content"].as_str().unwrap_or_default();
+    // Reasoning some models still write in the answer, closed by `</think>`.
+    let text = raw
+        .rfind("</think>")
+        .map_or(raw, |i| &raw[i + "</think>".len()..])
+        .trim()
+        .to_owned();
+    let tool_calls: Vec<ToolCall> = m["tool_calls"]
+        .as_array()
+        .map(|cs| {
+            cs.iter()
+                .enumerate()
+                .map(|(i, c)| ToolCall {
+                    id: format!("local_{i}_{}", v["created_at"].as_str().unwrap_or_default()),
+                    name: c["function"]["name"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                    input: match &c["function"]["arguments"] {
+                        // Some models send the arguments as a JSON string.
+                        Value::String(s) => serde_json::from_str(s).unwrap_or(Value::Null),
+                        a => a.clone(),
+                    },
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut content = Vec::new();
+    if !text.is_empty() {
+        content.push(json!({ "type": "text", "text": text }));
+    }
+    for c in &tool_calls {
+        content.push(json!({ "type": "tool_use", "id": c.id, "name": c.name, "input": c.input }));
+    }
+    let n = |k: &str| v[k].as_f64().unwrap_or(0.0);
+    Ok(Turn {
+        message: json!({ "role": "assistant", "content": content }),
+        stop_reason: if tool_calls.is_empty() {
+            "end_turn"
+        } else {
+            "tool_use"
+        }
+        .to_owned(),
+        text,
+        tool_calls,
+        usage: Usage {
+            input_tokens: n("prompt_eval_count"),
+            output_tokens: n("eval_count"),
+            ..Usage::default()
+        },
+    })
 }
 
 /// One request of the loop. `messages` is the whole conversation so far (user, assistant
@@ -419,19 +577,64 @@ mod tests {
     }
 
     #[test]
-    fn local_engine_drops_claude_only_settings() {
+    fn local_engine_uses_ollama_chat_with_a_large_context() {
         let engine = Engine::Local {
             model: "qwen3:8b".into(),
         };
         let call = build_turn_for(&[user_message("Combien ?", "fr")], &engine);
         let b = &call.body;
+        assert_eq!(engine.path(), "/api/chat");
         assert_eq!(b["model"], "qwen3:8b");
-        for k in ["fallbacks", "output_config", "cache_control"] {
+        assert_eq!(b["think"], false);
+        assert_eq!(b["options"]["num_ctx"], LOCAL_CONTEXT_TOKENS);
+        for k in ["fallbacks", "output_config", "cache_control", "system"] {
             assert!(b.get(k).is_none(), "{k}");
         }
-        assert!(call.headers.iter().all(|(h, _)| *h != "anthropic-beta"));
-        assert_eq!(b["tools"], tools());
+        assert_eq!(b["messages"][0]["role"], "system");
+        assert!(b["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .ends_with("/no_think"));
+        assert_eq!(
+            b["messages"][1]["content"],
+            "[language: fr]
+Combien ?"
+        );
+        assert_eq!(
+            b["tools"].as_array().unwrap().len(),
+            tools().as_array().unwrap().len()
+        );
+        assert_eq!(b["tools"][0]["type"], "function");
         assert!(!engine.is_billed() && Engine::Anthropic.is_billed());
+    }
+
+    #[test]
+    fn local_tool_round_trip() {
+        let engine = Engine::Local {
+            model: "qwen3:4b".into(),
+        };
+        let body = r#"{"created_at":"t1","message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"get_project","arguments":{}}}]},"done_reason":"stop","prompt_eval_count":4100,"eval_count":12}"#;
+        let t = parse_turn_for(&engine, 200, body).unwrap();
+        assert_eq!(t.stop_reason, "tool_use");
+        assert_eq!(t.tool_calls[0].name, "get_project");
+        let results = tool_results(&[(t.tool_calls[0].id.clone(), json!({"modules": 35}), false)]);
+        let call = build_turn_for(
+            &[user_message("Combien ?", "fr"), t.message, results],
+            &engine,
+        );
+        let m = call.body["messages"].as_array().unwrap();
+        assert_eq!(m[2]["tool_calls"][0]["function"]["name"], "get_project");
+        assert_eq!(m[3]["role"], "tool");
+        assert_eq!(m[3]["tool_name"], "get_project");
+        assert_eq!(m[3]["content"], r#"{"modules":35}"#);
+        // A text answer ends the turn; a cut one is an error.
+        let done = r#"{"message":{"role":"assistant","content":"Okay, 6 × 168…\n</think>\n\n 35 modules. "},"done_reason":"stop"}"#;
+        let t = parse_turn_for(&engine, 200, done).unwrap();
+        assert_eq!(
+            (t.stop_reason.as_str(), t.text.as_str()),
+            ("end_turn", "35 modules.")
+        );
+        assert!(parse_turn_for(&engine, 200, r#"{"message":{},"done_reason":"length"}"#).is_err());
     }
 
     #[test]

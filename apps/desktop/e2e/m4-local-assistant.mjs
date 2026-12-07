@@ -20,12 +20,24 @@ await page.getByRole('button', { name: /Résidentiel/ }).click();
 await waitFor(page, () => hook(() => window.__pv?.project.getState().summary), 'preset');
 await invoke(page, 'assistant_reset');
 const models = await invoke(page, 'assistant_local_models');
-check(models.includes(model), `local models: ${models.join(', ')}`);
+const names = models.map((m) => m.name);
+check(names.includes(model), `local models: ${names.join(', ')}`);
 
 const log = [];
 async function ask(question) {
   const t0 = Date.now();
-  const r = await invoke(page, 'assistant_ask', { question, language: 'fr', engine });
+  let r;
+  try {
+    r = await invoke(page, 'assistant_ask', { question, language: 'fr', engine });
+  } catch (e) {
+    const s = ((Date.now() - t0) / 1000).toFixed(0);
+    console.log(`
+> ${question}
+[${s} s] FAILED: ${String(e)}
+`);
+    log.push({ question, seconds: Number(s), error: String(e) });
+    return { actions: [], text: '', costUsd: 0 };
+  }
   const s = ((Date.now() - t0) / 1000).toFixed(0);
   log.push({ question, seconds: Number(s), actions: r.actions, answer: r.text, cost: r.costUsd });
   console.log(`\n> ${question}\n[${s} s] tools: ${r.actions.join(', ') || '—'}\n${r.text}\n`);

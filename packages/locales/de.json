@@ -681,7 +681,7 @@
     "title": "Einstellungen",
     "close": "Schliessen",
     "ai": {
-      "title": "Künstliche Intelligenz (Datenblätter lesen)",
+      "title": "Anthropic-API-Schlüssel (Claude-Assistent und Datenblätter lesen)",
       "configured": "Schlüssel eingerichtet · …{hint} · {source}",
       "notConfigured": "Kein Schlüssel eingerichtet: Das Lesen von Datenblättern ist deaktiviert.",
       "sources": {
@@ -709,11 +709,12 @@
     "engine": {
       "title": "Modell des Assistenten",
       "label": "Modell",
-      "anthropic": "Claude Opus 5.5 (API-Schlüssel, kostenpflichtig)",
-      "local": "{model} (lokal, kostenlos)",
-      "anthropicHint": "Am leistungsfähigsten. Jede Frage wird Ihrem Anthropic-Konto belastet (etwa 0,02 bis 0,10 USD).",
-      "localHint": "Kostenlos und offline, läuft über Ollama auf diesem PC. Langsamer und weniger zuverlässig bei mehrstufigen Aufbauten.",
-      "noOllama": "Kein lokales Modell gefunden: Installieren Sie Ollama und ein Modell (z. B. „ollama pull qwen3:8b“)."
+      "anthropic": "Claude Opus 5.5 (Ihr API-Schlüssel, kostenpflichtig)",
+      "local": "{model}: lokal, kostenlos ({size} GB)",
+      "anthropicHint": "Am leistungsfähigsten und schnellsten. Geben Sie unten Ihren Anthropic-API-Schlüssel ein; jede Frage wird Ihrem Konto belastet (etwa 0,02 bis 0,10 USD).",
+      "localHint": "Kostenlos und offline, läuft über Ollama auf diesem Computer. Das grössere Modell antwortet besser, das kleinere schneller. Ohne Grafikkarte dauert eine Frage mehrere Minuten; mehrstufige Aufbauten bleiben unzuverlässig.",
+      "noOllama": "Kein lokales Modell gefunden: Installieren Sie Ollama und ein Modell (z. B. „ollama pull qwen3:8b“ oder, leichter, „ollama pull qwen3:4b“).",
+      "localMissing": "{model}: lokal, nicht mehr installiert"
     }
   },
   "connection": {

@@ -681,7 +681,7 @@
     "title": "Paramètres",
     "close": "Fermer",
     "ai": {
-      "title": "Intelligence artificielle (lecture des fiches)",
+      "title": "Clé API Anthropic (assistant Claude et lecture des fiches)",
       "configured": "Clé configurée · …{hint} · {source}",
       "notConfigured": "Aucune clé configurée : la lecture des fiches est désactivée.",
       "sources": {
@@ -709,11 +709,12 @@
     "engine": {
       "title": "Modèle de l’assistant",
       "label": "Modèle",
-      "anthropic": "Claude Opus 5.5 (clé API, payant)",
-      "local": "{model} (local, gratuit)",
-      "anthropicHint": "Le plus capable. Chaque question est facturée sur votre compte Anthropic (environ 0,02 à 0,10 USD).",
-      "localHint": "Gratuit et hors ligne, tourne sur ce PC via Ollama. Plus lent et moins fiable pour les constructions en plusieurs étapes.",
-      "noOllama": "Aucun modèle local trouvé : installez Ollama et un modèle (par exemple « ollama pull qwen3:8b »)."
+      "anthropic": "Claude Opus 5.5 (votre clé API, payant)",
+      "local": "{model} : local, gratuit ({size} Go)",
+      "anthropicHint": "Le plus capable et le plus rapide. Entrez votre clé API Anthropic ci-dessous ; chaque question est facturée sur votre compte (environ 0,02 à 0,10 USD).",
+      "localHint": "Gratuit et hors ligne, tourne sur ce PC via Ollama. Le plus gros modèle répond mieux, le plus petit plus vite. Sans carte graphique, comptez plusieurs minutes par question ; les constructions en plusieurs étapes restent peu fiables.",
+      "noOllama": "Aucun modèle local trouvé : installez Ollama et un modèle (par exemple « ollama pull qwen3:8b » ou, plus léger, « ollama pull qwen3:4b »).",
+      "localMissing": "{model} : local, plus installé"
     }
   },
   "connection": {
