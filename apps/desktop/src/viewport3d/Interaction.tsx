@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Matrix4, Raycaster, Vector2 } from 'three';
+import { groundHeight, MOUNT_HEIGHT_M, placeInverter } from '../panels/wiringModel';
+import { useCablingStore } from '../store/cabling';
 import { useSelectionStore } from '../store/selection';
+import { useToastStore } from '../store/toast';
+import { toCommandError } from '../commands/runCommand';
 import { useShadingStore } from '../store/shading';
 import { useViewStore } from '../store/view';
 import type { Editor } from './editor';
@@ -162,6 +166,23 @@ export function Interaction({ editor }: { editor: Editor }) {
       }
       if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > CLICK_TOLERANCE_PX) return; // orbit
       const { origin, dir } = ray(e);
+      // Step 4: the click places the waiting inverter on the ground (wall mount height).
+      const placing = useCablingStore.getState().placing;
+      if (placing) {
+        const z0 = groundHeight(editor.summary);
+        if (dir[2] >= -1e-6) return; // the ray never meets the ground: keep waiting
+        const t = (z0 - origin[2]) / dir[2];
+        const at: [number, number, number] = [
+          Math.round((origin[0] + t * dir[0]) * 10) / 10,
+          Math.round((origin[1] + t * dir[1]) * 10) / 10,
+          z0 + MOUNT_HEIGHT_M,
+        ];
+        useCablingStore.getState().setPlacing(null);
+        placeInverter(editor.summary, placing, at).catch((err: unknown) => {
+          useToastStore.getState().push(toCommandError(err));
+        });
+        return;
+      }
       const hit = hitRoofs(editor.summary.roofFaces, origin, dir);
       // The clicked roof face (and its building) becomes the shared selection.
       const face = hit ? editor.summary.roofFaces[hit.faceIndex]?.face : undefined;
@@ -182,6 +203,11 @@ export function Interaction({ editor }: { editor: Editor }) {
       overlay.hidden = true;
       gesture = null;
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && useCablingStore.getState().placing) {
+        useCablingStore.getState().setPlacing(null);
+      }
+    };
     const onContextMenu = (e: MouseEvent) => {
       e.preventDefault();
     };
@@ -192,7 +218,9 @@ export function Interaction({ editor }: { editor: Editor }) {
     el.addEventListener('pointercancel', onCancel);
     el.addEventListener('contextmenu', onContextMenu);
     el.addEventListener('pointerleave', onLeave);
+    window.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('keydown', onKey);
       el.removeEventListener('pointerleave', onLeave);
       onLeave();
       el.removeEventListener('pointerdown', onDown, { capture: true });

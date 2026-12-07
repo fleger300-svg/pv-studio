@@ -9,8 +9,11 @@
 //!   routing reserve. An inverter not placed is taken [`pv_model::CablingSettings::default_dc_run_m`]
 //!   away.
 //! - **DC section.** The smallest offered section whose voltage drop at STC (`Impp`) stays
-//!   within [`pv_model::CablingSettings::max_dc_drop_pct`] and whose current rating (solar cable
-//!   H1Z2Z2-K, EN 50618, in air) covers `1.25 · Isc`.
+//!   within [`pv_model::CablingSettings::max_dc_drop_pct`], whose current rating (solar cable
+//!   H1Z2Z2-K, EN 50618, in air) covers `1.25 · Isc`, and whose drop with the inverter's AC
+//!   line stays within [`pv_model::CablingSettings::max_total_drop_pct`] (Younergy: no more
+//!   than 3 % lost in the cables, a larger section beyond); when the largest DC section is not
+//!   enough, the AC line is enlarged.
 //! - **String fuses.** Needed on a tracker when the other strings in parallel can push more
 //!   than the module withstands in reverse: `(n − 1) · 1.25 · Isc > I_max_fuse`; rating: the
 //!   smallest standard fuse `≥ 1.5 · Isc`, which must not exceed the module's maximum fuse.
@@ -135,6 +138,10 @@ pub struct InverterCableLoss {
     pub loss_fraction: f64,
     /// DC power of its strings at STC [W].
     pub stc_power_w: f64,
+    /// AC line loss at the line's current over the AC power at that current [-].
+    pub ac_loss_fraction: f64,
+    /// That AC power [W].
+    pub ac_power_w: f64,
 }
 
 /// The cabling of a project.
@@ -193,10 +200,62 @@ pub fn cabling(project: &Project) -> CablingReport {
         project.module_transform(module).map(|(p, _)| p)
     };
     let mut report = CablingReport::default();
-    let mut lengths: BTreeMap<(&str, i64), f64> = BTreeMap::new();
-    let key = |a: f64| (a * 100.0).round() as i64;
-    let mut losses: BTreeMap<InverterId, (f64, f64)> = BTreeMap::new();
 
+    // AC lines first: each string's path loss is its cable plus its inverter's line.
+    let mut lines: Vec<Line> = Vec::new();
+    for inv in &w.inverters {
+        let Some(ComponentSpec::Inverter(spec)) =
+            project.component(inv.component).map(|x| &x.component.spec)
+        else {
+            continue;
+        };
+        let phases = spec.ac.phases.max(1);
+        let three = phases >= 3;
+        let voltage = spec
+            .ac
+            .nominal_voltage_v
+            .unwrap_or(if three { 400.0 } else { 230.0 });
+        let current = spec.ac.max_current_a.unwrap_or_else(|| {
+            spec.ac.nominal_power_w
+                / if three {
+                    3f64.sqrt() * voltage
+                } else {
+                    voltage
+                }
+        });
+        let breaker = BREAKERS
+            .iter()
+            .copied()
+            .find(|&b| b >= current - 1e-9)
+            .unwrap_or(f64::INFINITY);
+        let line = Line {
+            inverter: inv.id,
+            name: inv.name.clone(),
+            three,
+            phases,
+            voltage,
+            current,
+            breaker,
+            length: inv.ac_length_m.unwrap_or(c.default_ac_length_m) * reserve,
+            given: inv.ac_length_m.is_some(),
+            section: 0.0,
+        };
+        let section = AC_RATING
+            .iter()
+            .find(|(a, iz)| *iz >= breaker && line.drop(*a) <= c.max_ac_drop_pct)
+            .map_or(AC_RATING[AC_RATING.len() - 1].0, |(a, _)| *a);
+        lines.push(Line { section, ..line });
+    }
+    let ac_drop = |lines: &[Line], inv: InverterId| {
+        lines
+            .iter()
+            .find(|l| l.inverter == inv)
+            .map_or(0.0, |l| l.drop(l.section))
+    };
+
+    // String cables: the smallest section within the DC limit and, with the AC line, within
+    // the path limit (Younergy: 3 % of losses in the cables).
+    let mut cables: Vec<(StringCable, f64)> = Vec::new();
     for s in &w.strings {
         let Some(inv) = w.inverters.iter().find(|i| i.id == s.inverter) else {
             continue;
@@ -220,65 +279,114 @@ pub fn cabling(project: &Project) -> CablingReport {
             .sum::<f64>()
             * reserve;
         let length = plus + minus + jumpers;
-        let n = s.modules.len() as f64;
-        let (current, voltage) = (e.impp_a, e.vmpp_v * n);
+        let (current, voltage) = (e.impp_a, e.vmpp_v * s.modules.len() as f64);
         let drop = |a: f64| current * RHO_CU * length / a / voltage * 100.0;
         let needed = 1.25 * e.isc_a;
+        let ac = ac_drop(&lines, s.inverter);
+        let fits = |a: f64| dc_rating(a) >= needed && drop(a) <= c.max_dc_drop_pct;
         let section = c
             .dc_sections_mm2
             .iter()
             .copied()
-            .find(|&a| drop(a) <= c.max_dc_drop_pct && dc_rating(a) >= needed)
+            .find(|&a| fits(a) && drop(a) + ac <= c.max_total_drop_pct)
+            .or_else(|| c.dc_sections_mm2.iter().copied().find(|&a| fits(a)))
             .unwrap_or_else(|| c.dc_sections_mm2.last().copied().unwrap_or(4.0));
-        let drop_pct = drop(section);
-        let loss = current * current * RHO_CU * length / section;
-        let name = || {
-            format!(
-                "{} · {}",
-                inv.name,
-                w.strings
-                    .iter()
-                    .filter(|x| x.inverter == s.inverter)
-                    .position(|x| x.id == s.id)
-                    .map_or(0, |i| i + 1)
-            )
-        };
-        if drop_pct > c.max_dc_drop_pct + 1e-9 {
+        cables.push((
+            StringCable {
+                string: s.id,
+                inverter: s.inverter,
+                tracker: s.tracker,
+                plus_m: round(plus, 1),
+                minus_m: round(minus, 1),
+                jumpers_m: round(jumpers, 1),
+                length_m: round(length, 1),
+                section_mm2: section,
+                current_a: round(current, 2),
+                drop_pct: round(drop(section), 2),
+                loss_w: round(current * current * RHO_CU * length / section, 1),
+                placed: inv.position.is_some(),
+            },
+            needed,
+        ));
+    }
+
+    // A path still above the limit (largest DC section reached): a larger AC line.
+    for line in &mut lines {
+        let worst = cables
+            .iter()
+            .filter(|(x, _)| x.inverter == line.inverter)
+            .map(|(x, _)| x.drop_pct)
+            .fold(0.0, f64::max);
+        if line.drop(line.section) + worst > c.max_total_drop_pct + 1e-9 {
+            if let Some((a, _)) = AC_RATING
+                .iter()
+                .find(|(a, _)| *a >= line.section && line.drop(*a) + worst <= c.max_total_drop_pct)
+            {
+                line.section = *a;
+            }
+        }
+    }
+
+    let mut lengths: BTreeMap<(&str, i64), f64> = BTreeMap::new();
+    let key = |a: f64| (a * 100.0).round() as i64;
+    let mut losses: BTreeMap<InverterId, (f64, f64)> = BTreeMap::new();
+    let name = |cable: &StringCable| {
+        let inv = w.inverters.iter().find(|i| i.id == cable.inverter);
+        format!(
+            "{} · {}",
+            inv.map_or("", |i| i.name.as_str()),
+            w.strings
+                .iter()
+                .filter(|x| x.inverter == cable.inverter)
+                .position(|x| x.id == cable.string)
+                .map_or(0, |i| i + 1)
+        )
+    };
+    for (cable, needed) in cables {
+        let section = cable.section_mm2;
+        if cable.drop_pct > c.max_dc_drop_pct + 1e-9 {
             report.issues.push(
                 Issue::new(Severity::Warning, "cableDropHigh")
-                    .text("string", name())
-                    .num("drop", drop_pct)
+                    .text("string", name(&cable))
+                    .num("drop", cable.drop_pct)
                     .num("max", c.max_dc_drop_pct)
                     .num("section", section),
+            );
+        }
+        let path = cable.drop_pct + ac_drop(&lines, cable.inverter);
+        if path > c.max_total_drop_pct + 1e-9 {
+            report.issues.push(
+                Issue::new(Severity::Warning, "pathLossHigh")
+                    .text("string", name(&cable))
+                    .num("loss", path)
+                    .num("max", c.max_total_drop_pct),
             );
         }
         if dc_rating(section) < needed {
             report.issues.push(
                 Issue::new(Severity::Error, "cableOverloaded")
-                    .text("string", name())
+                    .text("string", name(&cable))
                     .num("current", needed)
                     .num("rating", dc_rating(section))
                     .num("section", section),
             );
         }
-        *lengths.entry(("dc", key(section))).or_default() += length;
-        let l = losses.entry(s.inverter).or_default();
-        l.0 += loss;
-        l.1 += current * voltage;
-        report.strings.push(StringCable {
-            string: s.id,
-            inverter: s.inverter,
-            tracker: s.tracker,
-            plus_m: round(plus, 1),
-            minus_m: round(minus, 1),
-            jumpers_m: round(jumpers, 1),
-            length_m: round(length, 1),
-            section_mm2: section,
-            current_a: round(current, 2),
-            drop_pct: round(drop_pct, 2),
-            loss_w: round(loss, 1),
-            placed: inv.position.is_some(),
-        });
+        *lengths.entry(("dc", key(section))).or_default() += cable.length_m;
+        let l = losses.entry(cable.inverter).or_default();
+        let n = w
+            .strings
+            .iter()
+            .find(|s| s.id == cable.string)
+            .map_or(0.0, |s| s.modules.len() as f64);
+        let vmpp = w
+            .strings
+            .iter()
+            .find(|s| s.id == cable.string)
+            .and_then(|s| s.modules.iter().find_map(|m| sites.get(m)?.electrical))
+            .map_or(0.0, |e| e.vmpp_v);
+        l.0 += cable.loss_w;
+        l.1 += cable.current_a * vmpp * n;
+        report.strings.push(cable);
     }
 
     // String fuses, per tracker.
@@ -323,66 +431,37 @@ pub fn cabling(project: &Project) -> CablingReport {
         });
     }
 
-    // AC lines.
-    for inv in &w.inverters {
-        let Some(ComponentSpec::Inverter(spec)) =
-            project.component(inv.component).map(|x| &x.component.spec)
-        else {
-            continue;
-        };
-        let phases = spec.ac.phases.max(1);
-        let three = phases >= 3;
-        let voltage = spec
-            .ac
-            .nominal_voltage_v
-            .unwrap_or(if three { 400.0 } else { 230.0 });
-        let current = spec.ac.max_current_a.unwrap_or_else(|| {
-            spec.ac.nominal_power_w
-                / if three {
-                    3f64.sqrt() * voltage
-                } else {
-                    voltage
-                }
-        });
-        let breaker = BREAKERS
-            .iter()
-            .copied()
-            .find(|&b| b >= current - 1e-9)
-            .unwrap_or(f64::INFINITY);
-        let length = inv.ac_length_m.unwrap_or(c.default_ac_length_m) * reserve;
-        let drop = |a: f64| {
-            let k = if three { 3f64.sqrt() } else { 2.0 };
-            k * current * RHO_CU * length / a / voltage * 100.0
-        };
-        let section = AC_RATING
-            .iter()
-            .find(|(a, iz)| *iz >= breaker && drop(*a) <= c.max_ac_drop_pct)
-            .map_or(AC_RATING[AC_RATING.len() - 1].0, |(a, _)| *a);
-        let drop_pct = drop(section);
-        if drop_pct > c.max_ac_drop_pct + 1e-9 || !breaker.is_finite() {
+    let mut ac_losses: BTreeMap<InverterId, (f64, f64)> = BTreeMap::new();
+    for l in &lines {
+        let drop_pct = l.drop(l.section);
+        if drop_pct > c.max_ac_drop_pct + 1e-9 || !l.breaker.is_finite() {
             report.issues.push(
                 Issue::new(Severity::Warning, "acLineHigh")
-                    .text("inverter", inv.name.clone())
+                    .text("inverter", l.name.clone())
                     .num("drop", drop_pct)
-                    .num("current", current),
+                    .num("current", l.current),
             );
         }
-        let conductors = if three { 3.0 } else { 2.0 };
-        *lengths.entry(("ac", key(section))).or_default() += length;
+        let conductors = if l.three { 3.0 } else { 2.0 };
+        let loss = conductors * l.current * l.current * RHO_CU * l.length / l.section;
+        let power = if l.three { 3f64.sqrt() } else { 1.0 } * l.voltage * l.current;
+        ac_losses.insert(l.inverter, (loss, power));
+        *lengths.entry(("ac", key(l.section))).or_default() += l.length;
         report.ac.push(AcLine {
-            inverter: inv.id,
-            length_m: round(length, 1),
-            given: inv.ac_length_m.is_some(),
-            phases,
-            voltage_v: voltage,
-            current_a: round(current, 1),
-            breaker_a: if breaker.is_finite() { breaker } else { 0.0 },
-            section_mm2: section,
+            inverter: l.inverter,
+            length_m: round(l.length, 1),
+            given: l.given,
+            phases: l.phases,
+            voltage_v: l.voltage,
+            current_a: round(l.current, 1),
+            breaker_a: if l.breaker.is_finite() {
+                l.breaker
+            } else {
+                0.0
+            },
+            section_mm2: l.section,
             drop_pct: round(drop_pct, 2),
-            loss_w: round(
-                conductors * current * current * RHO_CU * length / section,
-                1,
-            ),
+            loss_w: round(loss, 1),
         });
     }
 
@@ -394,12 +473,25 @@ pub fn cabling(project: &Project) -> CablingReport {
             length_m: (l / 5.0).ceil() * 5.0,
         })
         .collect();
-    report.losses = losses
+    let mut inverters: Vec<InverterId> = losses.keys().chain(ac_losses.keys()).copied().collect();
+    inverters.sort();
+    inverters.dedup();
+    report.losses = inverters
         .into_iter()
-        .map(|(inverter, (loss, power))| InverterCableLoss {
-            inverter,
-            loss_fraction: if power > 0.0 { loss / power } else { 0.0 },
-            stc_power_w: power,
+        .map(|inverter| {
+            let (loss, power) = losses.get(&inverter).copied().unwrap_or((0.0, 0.0));
+            let (ac_loss, ac_power) = ac_losses.get(&inverter).copied().unwrap_or((0.0, 0.0));
+            InverterCableLoss {
+                inverter,
+                loss_fraction: if power > 0.0 { loss / power } else { 0.0 },
+                stc_power_w: power,
+                ac_loss_fraction: if ac_power > 0.0 {
+                    ac_loss / ac_power
+                } else {
+                    0.0
+                },
+                ac_power_w: ac_power,
+            }
         })
         .collect();
     if w.inverters.iter().any(|i| i.position.is_none()) && !w.strings.is_empty() {
@@ -418,6 +510,29 @@ pub fn cabling(project: &Project) -> CablingReport {
         ];
     }
     report
+}
+
+/// An inverter's AC line while its section is chosen.
+#[derive(Clone)]
+struct Line {
+    inverter: InverterId,
+    name: String,
+    three: bool,
+    phases: u8,
+    voltage: f64,
+    current: f64,
+    breaker: f64,
+    length: f64,
+    given: bool,
+    section: f64,
+}
+
+impl Line {
+    /// Voltage drop at the line's current for section `a` [%].
+    fn drop(&self, a: f64) -> f64 {
+        let k = if self.three { 3f64.sqrt() } else { 2.0 };
+        k * self.current * RHO_CU * self.length / a / self.voltage * 100.0
+    }
 }
 
 #[cfg(test)]

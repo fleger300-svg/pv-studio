@@ -84,7 +84,7 @@ fn string_cables_follow_the_placed_inverter() {
         let v = e.vmpp_v * s.modules.len() as f64;
         let drop = e.impp_a * RHO_CU * c.length_m / c.section_mm2 / v * 100.0;
         assert!((c.drop_pct - drop).abs() < 0.01, "{} vs {drop}", c.drop_pct);
-        assert!(c.drop_pct <= 1.0 && c.placed);
+        assert!(c.placed);
         assert!((c.current_a - e.impp_a).abs() < 0.01);
     }
     // Two strings per tracker at most: no fuse needed ((2 − 1) · 1.25 · Isc < 20 A).
@@ -93,7 +93,20 @@ fn string_cables_follow_the_placed_inverter() {
     let ac = &r.ac[0];
     assert!(ac.given && (ac.length_m - 23.0).abs() < 1e-9);
     assert_eq!(ac.phases, 3);
-    assert!(ac.breaker_a >= ac.current_a && ac.drop_pct <= 1.0, "{ac:?}");
+    assert!(ac.breaker_a >= ac.current_a && ac.drop_pct <= 3.0, "{ac:?}");
+    // Younergy: at most 3 % from each string to the distribution board.
+    for c in &r.strings {
+        assert!(
+            c.drop_pct + ac.drop_pct <= 3.0,
+            "{} + {}",
+            c.drop_pct,
+            ac.drop_pct
+        );
+    }
+    assert!(r
+        .issues
+        .iter()
+        .all(|i| i.key != "wiring.issues.pathLossHigh"));
     // Totals: every DC conductor metre is ordered.
     let dc: f64 = r
         .totals
@@ -186,10 +199,18 @@ fn simulation_books_the_computed_cable_loss() {
     let stc = cabling(&near).losses[0].loss_fraction;
     let r = simulate(&near, &a).unwrap();
     let b = &r.balance;
-    let before = b.dc_cable_kwh + b.inverter_kwh + b.clipping_kwh + r.ac_energy_kwh;
+    let before =
+        b.dc_cable_kwh + b.inverter_kwh + b.clipping_kwh + b.ac_cable_kwh + r.ac_energy_kwh;
     let share = b.dc_cable_kwh / before;
     // ∝ P²: below the STC share over a year of partial power, but not negligible.
     assert!(share > 0.2 * stc && share < stc, "{share} vs STC {stc}");
+    // The AC line too: booked, and below its share at rated power.
+    let ac_stc = cabling(&near).losses[0].ac_loss_fraction;
+    let ac_share = b.ac_cable_kwh / (b.ac_cable_kwh + r.ac_energy_kwh);
+    assert!(
+        ac_share > 0.0 && ac_share < ac_stc,
+        "{ac_share} vs {ac_stc}"
+    );
     let far = simulate(&located(wired(Some([400.0, 0.0, 0.0]))), &a)
         .unwrap()
         .balance;
@@ -204,7 +225,9 @@ fn simulation_books_the_computed_cable_loss() {
     )
     .unwrap();
     let f = &r.balance;
-    let before = f.dc_cable_kwh + f.inverter_kwh + f.clipping_kwh + r.ac_energy_kwh;
+    let before =
+        f.dc_cable_kwh + f.inverter_kwh + f.clipping_kwh + f.ac_cable_kwh + r.ac_energy_kwh;
+    assert_eq!(f.ac_cable_kwh, 0.0);
     assert!(
         (f.dc_cable_kwh / before - 0.01).abs() < 1e-6,
         "{}",

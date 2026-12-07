@@ -119,6 +119,9 @@ pub struct CablingSettings {
     pub max_dc_drop_pct: f64,
     /// Highest voltage drop of an inverter's AC line at nominal power [%].
     pub max_ac_drop_pct: f64,
+    /// Highest loss on a string's whole path, its cable and its inverter's AC line [%]
+    /// (Younergy: 3 %).
+    pub max_total_drop_pct: f64,
     /// Added to every routed length (bends, slack, vertical runs not modelled) [%].
     pub routing_reserve_pct: f64,
     /// One-way run from a string to an inverter that is not placed [m].
@@ -137,8 +140,9 @@ impl Default for CablingSettings {
     fn default() -> Self {
         Self {
             dc_sections_mm2: vec![4.0, 6.0, 10.0, 16.0],
-            max_dc_drop_pct: 1.0,
-            max_ac_drop_pct: 1.0,
+            max_dc_drop_pct: 3.0,
+            max_ac_drop_pct: 3.0,
+            max_total_drop_pct: 3.0,
             routing_reserve_pct: 15.0,
             default_dc_run_m: 15.0,
             default_ac_length_m: 10.0,
@@ -161,6 +165,8 @@ impl CablingSettings {
             && self.max_dc_drop_pct <= 10.0
             && positive(self.max_ac_drop_pct)
             && self.max_ac_drop_pct <= 10.0
+            && positive(self.max_total_drop_pct)
+            && self.max_total_drop_pct <= 10.0
             && self.routing_reserve_pct.is_finite()
             && (0.0..=100.0).contains(&self.routing_reserve_pct)
             && self.default_dc_run_m.is_finite()

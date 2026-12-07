@@ -105,6 +105,9 @@ pub struct EnergyBalance {
     pub dc_cable_kwh: f64,
     pub inverter_kwh: f64,
     pub clipping_kwh: f64,
+    /// Ohmic loss of the AC lines from the inverters to the distribution board (computed
+    /// cabling only).
+    pub ac_cable_kwh: f64,
 }
 
 /// Results of the simulation.
@@ -327,6 +330,8 @@ struct Inverter {
     ac_max_w: f64,
     /// DC cable loss at STC over the STC power, and that power [W] (computed cabling).
     cable: Option<(f64, f64)>,
+    /// AC line loss at rated power over that power, and that power [W] (computed cabling).
+    ac_cable: Option<(f64, f64)>,
 }
 
 const DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -418,12 +423,16 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             }
         }
     }
-    let cables: HashMap<InverterId, (f64, f64)> = if a.computed_cables {
+    type CableLosses = (Option<(f64, f64)>, Option<(f64, f64)>);
+    let cables: HashMap<InverterId, CableLosses> = if a.computed_cables {
         pv_electrical::cabling::cabling(project)
             .losses
             .into_iter()
-            .filter(|l| l.stc_power_w > 0.0)
-            .map(|l| (l.inverter, (l.loss_fraction, l.stc_power_w)))
+            .map(|l| {
+                let dc = (l.stc_power_w > 0.0).then_some((l.loss_fraction, l.stc_power_w));
+                let ac = (l.ac_power_w > 0.0).then_some((l.ac_loss_fraction, l.ac_power_w));
+                (l.inverter, (dc, ac))
+            })
             .collect()
     } else {
         HashMap::new()
@@ -442,7 +451,8 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 Inverter {
                     efficiency: eta,
                     ac_max_w: i.ac.max_active_power_w.unwrap_or(i.ac.nominal_power_w),
-                    cable: cables.get(&unit.id).copied(),
+                    cable: cables.get(&unit.id).and_then(|c| c.0),
+                    ac_cable: cables.get(&unit.id).and_then(|c| c.1),
                 },
             );
         }
@@ -719,16 +729,19 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             });
             let dc = before_cables - lost.max(0.0);
             b.dc_cable_kwh += before_cables - dc;
-            let (eta, ac_max) = inv
+            let (eta, ac_max, ac_cable) = inv
                 .and_then(|i| inverters.get(&i))
-                .map_or((a.default_inverter_efficiency, f64::INFINITY), |i| {
-                    (i.efficiency, i.ac_max_w)
+                .map_or((a.default_inverter_efficiency, f64::INFINITY, None), |i| {
+                    (i.efficiency, i.ac_max_w, i.ac_cable)
                 });
             let ac_raw = dc * eta;
             let ac = ac_raw.min(ac_max);
             b.inverter_kwh += dc - ac_raw;
             b.clipping_kwh += ac_raw - ac;
-            monthly[month] += ac;
+            // Same I² scaling on the AC line, from the inverter's rated power.
+            let ac_lost = ac_cable.map_or(0.0, |(f, p)| (f * ac * ac / p).clamp(0.0, ac));
+            b.ac_cable_kwh += ac_lost;
+            monthly[month] += ac - ac_lost;
         }
     }
     // W·h → kWh.
@@ -747,6 +760,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         &mut b.dc_cable_kwh,
         &mut b.inverter_kwh,
         &mut b.clipping_kwh,
+        &mut b.ac_cable_kwh,
     ] {
         *x *= k;
     }

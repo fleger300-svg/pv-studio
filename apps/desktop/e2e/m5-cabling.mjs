@@ -74,11 +74,12 @@ check(
   lengths.every((l) => l > 0) && new Set(lengths).size > 1,
   `routed lengths ${Math.min(...lengths)}–${Math.max(...lengths)} m`,
 );
-check(
-  c1.strings.every((c) => c.dropPct <= 1),
-  `drops ≤ 1 % (max ${Math.max(...c1.strings.map((c) => c.dropPct))} %)`,
-);
 const ac = c1.ac[0];
+const worst = Math.max(...c1.strings.map((c) => c.dropPct)) + (ac?.dropPct ?? 0);
+check(
+  worst <= 3 && !c1.issues.some((i) => i.key === 'wiring.issues.pathLossHigh'),
+  `string → board ≤ 3 % (worst ${worst.toFixed(2)} %)`,
+);
 check(
   ac && ac.breakerA >= ac.currentA,
   `AC ${ac.currentA} A, breaker ${ac.breakerA} A, ${ac.sectionMm2} mm²`,
@@ -98,6 +99,35 @@ await page.screenshot({ path: path.join(out, 'm5-cabling.png') });
 await invoke(page, 'undo');
 const s2 = await summary(page);
 check(!s2.wiring.inverters[0].position, 'one undo clears the position');
+
+// Placement by clicking the ground in the 3D view.
+await page.getByRole('button', { name: 'Placer en cliquant dans la vue 3D' }).click();
+check(await page.getByText(/Cliquez dans la vue 3D/).isVisible(), 'placing hint shown');
+const canvas = page.locator('canvas').first();
+const box = await canvas.boundingBox();
+await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.85);
+const s3 = await waitFor(
+  page,
+  async () => {
+    const s = await summary(page);
+    return s.wiring.inverters[0].position ? s : null;
+  },
+  'clicked position',
+);
+const at = s3.wiring.inverters[0].position;
+const z0 = s3.buildings[0]?.origin[2] ?? 0;
+check(
+  Math.abs(at[2] - (z0 + 1.5)) < 1e-6,
+  `placed by click at ${at.map((v) => v.toFixed(1)).join(', ')}`,
+);
+check(!(await page.getByText(/Cliquez dans la vue 3D/).isVisible()), 'placing mode ends');
+await page.screenshot({ path: path.join(out, 'm5-click.png') });
+const y = await invoke(page, 'simulate_yield').catch(() => null);
+check(
+  !y || y.balance.acCableKwh > 0,
+  y ? `AC cable loss ${y.balance.acCableKwh.toFixed(0)} kWh` : 'no weather: AC loss not simulated',
+);
+await invoke(page, 'undo');
 
 // The report has the cabling section.
 await page.getByRole('button', { name: 'Rapport' }).click();

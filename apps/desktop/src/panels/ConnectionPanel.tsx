@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Stat } from '@pv/ui';
 import type {
-  CablingSettings_Serialize,
   ComponentSummary_Serialize,
   Issue,
   InverterReport,
@@ -12,31 +11,12 @@ import type {
 import { runApplied, runCommand, toCommandError } from '../commands/runCommand';
 import { NumberField } from '../forms/fields';
 import { CablingPanel } from './CablingPanel';
+import { normalizeWiring } from './wiringModel';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { useViewStore } from '../store/view';
 import { useWiringStore } from '../store/wiring';
-
-const DEFAULT_SETTINGS: WiringSettings = {
-  minCellTempC: -10,
-  maxCellTempC: 70,
-  dcAcMin: 0.9,
-  dcAcMax: 1.3,
-  vocFactor: 1.15,
-};
-
-/** As `pv_model::CablingSettings::default()`. */
-const DEFAULT_CABLING: CablingSettings_Serialize = {
-  dcSectionsMm2: [4, 6, 10, 16],
-  maxDcDropPct: 1,
-  maxAcDropPct: 1,
-  routingReservePct: 15,
-  defaultDcRunM: 15,
-  defaultAcLengthM: 10,
-  moduleMaxFuseA: 20,
-  lightningProtection: false,
-};
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -66,27 +46,7 @@ export function ConnectionPanel() {
   }, [summary, refresh]);
 
   if (!summary) return null;
-  // The summary type also covers its deserialised form (optional defaults): normalise.
-  const raw = summary.wiring;
-  const wiring: Wiring_Serialize = {
-    inverters: raw.inverters.map(({ position, acLengthM, ...i }) => ({
-      ...i,
-      ...(position ? { position } : {}),
-      ...(acLengthM != null ? { acLengthM } : {}),
-    })),
-    strings: raw.strings.map((x) => ({ ...x, locked: x.locked ?? false })),
-    settings: raw.settings ?? DEFAULT_SETTINGS,
-    cabling: {
-      dcSectionsMm2: raw.cabling?.dcSectionsMm2 ?? DEFAULT_CABLING.dcSectionsMm2,
-      maxDcDropPct: raw.cabling?.maxDcDropPct ?? DEFAULT_CABLING.maxDcDropPct,
-      maxAcDropPct: raw.cabling?.maxAcDropPct ?? DEFAULT_CABLING.maxAcDropPct,
-      routingReservePct: raw.cabling?.routingReservePct ?? DEFAULT_CABLING.routingReservePct,
-      defaultDcRunM: raw.cabling?.defaultDcRunM ?? DEFAULT_CABLING.defaultDcRunM,
-      defaultAcLengthM: raw.cabling?.defaultAcLengthM ?? DEFAULT_CABLING.defaultAcLengthM,
-      moduleMaxFuseA: raw.cabling?.moduleMaxFuseA ?? DEFAULT_CABLING.moduleMaxFuseA,
-      lightningProtection: raw.cabling?.lightningProtection ?? DEFAULT_CABLING.lightningProtection,
-    },
-  };
+  const wiring = normalizeWiring(summary.wiring);
   const fmt = (v: number, digits = 1) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
 

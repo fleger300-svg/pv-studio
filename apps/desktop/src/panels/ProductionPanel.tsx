@@ -20,6 +20,7 @@ const BALANCE = [
   'dcCableKwh',
   'inverterKwh',
   'clippingKwh',
+  'acCableKwh',
 ] as const;
 
 /** Annual yield of the project (simulated on demand), monthly bars and energy balance. */

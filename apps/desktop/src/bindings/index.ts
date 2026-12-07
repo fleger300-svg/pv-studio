@@ -904,6 +904,11 @@ export type CablingSettings_Deserialize = {
 	maxDcDropPct?: number,
 	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
 	maxAcDropPct?: number,
+	/**
+	 *  Highest loss on a string's whole path, its cable and its inverter's AC line [%]
+	 *  (Younergy: 3 %).
+	 */
+	maxTotalDropPct?: number,
 	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
 	routingReservePct?: number,
 	/**  One-way run from a string to an inverter that is not placed [m]. */
@@ -930,6 +935,11 @@ export type CablingSettings_Serialize = {
 	maxDcDropPct: number,
 	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
 	maxAcDropPct: number,
+	/**
+	 *  Highest loss on a string's whole path, its cable and its inverter's AC line [%]
+	 *  (Younergy: 3 %).
+	 */
+	maxTotalDropPct: number,
 	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
 	routingReservePct: number,
 	/**  One-way run from a string to an inverter that is not placed [m]. */
@@ -1517,6 +1527,11 @@ export type EnergyBalance = {
 	dcCableKwh: number,
 	inverterKwh: number,
 	clippingKwh: number,
+	/**
+	 *  Ohmic loss of the AC lines from the inverters to the distribution board (computed
+	 *  cabling only).
+	 */
+	acCableKwh: number,
 };
 
 /**
@@ -1849,6 +1864,10 @@ export type InverterCableLoss = {
 	lossFraction: number,
 	/**  DC power of its strings at STC [W]. */
 	stcPowerW: number,
+	/**  AC line loss at the line's current over the AC power at that current [-]. */
+	acLossFraction: number,
+	/**  That AC power [W]. */
+	acPowerW: number,
 };
 
 /**  DC side. */

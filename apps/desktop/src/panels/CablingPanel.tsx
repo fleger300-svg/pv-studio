@@ -12,7 +12,9 @@ import type {
 import { runCommand, toCommandError } from '../commands/runCommand';
 import { NumberField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
+import { useCablingStore } from '../store/cabling';
 import { useToastStore } from '../store/toast';
+import { MOUNT_HEIGHT_M } from './wiringModel';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -21,9 +23,6 @@ function report(e: unknown) {
 async function setWiring(wiring: Wiring_Serialize): Promise<boolean> {
   return (await runCommand('apply', { type: 'SetWiring', wiring })) !== null;
 }
-
-/** Height of a wall-mounted inverter above the ground [m]. */
-const MOUNT_HEIGHT_M = 1.5;
 
 /** Foot of the building its first string sits on (or of the first building). */
 function buildingFoot(
@@ -55,9 +54,18 @@ export function CablingPanel({
 }) {
   const { t, i18n } = useTranslation();
   const [cabling, setCabling] = useState<CablingReport | null>(null);
+  const placing = useCablingStore((s) => s.placing);
+  const setPlacing = useCablingStore((s) => s.setPlacing);
   useEffect(() => {
     unwrap(api.cablingReport()).then(setCabling).catch(report);
   }, [summary]);
+  // Leaving the step drops a pending click placement.
+  useEffect(
+    () => () => {
+      setPlacing(null);
+    },
+    [setPlacing],
+  );
   if (wiring.inverters.length === 0) return null;
   const fmt = (v: number, digits = 1) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
@@ -156,6 +164,14 @@ export function CablingPanel({
                 />
               </div>
               <div className="library__actions">
+                <Button
+                  variant={placing === inv.id ? 'primary' : 'secondary'}
+                  onClick={() => {
+                    setPlacing(placing === inv.id ? null : inv.id);
+                  }}
+                >
+                  {t('cabling.placeByClick')}
+                </Button>
                 {foot && (
                   <Button
                     variant="secondary"
@@ -173,6 +189,7 @@ export function CablingPanel({
                   </Button>
                 )}
               </div>
+              {placing === inv.id && <p className="panel-hint">{t('cabling.placingHint')}</p>}
             </div>
           );
         })}
@@ -326,6 +343,15 @@ function CablingSettingsForm({ wiring }: { wiring: Wiring_Serialize }) {
           min={0.1}
           max={10}
           onCommit={num((v) => set({ maxAcDropPct: v }))}
+        />
+        <NumberField
+          label={t('cabling.maxTotalDrop')}
+          unit="%"
+          decimals={1}
+          value={c.maxTotalDropPct}
+          min={0.1}
+          max={10}
+          onCommit={num((v) => set({ maxTotalDropPct: v }))}
         />
         <NumberField
           label={t('cabling.reserve')}

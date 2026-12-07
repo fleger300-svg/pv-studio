@@ -85,7 +85,8 @@ fn the_energy_balance_closes_and_is_plausible() {
         + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
-        + b.clipping_kwh;
+        + b.clipping_kwh
+        + b.ac_cable_kwh;
     assert!((b.nominal_kwh - losses - r.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh);
     assert!(
         (0.75..0.92).contains(&r.performance_ratio),
@@ -262,7 +263,8 @@ fn unequal_strings_on_one_tracker_lose_energy() {
         + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
-        + b.clipping_kwh;
+        + b.clipping_kwh
+        + b.ac_cable_kwh;
     assert!((b.nominal_kwh - losses - unequal.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh);
     println!("8 + 6 modules on one tracker: {:.2} %", share * 100.0);
 }
@@ -304,7 +306,8 @@ fn balance_closes(r: &pv_solar::YieldReport) -> bool {
         + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
-        + b.clipping_kwh;
+        + b.clipping_kwh
+        + b.ac_cable_kwh;
     (b.nominal_kwh - losses - r.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh
 }
 
@@ -394,7 +397,8 @@ fn partial_shading_of_a_string_costs_more_than_the_shaded_area() {
         + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
-        + b.clipping_kwh;
+        + b.clipping_kwh
+        + b.ac_cable_kwh;
     assert!((b.nominal_kwh - losses - r.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh);
     println!(
         "chimney: shading {:.2} %, partial shading (diodes) {:.2} %",
@@ -454,7 +458,8 @@ fn a_far_horizon_costs_energy_and_the_balance_still_closes() {
         + b.optimizer_kwh
         + b.dc_cable_kwh
         + b.inverter_kwh
-        + b.clipping_kwh;
+        + b.clipping_kwh
+        + b.ac_cable_kwh;
     assert!((b.nominal_kwh - losses - r.ac_energy_kwh).abs() < 1e-6 * b.nominal_kwh);
     assert!(r.ac_energy_kwh < base.ac_energy_kwh);
 }

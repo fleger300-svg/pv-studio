@@ -27,6 +27,7 @@ import { RoofShading } from './RoofShading';
 import { GridIndex } from './gridIndex';
 import { Editor } from './editor';
 import { Interaction } from './Interaction';
+import { InverterMarkers } from './InverterMarkers';
 import { ipcCallCount } from '../ipc';
 import { FrameProbe } from '../perf/FrameProbe';
 import { usePerfStore } from '../perf/perfStore';
@@ -287,6 +288,7 @@ function Scene({ summary, modules }: SceneProps) {
       {/* Just above the plain ground; the drawn terrain, if any, covers it. */}
       {photo && <OrthoGround photo={photo} z={floor + 0.02} />}
       <Buildings summary={summary} />
+      <InverterMarkers summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} />}
       {colorMode === 'shading' && showRoof && roofMap && (
