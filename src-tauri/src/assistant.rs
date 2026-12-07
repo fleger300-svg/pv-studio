@@ -626,6 +626,8 @@ fn run_tool(
                         id: InverterId::new(),
                         name: format!("WR{n}"),
                         component: id,
+                        position: None,
+                        ac_length_m: None,
                     });
                 }
                 state.complete_command(

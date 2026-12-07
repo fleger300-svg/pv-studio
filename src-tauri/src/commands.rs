@@ -278,7 +278,9 @@ pub(crate) fn finish(
     let (can_undo, can_redo) = store.history_state().map_err(CommandError::from)?;
     let event = ModelChanged {
         module_ids: changes.module_ids.clone(),
-        reload: !changes.modules_only() || changes.components,
+        // The summary carries the wiring and the site too: a change of either alone must
+        // reach the front end, or its next `SetWiring` would be built on a stale copy.
+        reload: !changes.modules_only() || changes.components || changes.wiring || changes.site,
         can_undo,
         can_redo,
     };

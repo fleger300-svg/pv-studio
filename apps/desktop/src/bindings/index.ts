@@ -219,6 +219,8 @@ export const commands = {
 	siteSiaSuggestion: () => typedError<SiaSuggestion | null, CommandError>(__TAURI_INVOKE("site_sia_suggestion")),
 	/**  Checks of the open project's inverters and strings (computed on demand: fast). */
 	wiringReport: () => typedError<WiringReport_Serialize, CommandError>(__TAURI_INVOKE("wiring_report")),
+	/**  Cable lengths and sections, protections and cable totals of the open project. */
+	cablingReport: () => typedError<CablingReport_Serialize, CommandError>(__TAURI_INVOKE("cabling_report")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
 	wiringAuto: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_auto")),
 	/**  Latest statics results of the open project (no computation: read from the cache). */
@@ -262,6 +264,22 @@ export const events = {
 };
 
 /* Types */
+/**  The AC line of one inverter. */
+export type AcLine = {
+	inverter: InverterId,
+	lengthM: number,
+	/**  The length was given (otherwise the default was assumed). */
+	given: boolean,
+	phases: number,
+	voltageV: number,
+	currentA: number,
+	breakerA: number,
+	sectionMm2: number,
+	dropPct: number,
+	/**  Loss at the line's current [W]. */
+	lossW: number,
+};
+
 /**  Coefficients of one zone: uplift check and sliding check. */
 export type AeroZoneSpec = {
 	zone: WindZone,
@@ -836,6 +854,98 @@ export type Building_Serialize = {
 	roof?: RoofSpec_Serialize | null,
 	/**  Site data for the statics; `None` until the site step fills it. */
 	site?: SiteParams | null,
+};
+
+/**  Cable to order, per kind and section. */
+export type CableTotal = {
+	/**  `dc` (solar cable, per conductor) or `ac` (multi-core cable). */
+	kind: string,
+	sectionMm2: number,
+	lengthM: number,
+};
+
+/**  The cabling of a project. */
+export type CablingReport = CablingReport_Serialize | CablingReport_Deserialize;
+
+/**  The cabling of a project. */
+export type CablingReport_Deserialize = {
+	strings: StringCable[],
+	fuses: TrackerFuses_Deserialize[],
+	ac: AcLine[],
+	totals: CableTotal[],
+	losses: InverterCableLoss[],
+	/**  Problems of the design. */
+	issues: Issue[],
+	/**  Protections to plan (always shown). */
+	recommendations: Issue[],
+};
+
+/**  The cabling of a project. */
+export type CablingReport_Serialize = {
+	strings: StringCable[],
+	fuses: TrackerFuses_Serialize[],
+	ac: AcLine[],
+	totals: CableTotal[],
+	losses: InverterCableLoss[],
+	/**  Problems of the design. */
+	issues: Issue[],
+	/**  Protections to plan (always shown). */
+	recommendations: Issue[],
+};
+
+/**  Design settings of the cabling (cable lengths, sections, protections). */
+export type CablingSettings = CablingSettings_Serialize | CablingSettings_Deserialize;
+
+/**  Design settings of the cabling (cable lengths, sections, protections). */
+export type CablingSettings_Deserialize = {
+	/**  DC (solar cable) sections offered, smallest first [mm²]. */
+	dcSectionsMm2?: number[],
+	/**  Highest voltage drop of a string cable at STC [% of the string's MPP voltage]. */
+	maxDcDropPct?: number,
+	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
+	maxAcDropPct?: number,
+	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
+	routingReservePct?: number,
+	/**  One-way run from a string to an inverter that is not placed [m]. */
+	defaultDcRunM?: number,
+	/**  AC line of an inverter whose length is not given [m]. */
+	defaultAcLengthM?: number,
+	/**
+	 *  Highest series fuse of the modules (reverse current rating) when the datasheet gives
+	 *  none [A].
+	 */
+	moduleMaxFuseA?: number,
+	/**
+	 *  The building has an external lightning protection system (surge protection type 1,
+	 *  larger bonding conductor).
+	 */
+	lightningProtection?: boolean,
+};
+
+/**  Design settings of the cabling (cable lengths, sections, protections). */
+export type CablingSettings_Serialize = {
+	/**  DC (solar cable) sections offered, smallest first [mm²]. */
+	dcSectionsMm2: number[],
+	/**  Highest voltage drop of a string cable at STC [% of the string's MPP voltage]. */
+	maxDcDropPct: number,
+	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
+	maxAcDropPct: number,
+	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
+	routingReservePct: number,
+	/**  One-way run from a string to an inverter that is not placed [m]. */
+	defaultDcRunM: number,
+	/**  AC line of an inverter whose length is not given [m]. */
+	defaultAcLengthM: number,
+	/**
+	 *  Highest series fuse of the modules (reverse current rating) when the datasheet gives
+	 *  none [A].
+	 */
+	moduleMaxFuseA: number,
+	/**
+	 *  The building has an external lightning protection system (surge protection type 1,
+	 *  larger bonding conductor).
+	 */
+	lightningProtection: boolean,
 };
 
 /**  Who changed the library. */
@@ -1732,6 +1842,15 @@ export type InverterAc_Serialize = {
 	maxCurrentA?: number | null,
 };
 
+/**  DC cable loss of one inverter at STC, for the simulation. */
+export type InverterCableLoss = {
+	inverter: InverterId,
+	/**  Loss over the inverter's DC power at STC [-]. */
+	lossFraction: number,
+	/**  DC power of its strings at STC [W]. */
+	stcPowerW: number,
+};
+
 /**  DC side. */
 export type InverterDc = InverterDc_Serialize | InverterDc_Deserialize;
 
@@ -1861,12 +1980,44 @@ export type InverterSpec_Serialize = {
 };
 
 /**  One inverter of the project. */
-export type InverterUnit = {
+export type InverterUnit = InverterUnit_Serialize | InverterUnit_Deserialize;
+
+/**  One inverter of the project. */
+export type InverterUnit_Deserialize = {
 	id: InverterId,
 	/**  Shown on plans and reports (« WR1 », « Onduleur garage »). */
 	name: string,
 	/**  Frozen inverter component. */
 	component: ComponentId,
+	/**
+	 *  Where it hangs (world ENU, m); `None`: not placed, the cabling assumes
+	 *  [`CablingSettings::default_dc_run_m`].
+	 */
+	position?: [number, number, number] | null,
+	/**
+	 *  Length of its AC line to the connection point (main board) [m]; `None`:
+	 *  [`CablingSettings::default_ac_length_m`].
+	 */
+	acLengthM?: number | null,
+};
+
+/**  One inverter of the project. */
+export type InverterUnit_Serialize = {
+	id: InverterId,
+	/**  Shown on plans and reports (« WR1 », « Onduleur garage »). */
+	name: string,
+	/**  Frozen inverter component. */
+	component: ComponentId,
+	/**
+	 *  Where it hangs (world ENU, m); `None`: not placed, the cabling assumes
+	 *  [`CablingSettings::default_dc_run_m`].
+	 */
+	position?: [number, number, number],
+	/**
+	 *  Length of its AC line to the connection point (main board) [m]; `None`:
+	 *  [`CablingSettings::default_ac_length_m`].
+	 */
+	acLengthM?: number,
 };
 
 /**  Calendar date, serialised as `YYYY-MM-DD` (so string order is date order). */
@@ -3191,6 +3342,27 @@ export type StressPreset =
 /**  One 160 m × 140 m flat roof with 10° east-west racks, ~10,000 modules. */
 "Industrial10k";
 
+/**  The cable of one string: both poles to the inverter and its jumpers. */
+export type StringCable = {
+	string: StringId,
+	inverter: InverterId,
+	tracker: number,
+	/**  Routed lengths, reserve included [m]. */
+	plusM: number,
+	minusM: number,
+	jumpersM: number,
+	/**  Conductor length (both poles and jumpers) [m]. */
+	lengthM: number,
+	sectionMm2: number,
+	/**  MPP current at STC [A]. */
+	currentA: number,
+	dropPct: number,
+	/**  Loss at STC [W]. */
+	lossW: number,
+	/**  The inverter is placed (otherwise the default run was assumed). */
+	placed: boolean,
+};
+
 /**  Identifies a PV string of a project. */
 export type StringId = string;
 
@@ -3318,6 +3490,27 @@ export type TerrainCategory = "II" | "IIa" | "III" | "IV";
 
 /**  One MPP tracker. */
 export type Tracker = Tracker_Serialize | Tracker_Deserialize;
+
+/**  String fuses of one tracker. */
+export type TrackerFuses = TrackerFuses_Serialize | TrackerFuses_Deserialize;
+
+/**  String fuses of one tracker. */
+export type TrackerFuses_Deserialize = {
+	inverter: InverterId,
+	tracker: number,
+	strings: number,
+	/**  Fuse rating, when fuses are needed [A]. */
+	fuseA?: number | null,
+};
+
+/**  String fuses of one tracker. */
+export type TrackerFuses_Serialize = {
+	inverter: InverterId,
+	tracker: number,
+	strings: number,
+	/**  Fuse rating, when fuses are needed [A]. */
+	fuseA?: number | null,
+};
 
 /**  One tracker (MPPT) of an inverter. */
 export type TrackerReport = TrackerReport_Serialize | TrackerReport_Deserialize;
@@ -3506,16 +3699,18 @@ export type WiringSettings = {
 
 /**  Inverters, strings and settings of a project. */
 export type Wiring_Deserialize = {
-	inverters: InverterUnit[],
+	inverters: InverterUnit_Deserialize[],
 	strings: PvString_Deserialize[],
 	settings?: WiringSettings,
+	cabling?: CablingSettings_Deserialize,
 };
 
 /**  Inverters, strings and settings of a project. */
 export type Wiring_Serialize = {
-	inverters: InverterUnit[],
+	inverters: InverterUnit_Serialize[],
 	strings: PvString_Serialize[],
 	settings: WiringSettings,
+	cabling: CablingSettings_Serialize,
 };
 
 /**  Results of the simulation. */

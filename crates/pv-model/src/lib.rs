@@ -57,4 +57,4 @@ pub use weather::{
     wgs84_to_lv95, GeoLocation, Horizon, ProjectSite, ShadingObject, ShadingObjectKind,
     Surroundings, WeatherYear, HOURS_PER_YEAR,
 };
-pub use wiring::{InverterUnit, ModuleRef, PvString, Wiring, WiringSettings};
+pub use wiring::{CablingSettings, InverterUnit, ModuleRef, PvString, Wiring, WiringSettings};

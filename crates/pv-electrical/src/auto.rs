@@ -148,6 +148,7 @@ pub fn auto_string(project: &Project) -> Wiring {
         inverters: w.inverters.clone(),
         strings,
         settings: w.settings,
+        cabling: w.cabling.clone(),
     }
 }
 

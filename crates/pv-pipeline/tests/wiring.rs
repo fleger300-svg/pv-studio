@@ -38,9 +38,12 @@ fn with_inverter() -> (Project, pv_model::component::InverterSpec) {
             id: InverterId::new(),
             name: "WR1".into(),
             component: id,
+            position: None,
+            ac_length_m: None,
         }],
         strings: vec![],
         settings: WiringSettings::default(),
+        cabling: pv_model::CablingSettings::default(),
     };
     Command::SetWiring {
         wiring: Box::new(wiring),

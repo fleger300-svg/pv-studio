@@ -1,4 +1,5 @@
-//! DC design: the checks of the open project's wiring and the automatic stringing.
+//! DC design: the checks of the open project's wiring, its cabling and the automatic
+//! stringing.
 
 use std::time::Instant;
 
@@ -15,6 +16,15 @@ use crate::state::AppState;
 #[specta::specta]
 pub async fn wiring_report(state: State<'_, AppState>) -> Result<WiringReport, CommandError> {
     state.with(|store| Ok(pv_electrical::check(store.project())))
+}
+
+/// Cable lengths and sections, protections and cable totals of the open project.
+#[tauri::command]
+#[specta::specta]
+pub async fn cabling_report(
+    state: State<'_, AppState>,
+) -> Result<pv_electrical::cabling::CablingReport, CommandError> {
+    state.with(|store| Ok(pv_electrical::cabling::cabling(store.project())))
 }
 
 /// Rebuilds every unlocked string of the open project automatically. One undo step.

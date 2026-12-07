@@ -1,5 +1,6 @@
-//! DC wiring of a project: inverters (frozen inverter components), strings (ordered module
-//! positions on one tracker of one inverter) and the design settings of the checks.
+//! DC wiring of a project: inverters (frozen inverter components, where they hang, how far
+//! their AC line runs), strings (ordered module positions on one tracker of one inverter),
+//! the design settings of the checks and those of the cabling (`pv-electrical::cabling`).
 //!
 //! Strings refer to module *positions* (array, row, col), not to module ids: ids are
 //! renumbered when an array is laid out again, positions survive as long as the grid does.
@@ -11,6 +12,7 @@ use specta::Type;
 
 use crate::command::{keys, CommandError};
 use crate::component::ComponentSpec;
+use crate::geometry::Vec3;
 use crate::ids::{ArrayId, ComponentId, InverterId, StringId};
 use crate::project::Project;
 
@@ -34,6 +36,16 @@ pub struct InverterUnit {
     pub name: String,
     /// Frozen inverter component.
     pub component: ComponentId,
+    /// Where it hangs (world ENU, m); `None`: not placed, the cabling assumes
+    /// [`CablingSettings::default_dc_run_m`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub position: Option<Vec3>,
+    /// Length of its AC line to the connection point (main board) [m]; `None`:
+    /// [`CablingSettings::default_ac_length_m`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub ac_length_m: Option<f64>,
 }
 
 /// A series string of modules on one tracker (MPPT) of an inverter.
@@ -97,6 +109,68 @@ impl Default for WiringSettings {
     }
 }
 
+/// Design settings of the cabling (cable lengths, sections, protections).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CablingSettings {
+    /// DC (solar cable) sections offered, smallest first [mm²].
+    pub dc_sections_mm2: Vec<f64>,
+    /// Highest voltage drop of a string cable at STC [% of the string's MPP voltage].
+    pub max_dc_drop_pct: f64,
+    /// Highest voltage drop of an inverter's AC line at nominal power [%].
+    pub max_ac_drop_pct: f64,
+    /// Added to every routed length (bends, slack, vertical runs not modelled) [%].
+    pub routing_reserve_pct: f64,
+    /// One-way run from a string to an inverter that is not placed [m].
+    pub default_dc_run_m: f64,
+    /// AC line of an inverter whose length is not given [m].
+    pub default_ac_length_m: f64,
+    /// Highest series fuse of the modules (reverse current rating) when the datasheet gives
+    /// none [A].
+    pub module_max_fuse_a: f64,
+    /// The building has an external lightning protection system (surge protection type 1,
+    /// larger bonding conductor).
+    pub lightning_protection: bool,
+}
+
+impl Default for CablingSettings {
+    fn default() -> Self {
+        Self {
+            dc_sections_mm2: vec![4.0, 6.0, 10.0, 16.0],
+            max_dc_drop_pct: 1.0,
+            max_ac_drop_pct: 1.0,
+            routing_reserve_pct: 15.0,
+            default_dc_run_m: 15.0,
+            default_ac_length_m: 10.0,
+            module_max_fuse_a: 20.0,
+            lightning_protection: false,
+        }
+    }
+}
+
+impl CablingSettings {
+    fn valid(&self) -> bool {
+        let positive = |x: f64| x.is_finite() && x > 0.0;
+        !self.dc_sections_mm2.is_empty()
+            && self
+                .dc_sections_mm2
+                .iter()
+                .all(|&a| positive(a) && a <= 240.0)
+            && self.dc_sections_mm2.windows(2).all(|w| w[0] < w[1])
+            && positive(self.max_dc_drop_pct)
+            && self.max_dc_drop_pct <= 10.0
+            && positive(self.max_ac_drop_pct)
+            && self.max_ac_drop_pct <= 10.0
+            && self.routing_reserve_pct.is_finite()
+            && (0.0..=100.0).contains(&self.routing_reserve_pct)
+            && self.default_dc_run_m.is_finite()
+            && (0.0..=1000.0).contains(&self.default_dc_run_m)
+            && self.default_ac_length_m.is_finite()
+            && (0.0..=1000.0).contains(&self.default_ac_length_m)
+            && positive(self.module_max_fuse_a)
+    }
+}
+
 /// Inverters, strings and settings of a project.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -105,6 +179,8 @@ pub struct Wiring {
     pub strings: Vec<PvString>,
     #[serde(default)]
     pub settings: WiringSettings,
+    #[serde(default)]
+    pub cabling: CablingSettings,
 }
 
 impl Wiring {
@@ -150,9 +226,21 @@ impl Wiring {
         {
             return Err(invalid("settings"));
         }
+        if !self.cabling.valid() {
+            return Err(invalid("cabling"));
+        }
         let mut ids = Vec::new();
         for inv in &self.inverters {
             if ids.contains(&inv.id) {
+                return Err(invalid("inverter"));
+            }
+            if inv
+                .position
+                .is_some_and(|p| p.iter().any(|x| !x.is_finite()))
+                || inv
+                    .ac_length_m
+                    .is_some_and(|l| !l.is_finite() || !(0.0..=1000.0).contains(&l))
+            {
                 return Err(invalid("inverter"));
             }
             ids.push(inv.id);

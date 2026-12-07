@@ -541,6 +541,7 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
         inverters: Vec::new(),
         strings: Vec::new(),
         settings: WiringSettings::default(),
+        cabling: pv_model::CablingSettings::default(),
     };
     let mut unknown_modules = 0usize;
     for (k, inv) in file.wiring.iter().enumerate() {
@@ -558,6 +559,8 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
             id: unit,
             name: format!("WR{}", k + 1),
             component,
+            position: None,
+            ac_length_m: None,
         });
         for t in &inv.trackers {
             if t.index as usize >= trackers {

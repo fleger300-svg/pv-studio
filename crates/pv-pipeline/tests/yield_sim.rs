@@ -134,9 +134,12 @@ fn an_undersized_inverter_clips() {
                 id: InverterId::new(),
                 name: "WR1".into(),
                 component: id,
+                position: None,
+                ac_length_m: None,
             }],
             strings: Vec::new(),
             settings: WiringSettings::default(),
+            cabling: pv_model::CablingSettings::default(),
         }),
     }
     .apply(&mut p)
@@ -216,9 +219,12 @@ fn two_strings_on_one_tracker(a: usize, b: usize) -> Project {
             id: inverter,
             name: "WR1".into(),
             component,
+            position: None,
+            ac_length_m: None,
         }],
         strings: vec![string(&modules[..a]), string(&modules[a..a + b])],
         settings: WiringSettings::default(),
+        cabling: pv_model::CablingSettings::default(),
     };
     p
 }

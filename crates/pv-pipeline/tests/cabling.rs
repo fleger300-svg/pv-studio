@@ -1,0 +1,132 @@
+//! M5: cabling of project A roof 1 (LONGi LR7-54HVH-490M) on a Huawei SUN2000-30KTL-M3,
+//! strings from the automatic stringing: cable lengths routed to the placed inverter, DC
+//! sections from the voltage drop, string fuses, the AC line, and the cable totals.
+
+#![allow(dead_code)]
+
+mod common;
+
+use common::*;
+use pv_electrical::auto::auto_string;
+use pv_electrical::cabling::{cabling, RHO_CU};
+use pv_model::component::ComponentSnapshot;
+use pv_model::{Command, ComponentSpec, InverterId, InverterUnit, Project, Wiring};
+
+fn wired(position: Option<[f64; 3]>) -> Project {
+    let mut p = ref_a_roof1();
+    let inv = pv_library::catalog::components()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.model == "SUN2000-30KTL-M3")
+        .expect("catalogue inverter");
+    let id = inv.id;
+    Command::AdoptComponents {
+        snapshots: vec![ComponentSnapshot {
+            component: inv,
+            price: None,
+        }],
+    }
+    .apply(&mut p)
+    .unwrap();
+    let wiring = Wiring {
+        inverters: vec![InverterUnit {
+            id: InverterId::new(),
+            name: "WR1".into(),
+            component: id,
+            position,
+            ac_length_m: Some(20.0),
+        }],
+        ..Wiring::default()
+    };
+    Command::SetWiring {
+        wiring: Box::new(wiring),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let wiring = auto_string(&p);
+    Command::SetWiring {
+        wiring: Box::new(wiring),
+    }
+    .apply(&mut p)
+    .unwrap();
+    p
+}
+
+fn lr7() -> pv_model::component::ModuleElectrical {
+    let ComponentSpec::Module(m) = pv_model::component::presets::lr7_54hvh_490m().spec else {
+        panic!()
+    };
+    m.electrical.unwrap()
+}
+
+#[test]
+fn string_cables_follow_the_placed_inverter() {
+    let p = wired(Some([0.0, 0.0, 0.0]));
+    let r = cabling(&p);
+    assert_eq!(r.strings.len(), p.wiring.strings.len());
+    assert!(!r.strings.is_empty());
+    let e = lr7();
+    for c in &r.strings {
+        let s = p.wiring.strings.iter().find(|s| s.id == c.string).unwrap();
+        // Both poles routed from the end modules, with the 15 % reserve.
+        let pos = |k: usize| {
+            let site = pv_electrical::module_sites(&p)[&s.modules[k]].id;
+            p.module_transform(p.module(site).unwrap()).unwrap().0
+        };
+        let routed = |a: [f64; 3]| (a[0].abs() + a[1].abs() + a[2].abs()) * 1.15;
+        assert!(
+            (c.plus_m - routed(pos(0))).abs() < 0.06,
+            "{} plus",
+            c.plus_m
+        );
+        assert!((c.minus_m - routed(pos(s.modules.len() - 1))).abs() < 0.06);
+        // Drop at STC: I·ρ·L/A over the string's MPP voltage.
+        let v = e.vmpp_v * s.modules.len() as f64;
+        let drop = e.impp_a * RHO_CU * c.length_m / c.section_mm2 / v * 100.0;
+        assert!((c.drop_pct - drop).abs() < 0.01, "{} vs {drop}", c.drop_pct);
+        assert!(c.drop_pct <= 1.0 && c.placed);
+        assert!((c.current_a - e.impp_a).abs() < 0.01);
+    }
+    // Two strings per tracker at most: no fuse needed ((2 − 1) · 1.25 · Isc < 20 A).
+    assert!(r.fuses.iter().all(|f| f.fuse_a.is_none()), "{:?}", r.fuses);
+    // AC line: 20 m given, reserve added; breaker covers the datasheet current.
+    let ac = &r.ac[0];
+    assert!(ac.given && (ac.length_m - 23.0).abs() < 1e-9);
+    assert_eq!(ac.phases, 3);
+    assert!(ac.breaker_a >= ac.current_a && ac.drop_pct <= 1.0, "{ac:?}");
+    // Totals: every DC conductor metre is ordered.
+    let dc: f64 = r
+        .totals
+        .iter()
+        .filter(|t| t.kind == "dc")
+        .map(|t| t.length_m)
+        .sum();
+    let routed: f64 = r.strings.iter().map(|c| c.length_m).sum();
+    assert!(dc >= routed && dc < routed + 5.0 * r.totals.len() as f64);
+    assert_eq!(r.recommendations.len(), 5);
+    assert!(r.losses[0].loss_fraction > 0.0 && r.losses[0].loss_fraction < 0.01);
+}
+
+#[test]
+fn far_inverter_takes_a_larger_section() {
+    let near = cabling(&wired(Some([0.0, 0.0, 0.0])));
+    let far = cabling(&wired(Some([400.0, 0.0, 0.0])));
+    let max = |r: &pv_electrical::cabling::CablingReport| {
+        r.strings.iter().map(|c| c.section_mm2).fold(0.0, f64::max)
+    };
+    assert!(max(&far) > max(&near), "{} vs {}", max(&far), max(&near));
+    assert!(far.losses[0].loss_fraction > near.losses[0].loss_fraction);
+}
+
+#[test]
+fn unplaced_inverter_uses_the_default_run_and_says_so() {
+    let r = cabling(&wired(None));
+    for c in &r.strings {
+        assert!(!c.placed);
+        assert!((c.plus_m - 15.0 * 1.15).abs() < 0.06);
+    }
+    assert!(r
+        .issues
+        .iter()
+        .any(|i| i.key == "wiring.issues.inverterNotPlaced"));
+}
