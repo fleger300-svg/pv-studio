@@ -40,18 +40,30 @@ export function newSite(altitudeM: number, windReferencePressureKnM2: number): S
 export function SiteSection({ building: b }: { building: Building }) {
   const { t } = useTranslation();
   const site = b.site ?? null;
+  // A new location restarts the empty form from its altitude.
+  const located = useProjectStore((s) => s.summary?.location?.altitudeM ?? null);
   return (
     <>
       <h3 className="panel-subtitle">{t('site.title')}</h3>
-      {site ? <SiteForm building={b} site={site} /> : <NewSite building={b} />}
+      {site ? (
+        <SiteForm building={b} site={site} />
+      ) : (
+        <NewSite key={String(located)} building={b} />
+      )}
     </>
   );
 }
 
-/** No site yet: altitude and q_p0 must be given (no silent default for them). */
+/**
+ * No site yet: altitude and q_p0 must be given (no silent default for them). The altitude
+ * starts at the project location's terrain altitude when there is one.
+ */
 function NewSite({ building: b }: { building: Building }) {
   const { t } = useTranslation();
-  const [altitude, setAltitude] = useState<number | null>(null);
+  const located = useProjectStore((s) => s.summary?.location?.altitudeM ?? null);
+  const [altitude, setAltitude] = useState<number | null>(
+    located === null ? null : Math.round(located),
+  );
   const [qp0, setQp0] = useState<number | null>(null);
   const commit = (a: number | null, q: number | null) =>
     a !== null && q !== null

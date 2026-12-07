@@ -75,28 +75,33 @@ pub async fn site_search(text: String) -> Result<Vec<Place>, CommandError> {
     Ok(parse_search(&json))
 }
 
+/// Replaces the project site by `make(old)`. `relocated`: the location changed, so its
+/// altitude is also copied into the buildings' SIA site data (same undo step).
 fn apply_site(
     app: &AppHandle,
     state: &AppState,
+    relocated: bool,
     make: impl FnOnce(&ProjectSite) -> ProjectSite,
 ) -> Result<ApplyResult, CommandError> {
     state.with(|store| {
         let started = Instant::now();
         let site = make(&store.project().site);
+        let command = if relocated {
+            pv_model::command::site::locate(store.project(), site)
+        } else {
+            Command::SetSite {
+                site: Box::new(site),
+            }
+        };
         let changes = store
-            .apply(
-                &Command::SetSite {
-                    site: Box::new(site),
-                },
-                Author::User,
-            )
+            .apply(&command, Author::User)
             .map_err(CommandError::from)?;
         finish(app, state, store, changes, started)
     })
 }
 
-/// Sets the project location to `place` with its terrain altitude (swissALTI3D). Keeps the
-/// weather. One undo step.
+/// Sets the project location to `place` with its terrain altitude (swissALTI3D), copied into
+/// the buildings' SIA site data. Keeps the weather. One undo step.
 #[tauri::command]
 #[specta::specta]
 pub async fn site_locate(
@@ -110,7 +115,7 @@ pub async fn site_locate(
         .await?
         .and_then(|j| parse_height(&j))
         .ok_or_else(|| network("height"))?;
-    apply_site(&app, &state, |old| ProjectSite {
+    apply_site(&app, &state, true, |old| ProjectSite {
         location: Some(GeoLocation {
             label: place.label.clone(),
             lat_deg: place.lat_deg,
@@ -221,7 +226,7 @@ pub async fn site_fetch_horizon(
     }
     let horizon = horizon::horizon(location.altitude_m + above_ground, &profiles)
         .ok_or_else(|| network("profile"))?;
-    apply_site(&app, &state, |old| ProjectSite {
+    apply_site(&app, &state, false, |old| ProjectSite {
         horizon: Some(horizon),
         ..old.clone()
     })
@@ -272,7 +277,7 @@ pub async fn site_fetch_weather(
         }
     }
     let weather = weather.ok_or_else(|| CommandError::new(keys::SITE_NO_WEATHER))?;
-    apply_site(&app, &state, |old| ProjectSite {
+    apply_site(&app, &state, false, |old| ProjectSite {
         location: old.location.clone(),
         weather: Some(weather),
         surroundings: old.surroundings.clone(),

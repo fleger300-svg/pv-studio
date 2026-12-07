@@ -15,6 +15,7 @@ mod components;
 mod entities;
 mod modules;
 mod pricing;
+pub mod site;
 mod structure;
 mod wiring;
 
