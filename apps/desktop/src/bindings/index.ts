@@ -3288,7 +3288,16 @@ export type SimulationAssumptions = {
 	iamDiffuse: number,
 	soilingLoss: number,
 	mismatchLoss: number,
+	/**
+	 *  DC cable loss of modules without a computed cable (no inverter), and of every
+	 *  module when `computed_cables` is off [-].
+	 */
 	dcCableLoss: number,
+	/**
+	 *  Use the cabling (`pv_electrical::cabling`): each inverter's cable loss at STC, scaled
+	 *  with the square of its hourly DC power. Off to reproduce another tool's fixed loss.
+	 */
+	computedCables: boolean,
 	/**  Heat loss factor of modules on a pitched roof / of free-standing rows [W/(m²·K)]. */
 	uRoof: number,
 	uFree: number,

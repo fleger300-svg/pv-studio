@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { Button } from '@pv/ui';
 import type {
+  CablingReport,
   BomReport_Serialize,
   FieldReport_Serialize,
   WiringReport_Serialize,
@@ -37,6 +38,7 @@ export function ReportView() {
   const [statics, setStatics] = useState<FieldReport_Serialize[]>([]);
   const [bom, setBom] = useState<BomReport_Serialize | null>(null);
   const [wiring, setWiring] = useState<WiringReport_Serialize | null>(null);
+  const [cabling, setCabling] = useState<CablingReport | null>(null);
   const [yieldReport, setYield] = useState<YieldReport | null>(null);
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function ReportView() {
     });
     void unwrap(api.getBom()).then(setBom);
     void unwrap(api.wiringReport()).then(setWiring);
+    void unwrap(api.cablingReport()).then(setCabling);
     unwrap(api.simulateYield())
       .then(setYield)
       .catch(() => {
@@ -215,6 +218,102 @@ export function ReportView() {
                 </table>
               </div>
             ))}
+          </>
+        )}
+
+        {cabling && cabling.strings.length > 0 && (
+          <>
+            <h2>{t('cabling.title')}</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('cabling.string')}</th>
+                  <th>{t('cabling.length')}</th>
+                  <th>{t('cabling.section')}</th>
+                  <th>{t('cabling.drop')}</th>
+                  <th>{t('cabling.loss')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cabling.strings.map((c) => {
+                  const inv = summary.wiring.inverters.find((i) => i.id === c.inverter);
+                  const k = summary.wiring.strings
+                    .filter((x) => x.inverter === c.inverter)
+                    .findIndex((x) => x.id === c.string);
+                  return (
+                    <tr key={c.string}>
+                      <td>
+                        {inv?.name ?? ''}·{k + 1}
+                      </td>
+                      <td>
+                        {n(c.lengthM)} m{c.placed ? '' : ` (${t('cabling.assumed')})`}
+                      </td>
+                      <td>{n(c.sectionMm2)} mm²</td>
+                      <td>{n(c.dropPct, 2)} %</td>
+                      <td>{n(c.lossW, 0)} W</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('cabling.inverter')}</th>
+                  <th>{t('cabling.length')}</th>
+                  <th>{t('cabling.breaker')}</th>
+                  <th>{t('cabling.section')}</th>
+                  <th>{t('cabling.drop')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cabling.ac.map((a) => (
+                  <tr key={a.inverter}>
+                    <td>{summary.wiring.inverters.find((i) => i.id === a.inverter)?.name ?? ''}</td>
+                    <td>
+                      {n(a.lengthM)} m{a.given ? '' : ` (${t('cabling.assumed')})`}
+                    </td>
+                    <td>{n(a.breakerA, 0)} A</td>
+                    <td>
+                      {t(a.phases >= 3 ? 'cabling.acCable3' : 'cabling.acCable1', {
+                        section: n(a.sectionMm2),
+                      })}
+                    </td>
+                    <td>{n(a.dropPct, 2)} %</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <h3>{t('cabling.totalsTitle')}</h3>
+            <ul>
+              {cabling.totals.map((c) => (
+                <li key={`${c.kind}-${String(c.sectionMm2)}`}>
+                  {t(c.kind === 'dc' ? 'cabling.totalDc' : 'cabling.totalAc', {
+                    section: n(c.sectionMm2),
+                  })}{' '}
+                  : {n(c.lengthM, 0)} m
+                </li>
+              ))}
+            </ul>
+            <h3>{t('cabling.protectionsTitle')}</h3>
+            <ul>
+              {cabling.fuses
+                .filter((f) => f.fuseA != null)
+                .map((f) => (
+                  <li key={`${f.inverter}-${String(f.tracker)}`}>
+                    {t('cabling.fuse', {
+                      inverter:
+                        summary.wiring.inverters.find((i) => i.id === f.inverter)?.name ?? '',
+                      tracker: f.tracker + 1,
+                      strings: f.strings,
+                      fuse: f.fuseA ?? 0,
+                    })}
+                  </li>
+                ))}
+              {cabling.recommendations.map((r) => (
+                <li key={r.key}>{t(r.key, r.params)}</li>
+              ))}
+            </ul>
           </>
         )}
 

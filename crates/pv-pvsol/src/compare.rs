@@ -89,6 +89,7 @@ pub fn assumptions_like(file: &PvsolFile) -> SimulationAssumptions {
         soiling_loss: 1.0 - (1.0 - soiling) * (1.0 - spectral),
         mismatch_loss: 1.0 - (1.0 - mismatch) * (1.0 - diodes),
         dc_cable_loss: cables,
+        computed_cables: false,
         ..SimulationAssumptions::default()
     }
 }

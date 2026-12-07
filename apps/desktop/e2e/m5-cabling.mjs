@@ -3,7 +3,7 @@
 // library is added and the strings built automatically; at step « 4. Raccordement » the
 // cabling panel assumes the default run, then « Placer au pied du bâtiment » gives routed
 // lengths; the string table, AC line, cable totals and protections are shown, and one undo
-// takes the position back. Screenshot.
+// takes the position back; the report has a cabling section. Screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m5-cabling.mjs <output directory>
@@ -98,4 +98,12 @@ await page.screenshot({ path: path.join(out, 'm5-cabling.png') });
 await invoke(page, 'undo');
 const s2 = await summary(page);
 check(!s2.wiring.inverters[0].position, 'one undo clears the position');
+
+// The report has the cabling section.
+await page.getByRole('button', { name: 'Rapport' }).click();
+const heading = page.locator('.report-overlay').getByRole('heading', { name: 'Câblage' });
+await heading.waitFor({ timeout: 60000 });
+await heading.scrollIntoViewIfNeeded();
+await page.screenshot({ path: path.join(out, 'm5-report.png') });
+check(true, 'report: cabling section');
 await browser.close();

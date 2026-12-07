@@ -2697,6 +2697,7 @@ dependencies = [
 name = "pv-solar"
 version = "0.1.0"
 dependencies = [
+ "pv-electrical",
  "pv-model",
  "pv-roof",
  "serde",

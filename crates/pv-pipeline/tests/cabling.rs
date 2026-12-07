@@ -130,3 +130,84 @@ fn unplaced_inverter_uses_the_default_run_and_says_so() {
         .iter()
         .any(|i| i.key == "wiring.issues.inverterNotPlaced"));
 }
+
+/// A year of hazy clear days in Bern (as the M3 tests).
+fn located(mut p: Project) -> Project {
+    use pv_model::{GeoLocation, ProjectSite, WeatherYear, HOURS_PER_YEAR};
+    use pv_solar::sun::{extraterrestrial, position};
+    let ghi = (0..HOURS_PER_YEAR)
+        .map(|h| {
+            let day = (h / 24) as u32 + 1;
+            let cz = position(46.95, 7.44, day, (h % 24) as f64 + 0.5)
+                .zenith_deg
+                .to_radians()
+                .cos();
+            if cz > 0.0 {
+                (0.6 * extraterrestrial(day) * cz) as f32
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    Command::SetSite {
+        site: Box::new(ProjectSite {
+            location: Some(GeoLocation {
+                label: "Bern".into(),
+                lat_deg: 46.95,
+                lon_deg: 7.44,
+                east_m: 2_600_000.0,
+                north_m: 1_200_000.0,
+                altitude_m: 550.0,
+            }),
+            weather: Some(WeatherYear {
+                source: "synthetic".into(),
+                lat_deg: 46.95,
+                lon_deg: 7.44,
+                altitude_m: 550.0,
+                ghi_w_m2: ghi,
+                dhi_w_m2: Vec::new(),
+                temp_c: vec![12.0; HOURS_PER_YEAR],
+            }),
+            surroundings: None,
+            horizon: None,
+            objects: Vec::new(),
+        }),
+    }
+    .apply(&mut p)
+    .unwrap();
+    p
+}
+
+#[test]
+fn simulation_books_the_computed_cable_loss() {
+    use pv_solar::{simulate, SimulationAssumptions};
+    let a = SimulationAssumptions::default();
+    let near = located(wired(Some([0.0, 0.0, 0.0])));
+    let stc = cabling(&near).losses[0].loss_fraction;
+    let r = simulate(&near, &a).unwrap();
+    let b = &r.balance;
+    let before = b.dc_cable_kwh + b.inverter_kwh + b.clipping_kwh + r.ac_energy_kwh;
+    let share = b.dc_cable_kwh / before;
+    // ∝ P²: below the STC share over a year of partial power, but not negligible.
+    assert!(share > 0.2 * stc && share < stc, "{share} vs STC {stc}");
+    let far = simulate(&located(wired(Some([400.0, 0.0, 0.0]))), &a)
+        .unwrap()
+        .balance;
+    assert!(far.dc_cable_kwh > b.dc_cable_kwh);
+    // Off: the fixed share, as PV*SOL's comparison needs.
+    let r = simulate(
+        &near,
+        &SimulationAssumptions {
+            computed_cables: false,
+            ..a
+        },
+    )
+    .unwrap();
+    let f = &r.balance;
+    let before = f.dc_cable_kwh + f.inverter_kwh + f.clipping_kwh + r.ac_energy_kwh;
+    assert!(
+        (f.dc_cable_kwh / before - 0.01).abs() < 1e-6,
+        "{}",
+        f.dc_cable_kwh / before
+    );
+}

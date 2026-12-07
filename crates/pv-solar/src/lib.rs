@@ -45,7 +45,12 @@ pub struct SimulationAssumptions {
     pub iam_diffuse: f64,
     pub soiling_loss: f64,
     pub mismatch_loss: f64,
+    /// DC cable loss of modules without a computed cable (no inverter), and of every
+    /// module when `computed_cables` is off [-].
     pub dc_cable_loss: f64,
+    /// Use the cabling (`pv_electrical::cabling`): each inverter's cable loss at STC, scaled
+    /// with the square of its hourly DC power. Off to reproduce another tool's fixed loss.
+    pub computed_cables: bool,
     /// Heat loss factor of modules on a pitched roof / of free-standing rows [W/(m²·K)].
     pub u_roof: f64,
     pub u_free: f64,
@@ -67,6 +72,7 @@ impl Default for SimulationAssumptions {
             soiling_loss: 0.02,
             mismatch_loss: 0.01,
             dc_cable_loss: 0.01,
+            computed_cables: true,
             u_roof: 27.5,
             u_free: 29.0,
             low_light_a: 0.0275,
@@ -319,6 +325,8 @@ fn substring(g: &Group, voltage_factor: f64, p_module_w: f64, c: f64) -> paralle
 struct Inverter {
     efficiency: f64,
     ac_max_w: f64,
+    /// DC cable loss at STC over the STC power, and that power [W] (computed cabling).
+    cable: Option<(f64, f64)>,
 }
 
 const DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -410,6 +418,16 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             }
         }
     }
+    let cables: HashMap<InverterId, (f64, f64)> = if a.computed_cables {
+        pv_electrical::cabling::cabling(project)
+            .losses
+            .into_iter()
+            .filter(|l| l.stc_power_w > 0.0)
+            .map(|l| (l.inverter, (l.loss_fraction, l.stc_power_w)))
+            .collect()
+    } else {
+        HashMap::new()
+    };
     let mut inverters: HashMap<InverterId, Inverter> = HashMap::new();
     for unit in &project.wiring.inverters {
         if let Some(ComponentSpec::Inverter(i)) =
@@ -424,6 +442,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 Inverter {
                     efficiency: eta,
                     ac_max_w: i.ac.max_active_power_w.unwrap_or(i.ac.nominal_power_w),
+                    cable: cables.get(&unit.id).copied(),
                 },
             );
         }
@@ -693,7 +712,12 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             }
         }
         for (inv, &before_cables) in &dc_by_inverter {
-            let dc = before_cables * (1.0 - a.dc_cable_loss);
+            // Ohmic loss ∝ I²: the loss at STC scaled with the square of the hour's power.
+            let cable = inv.and_then(|i| inverters.get(&i)).and_then(|i| i.cable);
+            let lost = cable.map_or(before_cables * a.dc_cable_loss, |(f, stc)| {
+                (f * before_cables * before_cables / stc).min(before_cables)
+            });
+            let dc = before_cables - lost.max(0.0);
             b.dc_cable_kwh += before_cables - dc;
             let (eta, ac_max) = inv
                 .and_then(|i| inverters.get(&i))
