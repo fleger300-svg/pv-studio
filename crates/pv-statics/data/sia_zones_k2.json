@@ -2,6 +2,17 @@
   "source": "Valeurs SIA 261 retenues dans les rapports K2 Base de Younergy (suggestions, à vérifier)",
   "communes": [
     {
+      "communeId": 7,
+      "commune": "Knonau",
+      "postcodes": ["8934"],
+      "eastM": 2677291,
+      "northM": 1231137,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
       "communeId": 89,
       "commune": "Niederglatt",
       "postcodes": ["8172"],
@@ -35,6 +46,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 120,
+      "commune": "Wald (ZH)",
+      "postcodes": ["8637"],
+      "eastM": 2712842,
+      "northM": 1236176,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 200,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
       "communeId": 135,
       "commune": "Kilchberg (ZH)",
       "postcodes": ["8802"],
@@ -43,6 +65,28 @@
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 138,
+      "commune": "Richterswil",
+      "postcodes": ["8805"],
+      "eastM": 2696290,
+      "northM": 1229994,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 200,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 154,
+      "commune": "Küsnacht (ZH)",
+      "postcodes": ["8700"],
+      "eastM": 2687038,
+      "northM": 1241618,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
       "disagreeing": 0
     },
     {
@@ -79,25 +123,36 @@
       "disagreeing": 0
     },
     {
+      "communeId": 306,
+      "commune": "Lyss",
+      "postcodes": ["3250"],
+      "eastM": 2590288,
+      "northM": 1213831,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 8,
+      "disagreeing": 0
+    },
+    {
       "communeId": 351,
       "commune": "Bern",
-      "postcodes": ["3012"],
+      "postcodes": ["3006", "3007", "3012"],
       "eastM": 2599004,
       "northM": 1201089,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
-      "reports": 1,
+      "reports": 5,
       "disagreeing": 0
     },
     {
       "communeId": 355,
       "commune": "Köniz",
-      "postcodes": ["3084"],
+      "postcodes": ["3084", "3145"],
       "eastM": 2601290,
       "northM": 1196752,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
-      "reports": 1,
+      "reports": 2,
       "disagreeing": 0
     },
     {
@@ -120,6 +175,39 @@
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 382,
+      "commune": "Büetigen",
+      "postcodes": ["3263"],
+      "eastM": 2592555,
+      "northM": 1217151,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 392,
+      "commune": "Pieterlen",
+      "postcodes": ["2542"],
+      "eastM": 2591585,
+      "northM": 1224970,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 393,
+      "commune": "Rüti bei Büren",
+      "postcodes": ["3295"],
+      "eastM": 2598052,
+      "northM": 1222320,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
       "disagreeing": 0
     },
     {
@@ -156,11 +244,55 @@
       "disagreeing": 0
     },
     {
+      "communeId": 861,
+      "commune": "Belp",
+      "postcodes": ["3123"],
+      "eastM": 2605232,
+      "northM": 1193590,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 7,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 870,
+      "commune": "Kehrsatz",
+      "postcodes": ["3122"],
+      "eastM": 2602560,
+      "northM": 1195392,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 4,
+      "disagreeing": 0
+    },
+    {
       "communeId": 879,
       "commune": "Riggisberg",
       "postcodes": ["3132"],
       "eastM": 2603529,
       "northM": 1184989,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 939,
+      "commune": "Steffisburg",
+      "postcodes": ["3612"],
+      "eastM": 2615243,
+      "northM": 1181297,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2016,
+      "commune": "Fétigny",
+      "postcodes": ["1532"],
+      "eastM": 2559646,
+      "northM": 1182797,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
@@ -189,11 +321,231 @@
       "disagreeing": 0
     },
     {
+      "communeId": 2121,
+      "commune": "Haut-Intyamon",
+      "postcodes": ["1669"],
+      "eastM": 2568953,
+      "northM": 1152921,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 400,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
       "communeId": 2174,
       "commune": "Avry",
       "postcodes": ["1754"],
       "eastM": 2571467,
       "northM": 1182137,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2175,
+      "commune": "Belfaux",
+      "postcodes": ["1782"],
+      "eastM": 2573643,
+      "northM": 1186691,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2196,
+      "commune": "Fribourg",
+      "postcodes": ["1700"],
+      "eastM": 2579108,
+      "northM": 1183715,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 3,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2220,
+      "commune": "Le Mouret",
+      "postcodes": ["1724"],
+      "eastM": 2579953,
+      "northM": 1174629,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2228,
+      "commune": "Villars-sur-Glâne",
+      "postcodes": ["1752"],
+      "eastM": 2575907,
+      "northM": 1182836,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2236,
+      "commune": "Gibloux",
+      "postcodes": ["1728"],
+      "eastM": 2573949,
+      "northM": 1174833,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2325,
+      "commune": "Châtel-Saint-Denis",
+      "postcodes": ["1618"],
+      "eastM": 2562073,
+      "northM": 1153721,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2333,
+      "commune": "Remaufens",
+      "postcodes": ["1617"],
+      "eastM": 2557353,
+      "northM": 1153994,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2422,
+      "commune": "Balsthal",
+      "postcodes": ["4710"],
+      "eastM": 2620376,
+      "northM": 1240277,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2471,
+      "commune": "Bättwil",
+      "postcodes": ["4112"],
+      "eastM": 2605340,
+      "northM": 1260243,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2472,
+      "commune": "Büren (SO)",
+      "postcodes": ["4413"],
+      "eastM": 2617336,
+      "northM": 1255249,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2554,
+      "commune": "Riedholz",
+      "postcodes": ["4533"],
+      "eastM": 2609964,
+      "northM": 1231044,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2573,
+      "commune": "Dulliken",
+      "postcodes": ["4657"],
+      "eastM": 2638510,
+      "northM": 1244206,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 6,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2580,
+      "commune": "Kappel (SO)",
+      "postcodes": ["4616"],
+      "eastM": 2631610,
+      "northM": 1241211,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2703,
+      "commune": "Riehen",
+      "postcodes": ["4125"],
+      "eastM": 2616171,
+      "northM": 1270029,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2765,
+      "commune": "Binningen",
+      "postcodes": ["4102"],
+      "eastM": 2609720,
+      "northM": 1265125,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2773,
+      "commune": "Reinach (BL)",
+      "postcodes": ["4153"],
+      "eastM": 2611973,
+      "northM": 1261101,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 2832,
+      "commune": "Ramlinsburg",
+      "postcodes": ["4433"],
+      "eastM": 2624786,
+      "northM": 1255446,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 4,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 4074,
+      "commune": "Oberwil-Lieli",
+      "postcodes": ["8966"],
+      "eastM": 2672013,
+      "northM": 1243650,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 4590,
+      "commune": "Hüttlingen",
+      "postcodes": ["8553"],
+      "eastM": 2714898,
+      "northM": 1270665,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
@@ -211,6 +563,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5428,
+      "commune": "Gimel",
+      "postcodes": ["1188"],
+      "eastM": 2512208,
+      "northM": 1153614,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5456,
       "commune": "Cudrefin",
       "postcodes": ["1588"],
@@ -222,11 +585,55 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5473,
+      "commune": "Boussens",
+      "postcodes": ["1034"],
+      "eastM": 2534629,
+      "northM": 1161804,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5480,
+      "commune": "Daillens",
+      "postcodes": ["1306"],
+      "eastM": 2531875,
+      "northM": 1164561,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 6,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5495,
       "commune": "Penthalaz",
       "postcodes": ["1305"],
       "eastM": 2530460,
       "northM": 1162712,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5518,
+      "commune": "Echallens",
+      "postcodes": ["1040"],
+      "eastM": 2538498,
+      "northM": 1165526,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5541,
+      "commune": "Goumoëns",
+      "postcodes": ["1376"],
+      "eastM": 2536389,
+      "northM": 1167871,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
@@ -266,14 +673,36 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5585,
+      "commune": "Jouxtens-Mézery",
+      "postcodes": ["1008"],
+      "eastM": 2535298,
+      "northM": 1156061,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 3,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5586,
       "commune": "Lausanne",
-      "postcodes": ["1005", "1012"],
+      "postcodes": ["1005", "1010", "1012"],
       "eastM": 2539861,
       "northM": 1153028,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": -200,
-      "reports": 3,
+      "reports": 4,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5587,
+      "commune": "Le Mont-sur-Lausanne",
+      "postcodes": ["1052"],
+      "eastM": 2538736,
+      "northM": 1156723,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 1,
       "disagreeing": 0
     },
     {
@@ -284,7 +713,18 @@
       "northM": 1147804,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": -200,
-      "reports": 1,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5589,
+      "commune": "Prilly",
+      "postcodes": ["1008"],
+      "eastM": 2536021,
+      "northM": 1154443,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 3,
       "disagreeing": 0
     },
     {
@@ -295,6 +735,28 @@
       "northM": 1147852,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": -200,
+      "reports": 6,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5606,
+      "commune": "Lutry",
+      "postcodes": ["1095"],
+      "eastM": 2542133,
+      "northM": 1147401,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5611,
+      "commune": "Savigny",
+      "postcodes": ["1073"],
+      "eastM": 2545041,
+      "northM": 1155224,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
       "reports": 2,
       "disagreeing": 0
     },
@@ -310,6 +772,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5624,
+      "commune": "Bussigny",
+      "postcodes": ["1030"],
+      "eastM": 2532132,
+      "northM": 1155961,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5632,
       "commune": "Denges",
       "postcodes": ["1026"],
@@ -317,7 +790,7 @@
       "northM": 1152763,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": -200,
-      "reports": 4,
+      "reports": 5,
       "disagreeing": 0
     },
     {
@@ -332,6 +805,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5634,
+      "commune": "Echichens",
+      "postcodes": ["1125"],
+      "eastM": 2526469,
+      "northM": 1154126,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 6,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5635,
       "commune": "Ecublens (VD)",
       "postcodes": ["1015", "1024"],
@@ -343,6 +827,17 @@
       "disagreeing": 2
     },
     {
+      "communeId": 5638,
+      "commune": "Lonay",
+      "postcodes": ["1027"],
+      "eastM": 2529374,
+      "northM": 1153582,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": -200,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5643,
       "commune": "Préverenges",
       "postcodes": ["1028"],
@@ -350,7 +845,7 @@
       "northM": 1148199,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
-      "reports": 3,
+      "reports": 10,
       "disagreeing": 0
     },
     {
@@ -359,6 +854,17 @@
       "postcodes": ["1162"],
       "eastM": 2525960,
       "northM": 1146107,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 3,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5656,
+      "commune": "Hautemorges",
+      "postcodes": ["1142"],
+      "eastM": 2522200,
+      "northM": 1160080,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 2,
@@ -376,6 +882,50 @@
       "disagreeing": 0
     },
     {
+      "communeId": 5693,
+      "commune": "Montanaire",
+      "postcodes": ["1410"],
+      "eastM": 2547836,
+      "northM": 1172702,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5707,
+      "commune": "Chavannes-de-Bogis",
+      "postcodes": ["1279"],
+      "eastM": 2501234,
+      "northM": 1133006,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5714,
+      "commune": "Crassier",
+      "postcodes": ["1263"],
+      "eastM": 2502210,
+      "northM": 1136805,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5715,
+      "commune": "Duillier",
+      "postcodes": ["1266"],
+      "eastM": 2507138,
+      "northM": 1140476,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
       "communeId": 5724,
       "commune": "Nyon",
       "postcodes": ["1260"],
@@ -383,7 +933,7 @@
       "northM": 1137599,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
-      "reports": 1,
+      "reports": 5,
       "disagreeing": 0
     },
     {
@@ -392,6 +942,17 @@
       "postcodes": ["1197"],
       "eastM": 2509370,
       "northM": 1138597,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5731,
+      "commune": "Le Vaud",
+      "postcodes": ["1261"],
+      "eastM": 2507488,
+      "northM": 1148339,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
@@ -417,6 +978,28 @@
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5757,
+      "commune": "Orbe",
+      "postcodes": ["1350"],
+      "eastM": 2531552,
+      "northM": 1175005,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5805,
+      "commune": "Oron",
+      "postcodes": ["1607"],
+      "eastM": 2551767,
+      "northM": 1155921,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 3,
       "disagreeing": 0
     },
     {
@@ -449,8 +1032,30 @@
       "northM": 1147288,
       "qp0KnM2": 1.1,
       "snowAltitudeCorrectionM": -200,
-      "reports": 8,
-      "disagreeing": 2
+      "reports": 10,
+      "disagreeing": 3
+    },
+    {
+      "communeId": 5909,
+      "commune": "Cheseaux-Noréaz",
+      "postcodes": ["1400"],
+      "eastM": 2542536,
+      "northM": 1183147,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 5913,
+      "commune": "Donneloye",
+      "postcodes": ["1407"],
+      "eastM": 2544979,
+      "northM": 1178291,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 2,
+      "disagreeing": 0
     },
     {
       "communeId": 5929,
@@ -497,6 +1102,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 6151,
+      "commune": "Champéry",
+      "postcodes": ["1874"],
+      "eastM": 2554460,
+      "northM": 1112186,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 200,
+      "reports": 4,
+      "disagreeing": 0
+    },
+    {
       "communeId": 6248,
       "commune": "Sierre",
       "postcodes": ["3977"],
@@ -504,7 +1120,7 @@
       "northM": 1123283,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
-      "reports": 1,
+      "reports": 3,
       "disagreeing": 0
     },
     {
@@ -530,6 +1146,28 @@
       "disagreeing": 0
     },
     {
+      "communeId": 6421,
+      "commune": "La Chaux-de-Fonds",
+      "postcodes": ["2300"],
+      "eastM": 2554192,
+      "northM": 1218740,
+      "qp0KnM2": 1.1,
+      "snowAltitudeCorrectionM": 200,
+      "reports": 3,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 6602,
+      "commune": "Anières",
+      "postcodes": ["1247"],
+      "eastM": 2505836,
+      "northM": 1126169,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 3,
+      "disagreeing": 0
+    },
+    {
       "communeId": 6612,
       "commune": "Chêne-Bougeries",
       "postcodes": ["1224"],
@@ -552,6 +1190,17 @@
       "disagreeing": 0
     },
     {
+      "communeId": 6633,
+      "commune": "Plan-les-Ouates",
+      "postcodes": ["1228"],
+      "eastM": 2498116,
+      "northM": 1113394,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
       "communeId": 6640,
       "commune": "Thônex",
       "postcodes": ["1226"],
@@ -568,6 +1217,17 @@
       "postcodes": ["1256"],
       "eastM": 2501014,
       "northM": 1112655,
+      "qp0KnM2": 0.9,
+      "snowAltitudeCorrectionM": 0,
+      "reports": 1,
+      "disagreeing": 0
+    },
+    {
+      "communeId": 6643,
+      "commune": "Vernier",
+      "postcodes": ["1219"],
+      "eastM": 2496545,
+      "northM": 1117383,
       "qp0KnM2": 0.9,
       "snowAltitudeCorrectionM": 0,
       "reports": 1,

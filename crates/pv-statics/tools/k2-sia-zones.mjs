@@ -3,26 +3,31 @@
 // SIA maps are not open data; these values are what the K2 reports we own chose, so they are
 // offered as suggestions, never applied silently.
 //
-//   node crates/pv-statics/tools/k2-sia-zones.mjs "<...>/Documents/Clients"
+//   node crates/pv-statics/tools/k2-sia-zones.mjs "<...>/Documents/Clients" [<more project roots>...]
 //
 // Then `npx prettier --write` the JSON. Needs `pdftotext` (poppler) on PATH. Keeps only the
 // postcode, the commune and the values (no street, no client); the commune is then placed with the geo.admin.ch search (only
 // "postcode commune" is sent) and identified by its federal number.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const root = process.argv[2];
-if (!root) throw new Error('usage: k2-sia-zones.mjs <Clients directory>');
+const roots = process.argv.slice(2);
+if (roots.length === 0) throw new Error('usage: k2-sia-zones.mjs <project directory>...');
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data/sia_zones_k2.json');
 
 function* pdfs(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) yield* pdfs(p);
-    else if (e.name.toLowerCase().endsWith('.pdf') && p.split(path.sep).includes('K2')) yield p;
+    else if (
+      e.name.toLowerCase().endsWith('.pdf') &&
+      (p.split(path.sep).includes('K2') || /k2/i.test(e.name))
+    )
+      yield p;
   }
 }
 
@@ -90,7 +95,9 @@ async function locate(postcode, place) {
 }
 
 const reports = [];
-for (const f of pdfs(root)) {
+// The same report is often filed several times (old versions, installer's folder): once.
+const seen = new Set();
+for (const f of roots.flatMap((root) => [...pdfs(root)])) {
   let text;
   try {
     text = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', '-l', '8', f, '-'], {
@@ -101,7 +108,11 @@ for (const f of pdfs(root)) {
     continue;
   }
   const r = parseReport(text);
-  if (r) reports.push(r);
+  const hash = createHash('sha1').update(text).digest('hex');
+  if (r && !seen.has(hash)) {
+    seen.add(hash);
+    reports.push(r);
+  }
 }
 
 const byCommune = new Map();
