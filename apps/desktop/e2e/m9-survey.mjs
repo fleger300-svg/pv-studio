@@ -4,11 +4,16 @@
 // the neighbours stand around it, the modules' shading grows; one undo step. Screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
-//   node apps/desktop/e2e/m9-survey.mjs <output directory>
+//   node apps/desktop/e2e/m9-survey.mjs <output directory> [project.pvprj]
+//
+// With a PV*SOL project (a client file: read, never copied), it is also imported and its
+// surroundings surveyed: the scene is first registered on swisstopo's surface model (the
+// location moves by the registration's shift).
 import path from 'node:path';
 import { check, connect, invoke, summary, waitFor } from './lib.mjs';
 
 const out = path.resolve(process.argv[2] ?? '.');
+const pvsol = process.argv[3];
 const { browser, page } = await connect();
 const hook = (fn, arg) => page.evaluate(fn, arg);
 
@@ -97,5 +102,64 @@ await page.screenshot({ path: path.join(out, 'm9-3d.png') });
 await invoke(page, 'undo');
 await waitFor(page, async () => (await summary(page)).surroundingsSource == null, 'undone');
 check(true, 'one undo removes the survey');
+
+// The building at the address, from the solar cadastre and the surface model.
+await page.getByRole('button', { name: '1. Bâtiment' }).click();
+const before = await summary(page);
+await page.getByRole('button', { name: 'Créer le bâtiment depuis swisstopo' }).click();
+await waitFor(
+  page,
+  async () => (await summary(page)).buildings.length === before.buildings.length + 1,
+  'surveyed building',
+  180000,
+);
+const after = await summary(page);
+const nb = after.buildings.find((b) => !before.buildings.some((o) => o.id === b.id));
+const faces = after.roofFaces.filter((f) => f.face.buildingId === nb.id).map((f) => f.face);
+check(faces.length > 0, `${nb.name}: ${faces.length} faces, roof ${nb.roofKind}`);
+check(
+  nb.eaveHeightM > 2 && nb.eaveHeightM < 40 && nb.ridgeHeightM >= nb.eaveHeightM,
+  `eave ${nb.eaveHeightM.toFixed(1)} m, ridge ${nb.ridgeHeightM.toFixed(1)} m, foot ${nb.origin[2].toFixed(1)} m`,
+);
+for (const f of faces.slice(0, 6)) {
+  check(true, `  ${f.name}: tilt ${f.tiltDeg}°, azimuth ${f.azimuthDeg}°, ${f.widthM.toFixed(1)} × ${f.heightM.toFixed(1)} m`);
+}
+await page.screenshot({ path: path.join(out, 'm9-building-plan.png') });
+await page.getByRole('button', { name: '3. Calepinage' }).click();
+await page.waitForTimeout(2500);
+await page.screenshot({ path: path.join(out, 'm9-building-3d.png') });
+await invoke(page, 'undo');
+await waitFor(
+  page,
+  async () => (await summary(page)).buildings.length === before.buildings.length,
+  'building undone',
+);
+check(true, 'one undo removes the building and its faces');
+
+if (pvsol) {
+  const target = path.join(out, `m9-${Date.now()}.pvproj`);
+  await hook(([s, t]) => window.__pv.project.getState().importPvsol(s, t), [pvsol, target]);
+  const report = page.getByRole('dialog', { name: 'Import PV*SOL' });
+  await report.waitFor({ timeout: 120000 });
+  await report.getByRole('button', { name: 'Fermer' }).click();
+  await waitFor(page, async () => (await report.count()) === 0, 'report closed');
+  const s0 = await summary(page);
+  check(/PV\*SOL/.test(s0.surroundingsSource ?? ''), `imported with ${s0.surroundingsSource}`);
+  const before = await invoke(page, 'module_shading');
+  await invoke(page, 'site_fetch_surroundings');
+  const s1 = await summary(page);
+  const shift = Math.hypot(
+    s1.location.eastM - s0.location.eastM,
+    s1.location.northM - s0.location.northM,
+  );
+  check(/swissSURFACE3D/.test(s1.surroundingsSource), `${s1.surroundingsSource}`);
+  check(true, `location moved by ${shift.toFixed(1)} m (registration on PV*SOL's surface model)`);
+  const after = await invoke(page, 'module_shading');
+  const pct = (x) => (100 * x).toFixed(1);
+  check(true, `near shading ${pct(before.near)} % (PV*SOL map) → ${pct(after.near)} % (swisstopo)`);
+  await page.getByRole('button', { name: '3. Calepinage' }).click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(out, 'm9-pvsol-3d.png') });
+}
 
 await browser.close();

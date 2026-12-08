@@ -227,10 +227,16 @@ export const commands = {
 	 *  Surveys the surroundings of the project's buildings (neighbouring buildings, trees,
 	 *  terrain; 200 m square) from swisstopo's surface model swissSURFACE3D Raster, the most
 	 *  recent survey of each tile, and stores them in the project in place of any other: the
-	 *  project's own buildings are cut out. Only the needed blocks of the tiles are downloaded
-	 *  (cached in the app's cache dir). One undo step.
+	 *  project's own buildings are cut out. One undo step.
 	 */
 	siteFetchSurroundings: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_surroundings")),
+	/**
+	 *  Adds the building at the project location (or at the project-frame point `at`) with its
+	 *  roof faces from swisstopo's open data: the faces of the federal roof survey (Sonnendach:
+	 *  outline, tilt, orientation), their height from the surface model, the foot of the walls
+	 *  from the terrain model. One undo step.
+	 */
+	siteAddSurveyedBuilding: (at: [number, number] | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_add_surveyed_building", { at })),
 	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the

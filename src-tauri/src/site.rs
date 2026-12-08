@@ -450,25 +450,17 @@ fn survey_error(e: pv_survey::SurveyError) -> CommandError {
     }
 }
 
-/// Surveys the surroundings of the project's buildings (neighbouring buildings, trees,
-/// terrain; 200 m square) from swisstopo's surface model swissSURFACE3D Raster, the most
-/// recent survey of each tile, and stores them in the project in place of any other: the
-/// project's own buildings are cut out. Only the needed blocks of the tiles are downloaded
-/// (cached in the app's cache dir). One undo step.
-#[tauri::command]
-#[specta::specta]
-pub async fn site_fetch_surroundings(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<ApplyResult, CommandError> {
+/// The grid of `collection` (swissSURFACE3D or swissALTI3D) over the LV95 `window`, the
+/// most recent survey of each tile; only the needed blocks of the tiles are downloaded, and
+/// cached in the app's cache dir. Returns the grid and the survey years.
+async fn fetch_grid(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    collection: &str,
+    window: [f64; 4],
+) -> Result<(pv_survey::Grid, Vec<u32>), CommandError> {
     use tauri::Manager as _;
-    let project = state.with(|store| Ok(store.project().clone()))?;
-    if project.site.location.is_none() {
-        return Err(CommandError::new(keys::SITE_NO_LOCATION));
-    }
-    let window = pv_survey::window(&project).map_err(survey_error)?;
-    let client = client()?;
-    let json = get_text(&client, &pv_survey::stac::query(window))
+    let json = get_text(client, &pv_survey::stac::query(collection, window))
         .await?
         .ok_or_else(|| network("STAC"))?;
     let tiles = pv_survey::stac::pick(&json, window);
@@ -479,14 +471,14 @@ pub async fn site_fetch_surroundings(
         .path()
         .app_cache_dir()
         .map_err(network)?
-        .join("swisssurface3d");
+        .join("swisstopo-3d");
     let [w, s, e, n] = window;
     let mut grid = pv_survey::Grid::new(w, s, e, n, pv_survey::CELL_M);
     for t in &tiles {
         let mut size = 65_536u64;
         let cog = loop {
             let head = fetch_cached(
-                &client,
+                client,
                 &t.href,
                 Some((0, size)),
                 &dir.join(format!("{}_{size}.head", t.id)),
@@ -506,7 +498,7 @@ pub async fn site_fetch_surroundings(
                 continue;
             }
             let bytes = fetch_cached(
-                &client,
+                client,
                 &t.href,
                 Some(range),
                 &dir.join(format!("{}_{i}.bin", t.id)),
@@ -519,11 +511,148 @@ pub async fn site_fetch_surroundings(
     let mut years: Vec<u32> = tiles.iter().map(|t| t.year).collect();
     years.sort_unstable();
     years.dedup();
-    let years: Vec<String> = years.iter().map(u32::to_string).collect();
-    let source = format!("swisstopo swissSURFACE3D Raster ({})", years.join(", "));
-    let surroundings = pv_survey::surroundings(&grid, &project, &source).map_err(survey_error)?;
+    Ok((grid, years))
+}
+
+fn years_text(years: &[u32]) -> String {
+    years
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Surveys the surroundings of the project's buildings (neighbouring buildings, trees,
+/// terrain; 200 m square) from swisstopo's surface model swissSURFACE3D Raster, the most
+/// recent survey of each tile, and stores them in the project in place of any other: the
+/// project's own buildings are cut out. One undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn site_fetch_surroundings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ApplyResult, CommandError> {
+    let project = state.with(|store| Ok(store.project().clone()))?;
+    if project.site.location.is_none() {
+        return Err(CommandError::new(keys::SITE_NO_LOCATION));
+    }
+    let mut project = project;
+    let client = client()?;
+    // A PV*SOL scene stands around its map section, not exactly at the location: placed
+    // first where its surface model lines up with swisstopo's (the location follows).
+    let imported = project
+        .site
+        .surroundings
+        .as_ref()
+        .filter(|s| s.source.starts_with("PV*SOL"))
+        .cloned();
+    let mut zero = None;
+    if let Some(reference) = imported {
+        const REACH_M: f64 = 150.0;
+        let [w, s, e, n] = pv_survey::window(&project).map_err(survey_error)?;
+        let wide = [w - REACH_M, s - REACH_M, e + REACH_M, n + REACH_M];
+        let (grid, _) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, wide).await?;
+        let loc = project
+            .site
+            .location
+            .clone()
+            .ok_or_else(|| CommandError::new(keys::SITE_NO_LOCATION))?;
+        let reg = pv_survey::register::register(&reference, &grid, &loc, REACH_M)
+            .ok_or_else(|| CommandError::new(keys::SITE_NOT_REGISTERED))?;
+        if let Some(l) = project.site.location.as_mut() {
+            l.east_m += reg.east_m;
+            l.north_m += reg.north_m;
+            let (lat, lon) = pv_survey::stac::lv95_to_wgs84(l.east_m, l.north_m);
+            l.lat_deg = lat;
+            l.lon_deg = lon;
+        }
+        zero = Some(reg.zero_m);
+    }
+    let window = pv_survey::window(&project).map_err(survey_error)?;
+    let (grid, years) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, window).await?;
+    let source = format!("swisstopo swissSURFACE3D Raster ({})", years_text(&years));
+    let surroundings =
+        pv_survey::surroundings_at(&grid, &project, &source, zero).map_err(survey_error)?;
+    let location = project.site.location.clone();
     apply_site(&app, &state, false, |old| ProjectSite {
+        location,
         surroundings: Some(surroundings),
         ..old.clone()
+    })
+}
+
+/// Distance from the project location within which a building of the roof survey is taken
+/// as the project's [m] (an address point often lies on the street side of the house).
+const ADDRESS_REACH_M: f64 = 15.0;
+
+/// Adds the building at the project location (or at the project-frame point `at`) with its
+/// roof faces from swisstopo's open data: the faces of the federal roof survey (Sonnendach:
+/// outline, tilt, orientation), their height from the surface model, the foot of the walls
+/// from the terrain model. One undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn site_add_surveyed_building(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    at: Option<[f64; 2]>,
+) -> Result<ApplyResult, CommandError> {
+    let location = state.with(|store| Ok(store.project().site.location.clone()))?;
+    let loc = location.ok_or_else(|| CommandError::new(keys::SITE_NO_LOCATION))?;
+    let [de, dn] = at.unwrap_or([0.0, 0.0]);
+    let (e, n) = (loc.east_m + de, loc.north_m + dn);
+    let client = client()?;
+    let reach = ADDRESS_REACH_M;
+    let identify = format!(
+        "{GEO_ADMIN}/all/MapServer/identify?geometry={e:.2},{n:.2}&geometryType=esriGeometryPoint\
+         &layers=all:{layer}&tolerance={reach:.0}&mapExtent={},{},{},{}&imageDisplay=100,100,96\
+         &sr=2056&returnGeometry=true&geometryFormat=geojson",
+        e - 50.0,
+        n - 50.0,
+        e + 50.0,
+        n + 50.0,
+        layer = pv_survey::roofs::LAYER,
+    );
+    let near = get_text(&client, &identify)
+        .await?
+        .map(|j| pv_survey::roofs::parse_faces(&j))
+        .unwrap_or_default();
+    let id = pv_survey::roofs::nearest_building(&near, [e, n], reach)
+        .ok_or_else(|| CommandError::new(keys::SITE_NO_ROOF))?;
+    let find = format!(
+        "{GEO_ADMIN}/all/MapServer/find?layer={layer}&searchText={id}&searchField=building_id\
+         &contains=false&returnGeometry=true&geometryFormat=geojson&sr=2056",
+        layer = pv_survey::roofs::LAYER,
+    );
+    let faces: Vec<_> = get_text(&client, &find)
+        .await?
+        .map(|j| pv_survey::roofs::parse_faces(&j))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|f| f.building_id == id)
+        .collect();
+    let window =
+        pv_survey::roofs::window(&faces).ok_or_else(|| CommandError::new(keys::SITE_NO_ROOF))?;
+    let (dsm, _) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, window).await?;
+    let (dtm, _) = fetch_grid(&app, &client, pv_survey::stac::TERRAIN, window).await?;
+    let name = loc.label.split(',').next().unwrap_or("").trim().to_owned();
+    let (building, roof_faces) = pv_survey::roofs::building(&faces, &dsm, &dtm, &loc, &name)
+        .map_err(|e| match e {
+            pv_survey::SurveyError::NoBuilding => CommandError::new(keys::SITE_NO_ROOF),
+            other => survey_error(other),
+        })?;
+    let mut commands = vec![Command::UpsertBuilding {
+        building: Box::new(building),
+        at: None,
+    }];
+    commands.extend(roof_faces.into_iter().map(|f| Command::UpsertRoofFace {
+        face: Box::new(f),
+        at: None,
+    }));
+    state.with(|store| {
+        let started = Instant::now();
+        let changes = store
+            .apply(&Command::Batch { commands }, Author::User)
+            .map_err(CommandError::from)?;
+        finish(&app, &state, store, changes, started)
     })
 }

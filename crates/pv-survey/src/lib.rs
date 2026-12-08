@@ -8,6 +8,9 @@
 //! ([`pv_pvsol::heightmap`]).
 
 pub mod cog;
+pub mod outline;
+pub mod register;
+pub mod roofs;
 pub mod stac;
 
 pub use cog::{Cog, Grid};
@@ -129,6 +132,21 @@ pub fn window(p: &Project) -> Result<[f64; 4], SurveyError> {
 /// [`SurveyError::NoBuilding`] as [`window`]; [`SurveyError::NoData`] when the grid covers
 /// less than half the square or not the buildings.
 pub fn surroundings(grid: &Grid, p: &Project, source: &str) -> Result<Surroundings, SurveyError> {
+    surroundings_at(grid, p, source, None)
+}
+
+/// [`surroundings`] with the project's `z = 0` at altitude `zero_m` when given (a PV*SOL
+/// scene, levelled on its own surface model by [`register::register`]), on the ground
+/// around the buildings otherwise.
+///
+/// # Errors
+/// As [`surroundings`].
+pub fn surroundings_at(
+    grid: &Grid,
+    p: &Project,
+    source: &str,
+    zero_m: Option<f64>,
+) -> Result<Surroundings, SurveyError> {
     let loc = p.site.location.as_ref().ok_or(SurveyError::NoBuilding)?;
     let a = anchor(p).ok_or(SurveyError::NoBuilding)?;
     if grid.coverage() < MIN_COVERAGE {
@@ -176,7 +194,7 @@ pub fn surroundings(grid: &Grid, p: &Project, source: &str) -> Result<Surroundin
         &a.footprints,
         a.ground_m,
         CUT_MARGIN_M,
-        Level::Ring,
+        zero_m.map_or(Level::Ring, Level::Altitude),
         source,
     )
     .ok_or(SurveyError::NoData)

@@ -171,7 +171,9 @@
       "noLocation": "Locate the project first (address).",
       "noWeather": "No nearby MeteoSwiss station has enough hourly measurements.",
       "noBuilding": "Draw the project's building first: the surroundings are surveyed around it.",
-      "noSurvey": "swisstopo has no surface model here (outside Switzerland?)."
+      "noSurvey": "swisstopo has no surface model here (outside Switzerland?).",
+      "noRoof": "No roof of the solar cadastre (Sonnendach) near the address: draw the building by hand.",
+      "notRegistered": "The PV*SOL scene does not line up with swisstopo's surface model (location too far off or surroundings too different): PV*SOL's surroundings are kept."
     },
     "yield": {
       "noWeather": "No weather: locate the project and download the weather (Building step).",
@@ -836,12 +838,14 @@
     "fetchHorizon": "Compute the horizon",
     "refreshHorizon": "Recompute the horizon",
     "loading": "Downloading…",
-    "attribution": "Data: © swisstopo (address, altitude, relief, surface model), © MeteoSwiss (measurements).",
+    "attribution": "Data: © swisstopo (address, altitude, relief, surface model), © SFOE (solar roofs), © MeteoSwiss (measurements).",
     "surroundings": "Nearby surroundings",
     "surroundingsDone": "surveyed (200 × 200 m)",
     "noSurroundings": "No surroundings yet: survey the neighbouring buildings, trees and terrain around the building (swissSURFACE3D surface model) for the shading.",
     "fetchSurroundings": "Survey the surroundings",
-    "refreshSurroundings": "Survey again"
+    "refreshSurroundings": "Survey again",
+    "surveyBuilding": "Create the building from swisstopo",
+    "surveyBuildingHint": "Roof faces from the solar cadastre (Sonnendach), heights from the surface model: check them on the photo and in 3-D."
   },
   "production": {
     "title": "Production",

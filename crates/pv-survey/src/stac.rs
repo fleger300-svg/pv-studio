@@ -1,9 +1,12 @@
 //! Finding the swissSURFACE3D Raster tiles of a square: swisstopo's STAC catalogue lists one
 //! item per 1 km tile and survey year; the most recent of each tile is kept.
 
-/// The STAC collection of swissSURFACE3D Raster.
-pub const COLLECTION: &str =
+/// The STAC items of swissSURFACE3D Raster (surface model: roofs, trees).
+pub const SURFACE: &str =
     "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swisssurface3d-raster/items";
+/// The STAC items of swissALTI3D (terrain model).
+pub const TERRAIN: &str =
+    "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissalti3d/items";
 
 /// One tile to read.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,12 +36,12 @@ pub fn lv95_to_wgs84(east: f64, north: f64) -> (f64, f64) {
 /// The catalogue query for the LV95 square `[west, south, east, north]` (a little wider in
 /// WGS84, the tiles are then filtered by their own coordinates).
 #[must_use]
-pub fn query(window: [f64; 4]) -> String {
+pub fn query(collection: &str, window: [f64; 4]) -> String {
     let [w, s, e, n] = window;
     let (lat0, lon0) = lv95_to_wgs84(w - 50.0, s - 50.0);
     let (lat1, lon1) = lv95_to_wgs84(e + 50.0, n + 50.0);
     format!(
-        "{COLLECTION}?bbox={:.5},{:.5},{:.5},{:.5}&limit=100",
+        "{collection}?bbox={:.5},{:.5},{:.5},{:.5}&limit=100",
         lon0.min(lon1),
         lat0.min(lat1),
         lon0.max(lon1),

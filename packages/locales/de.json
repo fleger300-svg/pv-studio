@@ -171,7 +171,9 @@
       "noLocation": "Lokalisieren Sie zuerst das Projekt (Adresse).",
       "noWeather": "Keine nahe MeteoSwiss-Station hat genug Stundenmessungen.",
       "noBuilding": "Zeichnen Sie zuerst das Gebäude des Projekts: die Umgebung wird darum herum erfasst.",
-      "noSurvey": "swisstopo hat hier kein Oberflächenmodell (ausserhalb der Schweiz?)."
+      "noSurvey": "swisstopo hat hier kein Oberflächenmodell (ausserhalb der Schweiz?).",
+      "noRoof": "Kein Dach des Solarkatasters (Sonnendach) bei der Adresse: Gebäude von Hand zeichnen.",
+      "notRegistered": "Die PV*SOL-Szene lässt sich nicht auf das Oberflächenmodell von swisstopo ausrichten (Standort zu weit weg oder Umgebung zu verschieden): die Umgebung von PV*SOL bleibt."
     },
     "yield": {
       "noWeather": "Keine Wetterdaten: Projekt lokalisieren und Wetterdaten herunterladen (Schritt Gebäude).",
@@ -836,12 +838,14 @@
     "fetchHorizon": "Horizont berechnen",
     "refreshHorizon": "Horizont neu berechnen",
     "loading": "Wird heruntergeladen…",
-    "attribution": "Daten: © swisstopo (Adresse, Höhe, Relief, Oberflächenmodell), © MeteoSwiss (Messungen).",
+    "attribution": "Daten: © swisstopo (Adresse, Höhe, Relief, Oberflächenmodell), © BFE (Sonnendach), © MeteoSwiss (Messungen).",
     "surroundings": "Nahe Umgebung",
     "surroundingsDone": "erfasst (200 × 200 m)",
     "noSurroundings": "Noch keine Umgebung: Nachbargebäude, Bäume und Gelände um das Gebäude erfassen (Oberflächenmodell swissSURFACE3D) für die Verschattung.",
     "fetchSurroundings": "Umgebung erfassen",
-    "refreshSurroundings": "Erneut erfassen"
+    "refreshSurroundings": "Erneut erfassen",
+    "surveyBuilding": "Gebäude aus swisstopo erstellen",
+    "surveyBuildingHint": "Dachflächen aus dem Solarkataster (Sonnendach), Höhen aus dem Oberflächenmodell: auf dem Foto und in 3D prüfen."
   },
   "production": {
     "title": "Ertrag",

@@ -2780,8 +2780,10 @@ dependencies = [
 name = "pv-survey"
 version = "0.1.0"
 dependencies = [
+ "pv-geo",
  "pv-model",
  "pv-pvsol",
+ "pv-roof",
  "serde_json",
  "thiserror 2.0.21",
  "weezl",

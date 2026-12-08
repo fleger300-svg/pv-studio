@@ -246,7 +246,7 @@ pub fn surroundings(
 }
 
 /// How the scene's zero is placed in the height map.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Level {
     /// PV*SOL's map: its base, unless the survey then stands above the modules (see
     /// [`surroundings`]).
@@ -254,6 +254,8 @@ pub enum Level {
     /// Always the ground read around the cut-out, at `scene_ground_m` in the scene: a survey
     /// in absolute altitudes, whose base is just its lowest point.
     Ring,
+    /// The scene's zero at this altitude of the map [m].
+    Altitude(f64),
 }
 
 /// [`surroundings`] with the vertical placing `level` and the `source` shown in reports.
@@ -388,7 +390,9 @@ pub fn surroundings_with(
             .collect(),
         0.5,
     );
-    let zero = if level == Level::Ring || roof_gap.is_some_and(|g| g > MAX_ROOF_GAP_M) {
+    let zero = if let Level::Altitude(z) = level {
+        z
+    } else if level == Level::Ring || roof_gap.is_some_and(|g| g > MAX_ROOF_GAP_M) {
         percentile(ring, 0.10)? - scene_ground_m
     } else {
         h.base_m

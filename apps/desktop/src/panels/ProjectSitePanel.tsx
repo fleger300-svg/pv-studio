@@ -116,6 +116,17 @@ export function ProjectSitePanel() {
     }
   };
 
+  const surveyBuilding = async () => {
+    setBusy(true);
+    try {
+      await runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding(null)));
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Panel title={t('location.title')}>
       <input
@@ -155,6 +166,14 @@ export function ProjectSitePanel() {
         </>
       ) : (
         <p className="panel-hint">{t('location.noLocation')}</p>
+      )}
+      {loc && (
+        <>
+          <Button variant="secondary" disabled={busy} onClick={() => void surveyBuilding()}>
+            {busy ? t('location.loading') : t('location.surveyBuilding')}
+          </Button>
+          <p className="panel-hint">{t('location.surveyBuildingHint')}</p>
+        </>
       )}
       {weather ? (
         <>
