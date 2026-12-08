@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use pv_model::command::keys;
 use pv_model::component::ComponentSpec;
-use pv_model::{Battery, CommandError, ComponentId, LoadProfile, Project};
+use pv_model::{Battery, CommandError, ComponentId, LoadProfile, PriceCurve, Project};
 use pv_solar::{simulate, NotSimulated, SimulationAssumptions};
 use pv_storage::{ConsumptionReport, ImportError, SizeResult};
 use tauri::{AppHandle, State};
@@ -89,6 +89,7 @@ pub async fn battery_sizes(
             price_chf: 0.0,
             life_years: 15,
             peak_limit_kw: None,
+            price_optimised: false,
         });
         let candidates = pv_storage::sizes(&spec);
         Ok(pv_storage::size_sweep(
@@ -140,5 +141,53 @@ pub async fn read_load_curve(
         source,
         hourly_kwh: load.hourly_kwh,
         filled_hours: load.filled_hours,
+    }))
+}
+
+/// The file chosen in a dialog (CSV), or `path`; `None` when the dialog is cancelled.
+fn pick_csv(app: &AppHandle, path: Option<String>) -> Result<Option<PathBuf>, CommandError> {
+    match path {
+        Some(p) => Ok(Some(PathBuf::from(p))),
+        None => match app
+            .dialog()
+            .file()
+            .add_filter("CSV", &["csv", "txt"])
+            .blocking_pick_file()
+        {
+            Some(file) => Ok(Some(file.into_path().map_err(internal)?)),
+            None => Ok(None),
+        },
+    }
+}
+
+/// UTF-8, else Latin-1 (Excel exports).
+fn read_text(path: &std::path::Path) -> Result<String, CommandError> {
+    let bytes = std::fs::read(path).map_err(internal)?;
+    Ok(String::from_utf8(bytes.clone())
+        .unwrap_or_else(|_| bytes.iter().map(|&b| char::from(b)).collect()))
+}
+
+/// Reads an hourly price curve (CSV, 15 min or hourly; CHF/kWh, Rp./kWh or CHF/MWh): the
+/// curve to set with `SetPriceCurve`, or `None` when the dialog is cancelled.
+#[tauri::command]
+#[specta::specta]
+pub async fn read_price_curve(
+    app: AppHandle,
+    path: Option<String>,
+) -> Result<Option<PriceCurve>, CommandError> {
+    let Some(path) = pick_csv(&app, path)? else {
+        return Ok(None);
+    };
+    let prices = pv_storage::parse_prices(&read_text(&path)?).map_err(|e| match e {
+        ImportError::NoData => CommandError::new(keys::CONSUMPTION_NO_DATA),
+        ImportError::TooShort => CommandError::new(keys::CONSUMPTION_TOO_SHORT),
+    })?;
+    let source = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    Ok(Some(PriceCurve {
+        source,
+        chf_kwh: prices.chf_kwh,
+        filled_hours: prices.filled_hours,
     }))
 }

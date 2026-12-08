@@ -97,6 +97,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             consumption::consumption_report,
             consumption::battery_sizes,
             consumption::read_load_curve,
+            consumption::read_price_curve,
             production::module_shading,
             production::roof_shading,
             production::surroundings_view,

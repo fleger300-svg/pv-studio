@@ -184,6 +184,11 @@ export const commands = {
 	 */
 	readLoadCurve: (path: string | null) => typedError<LoadProfile_Serialize | null, CommandError>(__TAURI_INVOKE("read_load_curve", { path })),
 	/**
+	 *  Reads an hourly price curve (CSV, 15 min or hourly; CHF/kWh, Rp./kWh or CHF/MWh): the
+	 *  curve to set with `SetPriceCurve`, or `None` when the dialog is cancelled.
+	 */
+	readPriceCurve: (path: string | null) => typedError<PriceCurve_Serialize | null, CommandError>(__TAURI_INVOKE("read_price_curve", { path })),
+	/**
 	 *  Shading of each module of the open project over its weather year (share of its
 	 *  irradiation lost to the horizon and to the near shading), for the 3-D view.
 	 */
@@ -711,6 +716,12 @@ export type Battery_Deserialize = {
 	 *  self-consumption (scenario 1).
 	 */
 	peakLimitKw?: number | null,
+	/**
+	 *  Dynamic tariffs (scenario 3): charged (from the PV or the grid) and discharged hour by
+	 *  hour to lower the electricity bill, on the purchase tariff known in advance. Not with
+	 *  `peak_limit_kw`.
+	 */
+	priceOptimised?: boolean,
 };
 
 /**  A stationary battery, AC-coupled for the energy flows. */
@@ -737,6 +748,12 @@ export type Battery_Serialize = {
 	 *  self-consumption (scenario 1).
 	 */
 	peakLimitKw?: number,
+	/**
+	 *  Dynamic tariffs (scenario 3): charged (from the PV or the grid) and discharged hour by
+	 *  hour to lower the electricity bill, on the purchase tariff known in advance. Not with
+	 *  `peak_limit_kw`.
+	 */
+	priceOptimised?: boolean,
 };
 
 /**  Identifies a stored file (datasheet PDF) of the component library. */
@@ -1205,6 +1222,8 @@ export type Command_Deserialize =
 { type: "SetBattery"; battery?: Battery_Deserialize | null } | 
 /**  Replaces the economic parameters. */
 { type: "SetEconomics"; economics: Economics_Deserialize } | 
+/**  Sets (or removes) the imported hourly purchase prices. */
+{ type: "SetPriceCurve"; curve?: PriceCurve_Deserialize | null } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1264,6 +1283,8 @@ export type Command_Serialize =
 { type: "SetBattery"; battery: Battery_Serialize | null } | 
 /**  Replaces the economic parameters. */
 { type: "SetEconomics"; economics: Economics_Serialize } | 
+/**  Sets (or removes) the imported hourly purchase prices. */
+{ type: "SetPriceCurve"; curve: PriceCurve_Serialize | null } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -1505,6 +1526,7 @@ export type ConsumptionSummary_Deserialize = {
 	profile?: LoadProfileSummary | null,
 	battery?: Battery_Deserialize | null,
 	economics: Economics_Deserialize,
+	priceCurve?: PriceCurveSummary | null,
 };
 
 /**  Consumption, storage and economics without the hourly values (project summary). */
@@ -1512,6 +1534,7 @@ export type ConsumptionSummary_Serialize = {
 	profile?: LoadProfileSummary | null,
 	battery?: Battery_Serialize | null,
 	economics: Economics_Serialize,
+	priceCurve?: PriceCurveSummary | null,
 };
 
 /**  Explicit pressure coefficients of one zone. */
@@ -1705,6 +1728,8 @@ export type Economics_Deserialize = {
 	priceEscalation?: number,
 	/**  Power tariff on the month's highest grid draw [CHF/kW/month] (0: none). */
 	powerChfKwMonth?: number,
+	/**  How the purchase price varies (flat by default). */
+	tariff?: PurchaseTariff,
 };
 
 /**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
@@ -1732,6 +1757,8 @@ export type Economics_Serialize = {
 	priceEscalation: number,
 	/**  Power tariff on the month's highest grid draw [CHF/kW/month] (0: none). */
 	powerChfKwMonth: number,
+	/**  How the purchase price varies (flat by default). */
+	tariff: PurchaseTariff,
 };
 
 /**  Roof data of one footprint edge. */
@@ -2021,6 +2048,10 @@ export type Flows_Deserialize = {
 	monthlyPeakKw: number[],
 	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
 	monthlyLoadPeakKw: number[],
+	/**  Everything bought, at each hour's price [CHF]. */
+	purchaseCostChf: number,
+	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
+	loadCostChf: number,
 };
 
 /**  The year's flows. */
@@ -2041,6 +2072,10 @@ export type Flows_Serialize = {
 	monthlyPeakKw: number[],
 	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
 	monthlyLoadPeakKw: number[],
+	/**  Everything bought, at each hour's price [CHF]. */
+	purchaseCostChf: number,
+	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
+	loadCostChf: number,
 };
 
 /**  A frozen bill of materials, read back for an export. */
@@ -2982,6 +3017,38 @@ export type PreviewFace = {
 	edgeKinds: RoofEdgeKind[],
 };
 
+/**  An hourly purchase price curve (e.g. spot prices with the grid charges), 8760 values. */
+export type PriceCurve = PriceCurve_Serialize | PriceCurve_Deserialize;
+
+/**  The price curve without its values (project summary). */
+export type PriceCurveSummary = {
+	source: string,
+	meanChfKwh: number,
+	minChfKwh: number,
+	maxChfKwh: number,
+	filledHours: number,
+};
+
+/**  An hourly purchase price curve (e.g. spot prices with the grid charges), 8760 values. */
+export type PriceCurve_Deserialize = {
+	/**  File it came from (name only). */
+	source: string,
+	/**  [CHF/kWh], may be negative. */
+	chfKwh: number[],
+	/**  Hours that were missing and reconstructed. */
+	filledHours?: number,
+};
+
+/**  An hourly purchase price curve (e.g. spot prices with the grid charges), 8760 values. */
+export type PriceCurve_Serialize = {
+	/**  File it came from (name only). */
+	source: string,
+	/**  [CHF/kWh], may be negative. */
+	chfKwh: number[],
+	/**  Hours that were missing and reconstructed. */
+	filledHours: number,
+};
+
 /**  List price of one piece of a component at a supplier, valid over a period. */
 export type PriceEntry = PriceEntry_Serialize | PriceEntry_Deserialize;
 
@@ -3139,6 +3206,21 @@ export type Property = {
 
 /**  A printed characteristic: a number with its unit, or a text. */
 export type PropertyValue = { kind: "number"; value: number; unit: string } | { kind: "text"; value: string };
+
+/**  How the purchase price varies over the year. */
+export type PurchaseTariff = 
+/**  `purchase_chf_kwh` at every hour. */
+{ type: "flat" } | 
+/**
+ *  High tariff (`purchase_chf_kwh`) on working days from `high_start_h` to `high_end_h`,
+ *  low tariff otherwise (the year starts on a Monday, as the load profiles).
+ */
+{ type: "timeOfUse"; lowChfKwh: number; highStartH: number; highEndH: number } | 
+/**
+ *  The project's imported price curve (`Consumption::price_curve`); `purchase_chf_kwh`
+ *  while none is imported.
+ */
+{ type: "hourly" };
 
 /**  A series string of modules on one tracker (MPPT) of an inverter. */
 export type PvString = PvString_Serialize | PvString_Deserialize;

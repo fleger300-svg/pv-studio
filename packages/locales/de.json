@@ -1079,7 +1079,7 @@
     "choose": "Wählen",
     "yearlyGain": "Jährlicher Gewinn der Batterie: vermiedener Bezug minus entgangene Einspeisung (Projekttarife)",
     "cyclesUnit": "Zyklen pro Jahr",
-    "batteryHint": "AC-gekoppelte Batterie. Im Eigenverbrauch lädt sie aus dem PV-Überschuss und entlädt beim Defizit, nie aus dem Netz. Dynamische Tarife folgen.",
+    "batteryHint": "AC-gekoppelte Batterie. Im Eigenverbrauch lädt sie aus dem PV-Überschuss und entlädt beim Defizit, nie aus dem Netz.",
     "economicsTitle": "Wirtschaftliche Parameter",
     "economics": {
       "investmentChf": "PV-Investition",
@@ -1093,7 +1093,7 @@
       "discountRate": "Diskontsatz",
       "degradation": "Jährliche Degradation",
       "priceEscalation": "Jährliche Bezugspreissteigerung",
-      "powerChfKwMonth": "Leistungstarif"
+      "powerChfKwMonth": "Monatlicher Leistungstarif"
     },
     "economicsHint": "Tarife und Förderung hängen vom Projekt ab (Netzbetreiber, Pronovo): nichts ist vorausgefüllt.",
     "resultsTitle": "Eigenverbrauch und Wirtschaftlichkeit",
@@ -1127,7 +1127,22 @@
     "peakLimit": "Bezugsgrenze",
     "peakLoad": "Spitze ohne PV und Batterie",
     "gridCharge": "Aus dem Netz geladen",
-    "powerTariffUnit": "CHF/kW/Monat",
-    "peakHint": "Lastspitzenkappung: Die Batterie entlädt nur, um den Netzbezug unter der Grenze zu halten, und lädt aus dem PV-Überschuss und unter der Grenze aus dem Netz. Stündliche Schritte: eine 15-Minuten-Spitze wird geglättet."
+    "powerTariffUnit": "CHF/kW",
+    "peakHint": "Lastspitzenkappung: Die Batterie entlädt nur, um den Netzbezug unter der Grenze zu halten, und lädt aus dem PV-Überschuss und unter der Grenze aus dem Netz. Stündliche Schritte: eine 15-Minuten-Spitze wird geglättet.",
+    "strategyPrice": "Preisoptimiert (dynamischer Tarif)",
+    "priceHint": "Preisoptimierung: Die Batterie lädt (PV oder Netz) und entlädt Stunde für Stunde, um die Rechnung zu senken, nach dem unten gewählten Bezugstarif. Die Berechnung kennt Preise und Produktion im Voraus: Das ist das Maximum, das eine reale Steuerung mit Prognosen erreichen kann.",
+    "tariffTitle": "Bezugstarif",
+    "tariff": "Tarifart",
+    "tariffFlat": "Einheitspreis",
+    "tariffTimeOfUse": "Hoch / Nieder",
+    "tariffHourly": "Stundenkurve",
+    "lowPrice": "Niedertarifpreis",
+    "highStart": "Hochtarif ab",
+    "highEnd": "Hochtarif bis",
+    "timeOfUseHint": "Der obige Bezugspreis ist der Hochtarif, Montag bis Freitag zwischen diesen Stunden; nachts und am Wochenende gilt der Niedertarif.",
+    "priceRange": "Preis min / Mittel / max",
+    "noPriceCurve": "Keine Kurve importiert: Der obige Bezugspreis gilt zu jeder Stunde.",
+    "importPrices": "Preiskurve importieren (CSV)…",
+    "removePrices": "Kurve entfernen"
   }
 }

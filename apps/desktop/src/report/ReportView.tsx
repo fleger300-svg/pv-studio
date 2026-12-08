@@ -391,6 +391,28 @@ export function ReportView() {
                     </tr>
                   </>
                 )}
+                {summary.consumption.battery && (
+                  <tr>
+                    <th>{t('consumption.strategy')}</th>
+                    <td>
+                      {summary.consumption.battery.peakLimitKw != null
+                        ? t('consumption.strategyPeak')
+                        : summary.consumption.battery.priceOptimised
+                          ? t('consumption.strategyPrice')
+                          : t('consumption.strategySelf')}
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <th>{t('consumption.tariff')}</th>
+                  <td>
+                    {summary.consumption.economics.tariff?.type === 'timeOfUse'
+                      ? t('consumption.tariffTimeOfUse')
+                      : summary.consumption.economics.tariff?.type === 'hourly'
+                        ? t('consumption.tariffHourly')
+                        : t('consumption.tariffFlat')}
+                  </td>
+                </tr>
                 {summary.consumption.battery?.peakLimitKw != null && (
                   <tr>
                     <th>{t('consumption.peakLimit')}</th>

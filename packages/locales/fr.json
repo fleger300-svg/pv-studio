@@ -1079,7 +1079,7 @@
     "choose": "Choisir",
     "yearlyGain": "Gain annuel de la batterie : achats évités moins injection perdue (tarifs du projet)",
     "cyclesUnit": "cycles par an",
-    "batteryHint": "Batterie couplée AC. En autoconsommation, elle se charge sur le surplus PV et se décharge sur le déficit, sans charge depuis le réseau. Les tarifs dynamiques viendront ensuite.",
+    "batteryHint": "Batterie couplée AC. En autoconsommation, elle se charge sur le surplus PV et se décharge sur le déficit, sans charge depuis le réseau.",
     "economicsTitle": "Paramètres économiques",
     "economics": {
       "investmentChf": "Investissement PV",
@@ -1093,7 +1093,7 @@
       "discountRate": "Taux d’actualisation",
       "degradation": "Dégradation annuelle",
       "priceEscalation": "Hausse annuelle du prix d’achat",
-      "powerChfKwMonth": "Tarif de puissance"
+      "powerChfKwMonth": "Tarif de puissance mensuel"
     },
     "economicsHint": "Les tarifs et la subvention sont propres à chaque projet (gestionnaire de réseau, Pronovo) : rien n’est pré-rempli.",
     "resultsTitle": "Autoconsommation et rentabilité",
@@ -1127,7 +1127,22 @@
     "peakLimit": "Plafond de soutirage",
     "peakLoad": "Pointe sans PV ni batterie",
     "gridCharge": "Recharge depuis le réseau",
-    "powerTariffUnit": "CHF/kW/mois",
-    "peakHint": "Écrêtage de pointe : la batterie se décharge seulement pour garder le soutirage sous le plafond, et se recharge sur le surplus PV et depuis le réseau sous le plafond. Calcul au pas horaire : une pointe de 15 minutes est lissée."
+    "powerTariffUnit": "CHF/kW",
+    "peakHint": "Écrêtage de pointe : la batterie se décharge seulement pour garder le soutirage sous le plafond, et se recharge sur le surplus PV et depuis le réseau sous le plafond. Calcul au pas horaire : une pointe de 15 minutes est lissée.",
+    "strategyPrice": "Optimisée sur les prix (tarif dynamique)",
+    "priceHint": "Optimisation sur les prix : la batterie se charge (PV ou réseau) et se décharge heure par heure pour réduire la facture, sur le tarif d’achat choisi ci-dessous. Le calcul connaît les prix et la production à l’avance : c’est le gain maximal qu’un pilotage réel avec prévisions peut viser.",
+    "tariffTitle": "Tarif d’achat",
+    "tariff": "Type de tarif",
+    "tariffFlat": "Prix unique",
+    "tariffTimeOfUse": "Pleines / creuses",
+    "tariffHourly": "Courbe horaire",
+    "lowPrice": "Prix heures creuses",
+    "highStart": "Début des heures pleines",
+    "highEnd": "Fin des heures pleines",
+    "timeOfUseHint": "Le prix d’achat ci-dessus est celui des heures pleines, du lundi au vendredi entre ces heures ; le prix heures creuses s’applique la nuit et le week-end.",
+    "priceRange": "Prix min / moy. / max",
+    "noPriceCurve": "Aucune courbe importée : le prix d’achat ci-dessus s’applique à toutes les heures.",
+    "importPrices": "Importer une courbe de prix (CSV)…",
+    "removePrices": "Retirer la courbe"
   }
 }

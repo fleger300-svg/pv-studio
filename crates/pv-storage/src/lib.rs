@@ -3,18 +3,20 @@
 //! - [`profiles`]: standard load profiles scaled to the annual consumption.
 //! - [`import`]: measured load curves (CSV, 15 min or hourly), resampled to hours, gaps
 //!   reconstructed and counted.
-//! - [`flows`]: hourly flows with an AC-coupled battery: self-consumption (scenario 1) or
-//!   peak shaving (scenario 2).
+//! - [`flows`]: hourly flows with an AC-coupled battery: self-consumption (scenario 1),
+//!   peak shaving (scenario 2) or price-optimised on dynamic tariffs (scenario 3, schedule
+//!   from [`optimise`]).
+//! - [`tariffs`]: hourly purchase prices (flat, high/low, imported curve).
 //! - [`sizes`]: the sizes a library battery can be built in.
 //! - [`economics`]: cash flows, payback, net present value, cost of the kWh.
-//!
-//! Dynamic tariffs (scenario 3) are not done yet.
 
 pub mod economics;
 pub mod flows;
 pub mod import;
+pub mod optimise;
 pub mod profiles;
 pub mod sizes;
+pub mod tariffs;
 
 use pv_model::{Battery, Consumption};
 use serde::{Deserialize, Serialize};
@@ -22,8 +24,9 @@ use specta::Type;
 
 pub use economics::{study, CashFlowYear, EconomicReport};
 pub use flows::{simulate, Flows, Totals};
-pub use import::{parse_csv, HourlyLoad, ImportError};
+pub use import::{parse_csv, parse_prices, HourlyLoad, HourlyPrices, ImportError};
 pub use sizes::{sizes, BatterySize};
+pub use tariffs::hourly_prices;
 
 /// The consumption study of a project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -63,8 +66,10 @@ pub fn report(
     filled_hours: u32,
 ) -> ConsumptionReport {
     let battery = consumption.battery.as_ref();
-    let flows = simulate(pv, load, battery);
-    let without = battery.map(|_| simulate(pv, load, None));
+    let prices = hourly_prices(consumption);
+    let feed_in = consumption.economics.feed_in_chf_kwh;
+    let flows = simulate(pv, load, battery, &prices, feed_in);
+    let without = battery.map(|_| simulate(pv, load, None, &prices, feed_in));
     let economics = study(&flows, battery, &consumption.economics);
     ConsumptionReport {
         flows,
@@ -84,8 +89,9 @@ pub fn size_sweep(
     pv: &[f64],
     load: &[f64],
 ) -> Vec<SizeResult> {
-    let base = simulate(pv, load, None);
+    let prices = hourly_prices(consumption);
     let e = &consumption.economics;
+    let base = simulate(pv, load, None, &prices, e.feed_in_chf_kwh);
     candidates
         .iter()
         .map(|s| {
@@ -95,8 +101,8 @@ pub fn size_sweep(
                 modules: Some(s.modules),
                 ..template.clone()
             };
-            let f = simulate(pv, load, Some(&b));
-            let gain = (base.year.purchased_kwh() - f.year.purchased_kwh()) * e.purchase_chf_kwh
+            let f = simulate(pv, load, Some(&b), &prices, e.feed_in_chf_kwh);
+            let gain = (base.purchase_cost_chf - f.purchase_cost_chf)
                 - (base.year.feed_in_kwh - f.year.feed_in_kwh) * e.feed_in_chf_kwh
                 + (base.monthly_peak_kw.iter().sum::<f64>()
                     - f.monthly_peak_kw.iter().sum::<f64>())

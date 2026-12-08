@@ -9,6 +9,10 @@
 //!   discharges only to hold the grid draw under the limit; it charges on the PV surplus and
 //!   from the grid as long as the draw stays under the limit, so it is full for the next
 //!   peak. Hourly steps: a peak shorter than an hour (15-min metering) is averaged out.
+//! - **Price-optimised** (scenario 3, `price_optimised`): the schedule of
+//!   [`crate::optimise::schedule`], charging from the PV or the grid when it pays.
+//!
+//! Every hour's purchases are priced at that hour's price (dynamic tariffs).
 //!
 //! The round-trip efficiency is split evenly between charge and discharge. The year is run
 //! twice so the state of charge on 1 January is the one of 31 December (no free energy from
@@ -92,6 +96,10 @@ pub struct Flows {
     pub monthly_peak_kw: Vec<f64>,
     /// Highest hourly consumption of each month (the draw without PV nor battery) [kW].
     pub monthly_load_peak_kw: Vec<f64>,
+    /// Everything bought, at each hour's price [CHF].
+    pub purchase_cost_chf: f64,
+    /// The whole consumption at each hour's price: the energy bill without PV [CHF].
+    pub load_cost_chf: f64,
 }
 
 fn month_of(h: usize) -> usize {
@@ -110,9 +118,20 @@ struct Run {
     peaks: Vec<f64>,
     load_peaks: Vec<f64>,
     end_soc: f64,
+    purchase_cost: f64,
+    load_cost: f64,
 }
 
-fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> Run {
+fn run(
+    pv: &[f64],
+    load: &[f64],
+    battery: Option<&Battery>,
+    prices: &[f64],
+    plan: Option<&[f64]>,
+    start_soc: f64,
+) -> Run {
+    let mut purchase_cost = 0.0;
+    let mut load_cost = 0.0;
     let mut monthly = vec![Totals::default(); 12];
     let mut peaks = vec![0.0f64; 12];
     let mut load_peaks = vec![0.0f64; 12];
@@ -130,25 +149,43 @@ fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> R
         let (p, l) = (pv[h].max(0.0), load[h].max(0.0));
         let direct = p.min(l);
         let (surplus, deficit) = (p - direct, l - direct);
-        let charge = surplus.min(power).min(((cap - soc) / eta).max(0.0));
-        soc += charge * eta;
-        let wanted = match limit {
-            Some(lim) => (deficit - lim).max(0.0),
-            None => deficit,
+        let (charge, discharge, grid_charge) = if let Some(plan) = plan {
+            // The optimised schedule: reach this hour's state of charge.
+            let target = plan.get(h).copied().unwrap_or(soc);
+            let delta = target - soc;
+            soc = target;
+            if delta >= 0.0 {
+                let e_in = delta / eta;
+                let from_pv = e_in.min(surplus);
+                (from_pv, 0.0, e_in - from_pv)
+            } else {
+                (0.0, (-delta * eta).min(deficit), 0.0)
+            }
+        } else {
+            let charge = surplus.min(power).min(((cap - soc) / eta).max(0.0));
+            soc += charge * eta;
+            let wanted = match limit {
+                Some(lim) => (deficit - lim).max(0.0),
+                None => deficit,
+            };
+            let discharge = wanted.min(power).min(((soc - floor) * eta).max(0.0));
+            soc -= discharge / eta;
+            // Peak shaving: refill from the grid within the headroom under the limit (an
+            // hour that discharged has no headroom).
+            let grid_charge = match limit {
+                Some(lim) if discharge <= 0.0 => (lim - (deficit - discharge))
+                    .max(0.0)
+                    .min((power - charge).max(0.0))
+                    .min(((cap - soc) / eta).max(0.0)),
+                _ => 0.0,
+            };
+            soc += grid_charge * eta;
+            (charge, discharge, grid_charge)
         };
-        let discharge = wanted.min(power).min(((soc - floor) * eta).max(0.0));
-        soc -= discharge / eta;
         let grid = deficit - discharge;
-        // Peak shaving: refill from the grid within the headroom under the limit (an hour
-        // that discharged has no headroom).
-        let grid_charge = match limit {
-            Some(lim) if discharge <= 0.0 => (lim - grid)
-                .max(0.0)
-                .min((power - charge).max(0.0))
-                .min(((cap - soc) / eta).max(0.0)),
-            _ => 0.0,
-        };
-        soc += grid_charge * eta;
+        let price = prices.get(h).copied().unwrap_or(0.0);
+        purchase_cost += (grid + grid_charge) * price;
+        load_cost += l * price;
         let t = Totals {
             pv_kwh: p,
             load_kwh: l,
@@ -169,16 +206,32 @@ fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> R
         peaks,
         load_peaks,
         end_soc: soc,
+        purchase_cost,
+        load_cost,
     }
 }
 
-/// Flows of a year of hourly PV production and consumption [kWh].
+/// Flows of a year of hourly PV production and consumption [kWh], purchases priced at
+/// `prices` [CHF/kWh per hour], feed-in at `feed_in_chf_kwh` (for the optimised schedule).
 #[must_use]
-pub fn simulate(pv: &[f64], load: &[f64], battery: Option<&Battery>) -> Flows {
+pub fn simulate(
+    pv: &[f64],
+    load: &[f64],
+    battery: Option<&Battery>,
+    prices: &[f64],
+    feed_in_chf_kwh: f64,
+) -> Flows {
     let floor = battery.map_or(0.0, |b| b.min_soc * b.capacity_kwh);
-    let warm = run(pv, load, battery, floor);
-    let start = warm.end_soc;
-    let r = run(pv, load, battery, start);
+    let plan = battery
+        .filter(|b| b.price_optimised)
+        .map(|b| crate::optimise::schedule(pv, load, b, prices, feed_in_chf_kwh));
+    // The optimised schedule starts empty; the others run the year twice.
+    let start = if plan.is_some() {
+        floor
+    } else {
+        run(pv, load, battery, prices, None, floor).end_soc
+    };
+    let r = run(pv, load, battery, prices, plan.as_deref(), start);
     let mut year = Totals::default();
     for m in &r.totals {
         year.add(m);
@@ -199,12 +252,19 @@ pub fn simulate(pv: &[f64], load: &[f64], battery: Option<&Battery>) -> Flows {
         peak_grid_kw: r.peaks.iter().copied().fold(0.0, f64::max),
         monthly_peak_kw: r.peaks,
         monthly_load_peak_kw: r.load_peaks,
+        purchase_cost_chf: r.purchase_cost,
+        load_cost_chf: r.load_cost,
         monthly: r.totals,
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Flat 0.30 CHF/kWh purchase, 0.10 feed-in.
+    fn sim(pv: &[f64], load: &[f64], b: Option<&Battery>) -> Flows {
+        simulate(pv, load, b, &vec![0.30; HOURS_PER_YEAR], 0.10)
+    }
 
     fn battery(kwh: f64) -> Battery {
         Battery {
@@ -217,6 +277,7 @@ mod tests {
             price_chf: 0.0,
             life_years: 15,
             peak_limit_kw: None,
+            price_optimised: false,
         }
     }
 
@@ -238,7 +299,7 @@ mod tests {
     fn energy_balances_close() {
         let (pv, load) = days();
         for b in [None, Some(battery(10.0))] {
-            let f = simulate(&pv, &load, b.as_ref());
+            let f = sim(&pv, &load, b.as_ref());
             let y = f.year;
             assert!((y.direct_kwh + y.charge_kwh + y.feed_in_kwh - y.pv_kwh).abs() < 1e-6);
             assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
@@ -250,10 +311,10 @@ mod tests {
     #[test]
     fn a_battery_raises_self_consumption() {
         let (pv, load) = days();
-        let without = simulate(&pv, &load, None);
+        let without = sim(&pv, &load, None);
         // Direct: 0.5 of 2 kWh during the 5 sunny hours.
         assert!((without.self_consumption_rate - 0.25).abs() < 1e-9);
-        let with = simulate(&pv, &load, Some(&battery(10.0)));
+        let with = sim(&pv, &load, Some(&battery(10.0)));
         assert!(
             with.self_consumption_rate > 0.6,
             "{}",
@@ -280,7 +341,7 @@ mod tests {
             })
             .collect();
         let pv = vec![0.0; HOURS_PER_YEAR];
-        let without = simulate(&pv, &load, None);
+        let without = sim(&pv, &load, None);
         assert!((without.peak_grid_kw - 6.0).abs() < 1e-9);
         assert!(without
             .monthly_load_peak_kw
@@ -290,7 +351,7 @@ mod tests {
             peak_limit_kw: Some(3.0),
             ..battery(10.0)
         };
-        let f = simulate(&pv, &load, Some(&b));
+        let f = sim(&pv, &load, Some(&b));
         // 2 × 3 kWh to cut each evening, refilled from the grid under 3 kW in the night.
         assert!(f.peak_grid_kw <= 3.0 + 1e-9, "{}", f.peak_grid_kw);
         assert!(f.monthly_peak_kw.iter().all(|p| *p <= 3.0 + 1e-9));
@@ -307,7 +368,51 @@ mod tests {
             power_kw: 2.0,
             ..battery(10.0)
         };
-        let s = simulate(&pv, &load, Some(&small));
+        let s = sim(&pv, &load, Some(&small));
         assert!((s.peak_grid_kw - 4.0).abs() < 1e-9, "{}", s.peak_grid_kw);
+    }
+
+    #[test]
+    fn the_optimised_battery_buys_cheap_and_spares_the_expensive_hours() {
+        // No PV, 1 kWh every hour; 0.10 CHF/kWh at night (0–6 h), 0.40 otherwise.
+        let pv = vec![0.0; HOURS_PER_YEAR];
+        let load = vec![1.0; HOURS_PER_YEAR];
+        let prices: Vec<f64> = (0..HOURS_PER_YEAR)
+            .map(|h| if h % 24 < 6 { 0.10 } else { 0.40 })
+            .collect();
+        let without = simulate(&pv, &load, None, &prices, 0.0);
+        let b = Battery {
+            price_optimised: true,
+            ..battery(10.0)
+        };
+        let f = simulate(&pv, &load, Some(&b), &prices, 0.0);
+        let y = f.year;
+        assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
+        assert!(y.grid_charge_kwh > 2000.0, "{}", y.grid_charge_kwh);
+        // About 9 kWh shifted a day at 0.40 − 0.10/0.9: some 2.6 CHF a day.
+        let saved = without.purchase_cost_chf - f.purchase_cost_chf;
+        assert!(saved > 800.0 && saved < 1100.0, "{saved}");
+        // A flat price: nothing to gain, the battery stays put.
+        let flat = simulate(&pv, &load, Some(&b), &vec![0.30; HOURS_PER_YEAR], 0.0);
+        assert!(flat.year.grid_charge_kwh < 1e-9 && flat.year.discharge_kwh < 1e-9);
+    }
+
+    #[test]
+    fn the_optimised_battery_does_self_consumption_on_a_flat_price() {
+        let (pv, load) = days();
+        let rule = sim(&pv, &load, Some(&battery(10.0)));
+        let b = Battery {
+            price_optimised: true,
+            ..battery(10.0)
+        };
+        let opt = sim(&pv, &load, Some(&b));
+        // Stores the PV surplus for the evening as the rule does (to the level step).
+        assert!(
+            (opt.self_consumption_rate - rule.self_consumption_rate).abs() < 0.02,
+            "{} vs {}",
+            opt.self_consumption_rate,
+            rule.self_consumption_rate
+        );
+        assert!(opt.purchase_cost_chf <= rule.purchase_cost_chf + 5.0);
     }
 }

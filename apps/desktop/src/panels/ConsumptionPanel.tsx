@@ -43,7 +43,11 @@ const DEFAULT_ECONOMICS: Economics_Serialize = {
   degradation: 0.005,
   priceEscalation: 0,
   powerChfKwMonth: 0,
+  tariff: { type: 'flat' },
 };
+
+/** Starting values of the high/low tariff (the user sets the real ones). */
+const TIME_OF_USE = { type: 'timeOfUse' as const, lowChfKwh: 0, highStartH: 7, highEndH: 20 };
 
 const DEFAULT_BATTERY: Battery_Serialize = {
   capacityKwh: 10,
@@ -66,13 +70,14 @@ function economicsOf(c: Consumption): Economics_Serialize {
 function batteryOf(c: Consumption): Battery_Serialize | null {
   const b = c.battery;
   if (!b) return null;
-  const { component, modules, peakLimitKw, ...rest } = b;
+  const { component, modules, peakLimitKw, priceOptimised, ...rest } = b;
   return {
     ...DEFAULT_BATTERY,
     ...rest,
     ...(component ? { component } : {}),
     ...(modules != null ? { modules } : {}),
     ...(peakLimitKw != null ? { peakLimitKw } : {}),
+    ...(priceOptimised ? { priceOptimised } : {}),
   };
 }
 
@@ -275,15 +280,23 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
           />
           <Select
             label={t('consumption.strategy')}
-            value={b.peakLimitKw != null ? 'peak' : 'self'}
+            value={b.peakLimitKw != null ? 'peak' : b.priceOptimised ? 'price' : 'self'}
             options={[
               { value: 'self', label: t('consumption.strategySelf') },
               { value: 'peak', label: t('consumption.strategyPeak') },
+              { value: 'price', label: t('consumption.strategyPrice') },
             ]}
             onChange={(v) => {
               const next = { ...b };
               delete next.peakLimitKw;
-              void setBattery(v === 'peak' ? { ...next, peakLimitKw: PEAK_LIMIT_KW } : next);
+              delete next.priceOptimised;
+              void setBattery(
+                v === 'peak'
+                  ? { ...next, peakLimitKw: PEAK_LIMIT_KW }
+                  : v === 'price'
+                    ? { ...next, priceOptimised: true }
+                    : next,
+              );
             }}
           />
           {b.peakLimitKw != null && (
@@ -300,6 +313,7 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
         </div>
       )}
       {b?.peakLimitKw != null && <p className="panel-hint">{t('consumption.peakHint')}</p>}
+      {b?.priceOptimised && <p className="panel-hint">{t('consumption.priceHint')}</p>}
       <h3 className="panel-subtitle">{t('consumption.sizeTitle')}</h3>
       <div className="form-grid">
         <Select
@@ -373,18 +387,29 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
   );
 }
 
+type NumberKey = Exclude<keyof Economics_Serialize, 'tariff'>;
+
 function EconomicsPanel({ consumption }: { consumption: Consumption }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const e = economicsOf(consumption);
+  const tariff = e.tariff;
+  const curve = consumption.priceCurve ?? null;
+  const fmt = (v: number, digits = 3) =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
   const set = async (p: Partial<Economics_Serialize>) =>
     ok(await runCommand('apply', { type: 'SetEconomics', economics: { ...e, ...p } }));
-  const field = (
-    key: keyof Economics_Serialize,
-    unit: string,
-    decimals: number,
-    max: number,
-    scale = 1,
-  ) => (
+  const importPrices = async () => {
+    try {
+      const c = await unwrap(api.readPriceCurve(null));
+      if (c) await runCommand('apply', { type: 'SetPriceCurve', curve: c });
+    } catch (err) {
+      report(err);
+    }
+  };
+  const tou = tariff.type === 'timeOfUse' ? tariff : null;
+  const setTou = (p: Partial<typeof TIME_OF_USE>) =>
+    set({ tariff: { ...TIME_OF_USE, ...tou, ...p, type: 'timeOfUse' } });
+  const field = (key: NumberKey, unit: string, decimals: number, max: number, scale = 1) => (
     <NumberField
       key={key}
       label={t(`consumption.economics.${key}`)}
@@ -412,6 +437,93 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
         {field('priceEscalation', '%', 1, 19, 100)}
         {field('powerChfKwMonth', t('consumption.powerTariffUnit'), 2, 1000)}
       </div>
+      <h3 className="panel-subtitle">{t('consumption.tariffTitle')}</h3>
+      <div className="form-grid">
+        <Select
+          label={t('consumption.tariff')}
+          value={tariff.type}
+          options={[
+            { value: 'flat', label: t('consumption.tariffFlat') },
+            { value: 'timeOfUse', label: t('consumption.tariffTimeOfUse') },
+            { value: 'hourly', label: t('consumption.tariffHourly') },
+          ]}
+          onChange={(v) =>
+            void set({
+              tariff:
+                v === 'timeOfUse'
+                  ? { ...TIME_OF_USE, lowChfKwh: e.purchaseChfKwh }
+                  : { type: v === 'hourly' ? 'hourly' : 'flat' },
+            })
+          }
+        />
+        {tou && (
+          <>
+            <NumberField
+              label={t('consumption.lowPrice')}
+              unit="CHF/kWh"
+              decimals={4}
+              min={0}
+              max={5}
+              value={tou.lowChfKwh}
+              onCommit={(v) => (v === null ? Promise.resolve(false) : setTou({ lowChfKwh: v }))}
+            />
+            <NumberField
+              label={t('consumption.highStart')}
+              unit="h"
+              decimals={0}
+              min={0}
+              max={23}
+              value={tou.highStartH}
+              onCommit={(v) => (v === null ? Promise.resolve(false) : setTou({ highStartH: v }))}
+            />
+            <NumberField
+              label={t('consumption.highEnd')}
+              unit="h"
+              decimals={0}
+              min={1}
+              max={24}
+              value={tou.highEndH}
+              onCommit={(v) => (v === null ? Promise.resolve(false) : setTou({ highEndH: v }))}
+            />
+          </>
+        )}
+      </div>
+      {tou && <p className="panel-hint">{t('consumption.timeOfUseHint')}</p>}
+      {tariff.type === 'hourly' && (
+        <>
+          {curve ? (
+            <table className="library__table result-table">
+              <tbody>
+                <Row label={t('consumption.source')} value={curve.source} />
+                <Row
+                  label={t('consumption.priceRange')}
+                  value={`${fmt(curve.minChfKwh)} / ${fmt(curve.meanChfKwh)} / ${fmt(curve.maxChfKwh)} CHF/kWh`}
+                />
+              </tbody>
+            </table>
+          ) : (
+            <p className="panel-hint">{t('consumption.noPriceCurve')}</p>
+          )}
+          {curve && curve.filledHours > 0 && (
+            <p className="panel-hint">
+              {t('consumption.filledShort', { hours: curve.filledHours })}
+            </p>
+          )}
+          <div className="library__actions">
+            <Button variant="secondary" onClick={() => void importPrices()}>
+              {t('consumption.importPrices')}
+            </Button>
+            {curve && (
+              <Button
+                variant="secondary"
+                onClick={() => void runCommand('apply', { type: 'SetPriceCurve', curve: null })}
+              >
+                {t('consumption.removePrices')}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
       <p className="panel-hint">{t('consumption.economicsHint')}</p>
     </Panel>
   );

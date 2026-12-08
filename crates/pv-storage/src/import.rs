@@ -124,16 +124,76 @@ fn hour_of_year(month: u32, day: u32, minute_of_day: u32) -> Option<usize> {
     Some(doy as usize * 24 + (minute_of_day / 60).min(23) as usize)
 }
 
+/// An hourly price curve as 8760 values.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HourlyPrices {
+    /// [CHF/kWh].
+    pub chf_kwh: Vec<f32>,
+    pub filled_hours: u32,
+}
+
 /// Reads a load curve.
 ///
 /// # Errors
 /// [`ImportError`].
 pub fn parse_csv(text: &str) -> Result<HourlyLoad, ImportError> {
+    let s = series(text, false)?;
+    Ok(HourlyLoad {
+        hourly_kwh: s.values.into_iter().map(|x| x as f32).collect(),
+        filled_hours: s.filled,
+        step_min: s.step,
+        was_power: s.power,
+    })
+}
+
+/// Reads a price curve (spot or dynamic tariff, 15 min or hourly; the hour takes the mean,
+/// negative prices kept). Unit from the header: CHF/MWh (or EUR/MWh, taken as CHF), Rp. or
+/// ct./kWh, else CHF/kWh; without a unit, a mean above 50 is per MWh, above 2 in Rp./kWh.
+///
+/// # Errors
+/// [`ImportError`].
+pub fn parse_prices(text: &str) -> Result<HourlyPrices, ImportError> {
+    let s = series(text, true)?;
+    let mean = s.values.iter().sum::<f64>() / s.values.len().max(1) as f64;
+    let h = &s.header;
+    let scale = if h.contains("mwh") {
+        0.001
+    } else if h.contains("rp") || h.contains("ct") {
+        0.01
+    } else if h.contains("chf") || h.contains("kwh") {
+        1.0
+    } else if mean.abs() > 50.0 {
+        0.001
+    } else if mean.abs() > 2.0 {
+        0.01
+    } else {
+        1.0
+    };
+    Ok(HourlyPrices {
+        chf_kwh: s.values.into_iter().map(|x| (x * scale) as f32).collect(),
+        filled_hours: s.filled,
+    })
+}
+
+/// A time series resampled to the hours of the year.
+struct Series {
+    values: Vec<f64>,
+    filled: u32,
+    step: u32,
+    /// The header gave powers (kW).
+    power: bool,
+    /// Header lines, lower case.
+    header: String,
+}
+
+/// Energies are summed into the hour (powers converted), prices averaged.
+fn series(text: &str, price: bool) -> Result<Series, ImportError> {
     let sep = [';', '\t', ',']
         .into_iter()
         .max_by_key(|c| text.lines().take(20).filter(|l| l.contains(*c)).count())
         .unwrap_or(';');
     let mut header_power = false;
+    let mut header = String::new();
     let mut rows: Vec<(Stamp, f64)> = Vec::new();
     for line in text.lines() {
         let cols: Vec<&str> = line.split(sep).collect();
@@ -148,9 +208,11 @@ pub fn parse_csv(text: &str) -> Result<HourlyLoad, ImportError> {
         };
         let value = rest.iter().find_map(|c| parse_value(c));
         match (stamp, value) {
-            (Some(s), Some(v)) => rows.push((s, v.max(0.0))),
+            (Some(s), Some(v)) => rows.push((s, if price { v } else { v.max(0.0) })),
             _ if rows.is_empty() => {
                 let l = line.to_lowercase();
+                header.push_str(&l);
+                header.push('\n');
                 if l.contains("kw") && !l.contains("kwh") {
                     header_power = true;
                 }
@@ -173,7 +235,7 @@ pub fn parse_csv(text: &str) -> Result<HourlyLoad, ImportError> {
     if rows.len() as i64 * step < 7 * 1440 {
         return Err(ImportError::TooShort);
     }
-    let to_energy = if header_power {
+    let to_energy = if header_power && !price {
         step as f64 / 60.0
     } else {
         1.0
@@ -204,7 +266,11 @@ pub fn parse_csv(text: &str) -> Result<HourlyLoad, ImportError> {
     let mut have = vec![false; HOURS_PER_YEAR];
     for h in 0..HOURS_PER_YEAR {
         if seen[h] > 0 {
-            sum[h] *= f64::from(per_hour) / f64::from(seen[h].min(per_hour));
+            sum[h] *= if price {
+                1.0 / f64::from(seen[h])
+            } else {
+                f64::from(per_hour) / f64::from(seen[h].min(per_hour))
+            };
             have[h] = true;
         }
     }
@@ -262,11 +328,12 @@ pub fn parse_csv(text: &str) -> Result<HourlyLoad, ImportError> {
             .unwrap_or(0.0);
         filled += 1;
     }
-    Ok(HourlyLoad {
-        hourly_kwh: sum.into_iter().map(|x| x as f32).collect(),
-        filled_hours: filled,
-        step_min: step as u32,
-        was_power: header_power,
+    Ok(Series {
+        values: sum,
+        filled,
+        step: step as u32,
+        power: header_power,
+        header,
     })
 }
 
@@ -359,5 +426,35 @@ mod tests {
             parse_csv("2025-01-01 00:00;1\n2025-01-01 01:00;1\n"),
             Err(ImportError::TooShort)
         );
+    }
+
+    #[test]
+    fn a_price_curve_is_averaged_and_scaled() {
+        // Quarter hours in EUR/MWh: 80 then 120 each hour (mean 100), one negative day.
+        let mut s = String::from("Zeit;Preis [EUR/MWh]\n");
+        for d in 0..14 {
+            for q in 0..96 {
+                let v = if d == 3 {
+                    -20.0
+                } else if q % 2 == 0 {
+                    80.0
+                } else {
+                    120.0
+                };
+                s.push_str(&format!(
+                    "2025-03-{:02} {:02}:{:02};{v}\n",
+                    d + 1,
+                    q / 4,
+                    (q % 4) * 15
+                ));
+            }
+        }
+        let p = parse_prices(&s).expect("prices");
+        assert_eq!(p.chf_kwh.len(), HOURS_PER_YEAR);
+        let h = 59 * 24 + 10; // 1 March, 10:00
+        assert!((p.chf_kwh[h] - 0.1).abs() < 1e-6, "{}", p.chf_kwh[h]);
+        // 4 March: negative.
+        assert!((p.chf_kwh[h + 3 * 24] + 0.02).abs() < 1e-6);
+        assert!(p.filled_hours > 8000);
     }
 }

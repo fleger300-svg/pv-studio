@@ -1079,7 +1079,7 @@
     "choose": "Choose",
     "yearlyGain": "Yearly gain of the battery: purchases avoided minus feed-in lost (project tariffs)",
     "cyclesUnit": "cycles a year",
-    "batteryHint": "AC-coupled battery. In self-consumption it charges from the PV surplus and discharges on the deficit, never from the grid. Dynamic tariffs come later.",
+    "batteryHint": "AC-coupled battery. In self-consumption it charges from the PV surplus and discharges on the deficit, never from the grid.",
     "economicsTitle": "Economic parameters",
     "economics": {
       "investmentChf": "PV investment",
@@ -1093,7 +1093,7 @@
       "discountRate": "Discount rate",
       "degradation": "Yearly degradation",
       "priceEscalation": "Yearly purchase price increase",
-      "powerChfKwMonth": "Power tariff"
+      "powerChfKwMonth": "Monthly power tariff"
     },
     "economicsHint": "Tariffs and the subsidy depend on each project (grid operator, Pronovo): nothing is prefilled.",
     "resultsTitle": "Self-consumption and profitability",
@@ -1127,7 +1127,22 @@
     "peakLimit": "Grid draw limit",
     "peakLoad": "Peak without PV or battery",
     "gridCharge": "Charged from the grid",
-    "powerTariffUnit": "CHF/kW/month",
-    "peakHint": "Peak shaving: the battery discharges only to keep the grid draw under the limit, and recharges from the PV surplus and from the grid under the limit. Hourly steps: a 15-minute peak is averaged out."
+    "powerTariffUnit": "CHF/kW",
+    "peakHint": "Peak shaving: the battery discharges only to keep the grid draw under the limit, and recharges from the PV surplus and from the grid under the limit. Hourly steps: a 15-minute peak is averaged out.",
+    "strategyPrice": "Price-optimised (dynamic tariff)",
+    "priceHint": "Price optimisation: the battery charges (PV or grid) and discharges hour by hour to lower the bill, on the purchase tariff chosen below. The calculation knows the prices and the production in advance: this is the most a real controller with forecasts can aim for.",
+    "tariffTitle": "Purchase tariff",
+    "tariff": "Tariff type",
+    "tariffFlat": "Single price",
+    "tariffTimeOfUse": "High / low",
+    "tariffHourly": "Hourly curve",
+    "lowPrice": "Low-tariff price",
+    "highStart": "High tariff from",
+    "highEnd": "High tariff until",
+    "timeOfUseHint": "The purchase price above is the high tariff, Monday to Friday between these hours; the low tariff applies at night and at weekends.",
+    "priceRange": "Price min / mean / max",
+    "noPriceCurve": "No curve imported: the purchase price above applies at every hour.",
+    "importPrices": "Import a price curve (CSV)…",
+    "removePrices": "Remove the curve"
   }
 }

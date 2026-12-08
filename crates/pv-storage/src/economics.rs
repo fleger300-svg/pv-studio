@@ -6,9 +6,11 @@
 //! simplification) and the purchase price with its escalation. The inverter is replaced in
 //! its year; the battery at the end of each of its lives that ends inside the period.
 //!
-//! Energy savings are the bill difference: consumption minus everything bought (the
-//! battery's grid charging included, so its losses count). Power savings: the power tariff
-//! on each month's highest draw, without PV against with it, the same every year.
+//! Energy savings are the bill difference, each hour at its own price (dynamic tariffs):
+//! the consumption's cost minus the cost of everything bought (the battery's grid charging
+//! included, so its losses count). In later years the self-consumed PV degrades, valued at
+//! the consumption's mean price. Power savings: the power tariff on each month's highest
+//! draw, without PV against with it, the same every year.
 
 use pv_model::{Battery, Economics};
 use serde::{Deserialize, Serialize};
@@ -56,8 +58,12 @@ pub struct EconomicReport {
 #[must_use]
 pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> EconomicReport {
     let y1 = &flows.year;
-    // Bought beyond the PV's share: the battery's grid losses (not degraded).
-    let grid_losses = y1.load_kwh - y1.purchased_kwh() - y1.self_consumed_kwh();
+    let energy_savings = flows.load_cost_chf - flows.purchase_cost_chf;
+    let mean_price = if y1.load_kwh > 0.0 {
+        flows.load_cost_chf / y1.load_kwh
+    } else {
+        e.purchase_chf_kwh
+    };
     let power_cost = |peaks: &[f64]| peaks.iter().sum::<f64>() * e.power_chf_kw_month;
     let power_without = power_cost(&flows.monthly_load_peak_kw);
     let power_with = power_cost(&flows.monthly_peak_kw);
@@ -73,8 +79,9 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
     for y in 1..=e.lifetime_years {
         let k = f64::from(y - 1);
         let output = (1.0 - e.degradation).powf(k);
-        let price = e.purchase_chf_kwh * (1.0 + e.price_escalation).powf(k);
-        let savings = (y1.self_consumed_kwh() * output + grid_losses) * price;
+        let escalation = (1.0 + e.price_escalation).powf(k);
+        let savings =
+            (energy_savings - y1.self_consumed_kwh() * (1.0 - output) * mean_price) * escalation;
         let feed_in = y1.feed_in_kwh * output * e.feed_in_chf_kwh;
         let mut costs = e.maintenance_chf_year;
         if y == e.inverter_replacement_year {
@@ -109,9 +116,8 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
     }
     EconomicReport {
         net_investment_chf: net_investment,
-        bill_without_pv_chf: y1.load_kwh * e.purchase_chf_kwh + power_without,
-        bill_with_pv_chf: y1.purchased_kwh() * e.purchase_chf_kwh + power_with
-            - y1.feed_in_kwh * e.feed_in_chf_kwh,
+        bill_without_pv_chf: flows.load_cost_chf + power_without,
+        bill_with_pv_chf: flows.purchase_cost_chf + power_with - y1.feed_in_kwh * e.feed_in_chf_kwh,
         payback_years: payback,
         npv_chf: npv,
         lcoe_chf_kwh: if energy_pv > 0.0 {
@@ -149,6 +155,9 @@ mod tests {
             peak_grid_kw: 3.0,
             monthly_peak_kw: vec![3.0; 12],
             monthly_load_peak_kw: vec![4.0; 12],
+            // At 0.30 CHF/kWh.
+            purchase_cost_chf: 600.0,
+            load_cost_chf: 1500.0,
         }
     }
 
@@ -166,6 +175,7 @@ mod tests {
             degradation: 0.0,
             price_escalation: 0.0,
             power_chf_kw_month: 0.0,
+            tariff: pv_model::PurchaseTariff::Flat,
         }
     }
 
@@ -203,6 +213,7 @@ mod tests {
             price_chf: 8_000.0,
             life_years: 12,
             peak_limit_kw: None,
+            price_optimised: false,
         };
         let b = study(&flows(), Some(&battery), &economics());
         // Bought, then replaced in years 12 and 24.
@@ -217,7 +228,13 @@ mod tests {
             feed_in_chf_kwh: 0.0,
             ..economics()
         };
-        assert_eq!(study(&flows(), None, &e).payback_years, None);
+        // The flows priced at 0.01 CHF/kWh.
+        let f = Flows {
+            purchase_cost_chf: 20.0,
+            load_cost_chf: 50.0,
+            ..flows()
+        };
+        assert_eq!(study(&f, None, &e).payback_years, None);
     }
 
     #[test]

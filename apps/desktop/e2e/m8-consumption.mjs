@@ -6,6 +6,7 @@
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m8-consumption.mjs <output directory>
+import fs from 'node:fs';
 import path from 'node:path';
 import { check, connect, invoke, summary, waitFor } from './lib.mjs';
 
@@ -162,6 +163,77 @@ check(
   'strategy « Écrêtage de pointe » shown with its limit',
 );
 
+// Dynamic tariffs: high/low tariff, self-consumption against the price-optimised battery.
+const economics = {
+  investmentChf: 450000,
+  subsidyChf: 120000,
+  purchaseChfKwh: 0.3,
+  feedInChfKwh: 0.08,
+  maintenanceChfYear: 100,
+  inverterReplacementChf: 2000,
+  inverterReplacementYear: 15,
+  lifetimeYears: 25,
+  discountRate: 0.02,
+  degradation: 0.005,
+  priceEscalation: 0,
+  powerChfKwMonth: 15,
+};
+await apply({
+  type: 'SetEconomics',
+  economics: {
+    ...economics,
+    tariff: { type: 'timeOfUse', lowChfKwh: 0.12, highStartH: 7, highEndH: 20 },
+  },
+});
+const big = { ...s2.consumption.battery, capacityKwh: 200, powerKw: 100 };
+await apply({ type: 'SetBattery', battery: big });
+const rSelf = await invoke(page, 'consumption_report');
+await apply({ type: 'SetBattery', battery: { ...big, priceOptimised: true } });
+const rOpt = await invoke(page, 'consumption_report');
+check(
+  rOpt.flows.purchaseCostChf < rSelf.flows.purchaseCostChf - 1000 &&
+    rOpt.flows.year.gridChargeKwh > 0,
+  `high/low tariff: energy bought ${rSelf.flows.purchaseCostChf.toFixed(0)} CHF (self-consumption) -> ${rOpt.flows.purchaseCostChf.toFixed(0)} CHF (price-optimised), ${rOpt.flows.year.gridChargeKwh.toFixed(0)} kWh charged at low tariff`,
+);
+
+// An imported spot curve (EUR/MWh, quarter hours): cheap at noon and at night.
+const csv = ['Zeit;Preis [EUR/MWh]'];
+for (let d = 0; d < 365; d++) {
+  const date = new Date(Date.UTC(2025, 0, 1 + d)).toISOString().slice(0, 10);
+  for (let q = 0; q < 96; q++) {
+    const h = q / 4;
+    const v = h < 6 || (h >= 11 && h < 15) ? 40 : 160;
+    csv.push(
+      `${date} ${String(Math.floor(h)).padStart(2, '0')}:${String((q % 4) * 15).padStart(2, '0')};${v}`,
+    );
+  }
+}
+const csvPath = path.join(out, 'spot-prices.csv');
+fs.writeFileSync(csvPath, csv.join('\n'));
+const curve = await invoke(page, 'read_price_curve', { path: csvPath });
+check(
+  curve.chfKwh.length === 8760 &&
+    Math.abs(curve.chfKwh[3] - 0.04) < 1e-6 &&
+    curve.filledHours === 0,
+  'price curve read (EUR/MWh -> CHF/kWh, 15 min -> hours)',
+);
+await apply({ type: 'SetPriceCurve', curve });
+await apply({ type: 'SetEconomics', economics: { ...economics, tariff: { type: 'hourly' } } });
+const rSpot = await invoke(page, 'consumption_report');
+check(
+  rSpot.flows.loadCostChf < rSelf.flows.loadCostChf && rSpot.flows.year.gridChargeKwh > 0,
+  `spot curve: consumption ${rSpot.flows.loadCostChf.toFixed(0)} CHF without PV, ${rSpot.flows.purchaseCostChf.toFixed(0)} CHF bought`,
+);
+await hook(() => window.__pv.project.getState().reload());
+check(
+  (await page.getByLabel('Type de tarif').inputValue()) === 'hourly' &&
+    (await page.getByText('spot-prices.csv').first().isVisible()) &&
+    (await page.getByLabel('Stratégie').inputValue()) === 'price',
+  'tariff « Courbe horaire importée » and strategy « Optimisée sur les prix » shown',
+);
+await page.getByText('spot-prices.csv').first().scrollIntoViewIfNeeded();
+await page.screenshot({ path: path.join(out, 'm8-dynamic.png') });
+
 // Tariffs.
 await apply({
   type: 'SetEconomics',
@@ -205,11 +277,9 @@ await page.screenshot({ path: path.join(out, 'm8-report.png') });
 check(true, 'report: consumption section');
 await page.keyboard.press('Escape');
 
-// Undo: tariffs, peak shaving, battery size, battery.
-await invoke(page, 'undo');
-await invoke(page, 'undo');
-await invoke(page, 'undo');
-await invoke(page, 'undo');
+// Undo: tariffs, hourly tariff, price curve, optimised battery, battery, high/low tariff,
+// peak shaving, battery size, battery.
+for (let i = 0; i < 9; i++) await invoke(page, 'undo');
 const s3 = await summary(page);
 check(
   !s3.consumption.battery && s3.consumption.profile,

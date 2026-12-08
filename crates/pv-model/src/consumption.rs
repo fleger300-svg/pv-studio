@@ -96,6 +96,12 @@ pub struct Battery {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub peak_limit_kw: Option<f64>,
+    /// Dynamic tariffs (scenario 3): charged (from the PV or the grid) and discharged hour by
+    /// hour to lower the electricity bill, on the purchase tariff known in advance. Not with
+    /// `peak_limit_kw`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub price_optimised: bool,
 }
 
 fn default_battery_life() -> u32 {
@@ -113,8 +119,86 @@ impl Battery {
             && self.price_chf.is_finite()
             && self.price_chf >= 0.0
             && self.life_years >= 1
-            && self.peak_limit_kw.is_none_or(|p| p.is_finite() && p > 0.0);
+            && self.peak_limit_kw.is_none_or(|p| p.is_finite() && p > 0.0)
+            && !(self.price_optimised && self.peak_limit_kw.is_some());
         ok.then_some(()).ok_or_else(|| invalid("battery"))
+    }
+}
+
+/// How the purchase price varies over the year.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "type"
+)]
+pub enum PurchaseTariff {
+    /// `purchase_chf_kwh` at every hour.
+    #[default]
+    Flat,
+    /// High tariff (`purchase_chf_kwh`) on working days from `high_start_h` to `high_end_h`,
+    /// low tariff otherwise (the year starts on a Monday, as the load profiles).
+    TimeOfUse {
+        low_chf_kwh: f64,
+        high_start_h: u8,
+        high_end_h: u8,
+    },
+    /// The project's imported price curve (`Consumption::price_curve`); `purchase_chf_kwh`
+    /// while none is imported.
+    Hourly,
+}
+
+/// An hourly purchase price curve (e.g. spot prices with the grid charges), 8760 values.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceCurve {
+    /// File it came from (name only).
+    pub source: String,
+    /// [CHF/kWh], may be negative.
+    pub chf_kwh: Vec<f32>,
+    /// Hours that were missing and reconstructed.
+    #[serde(default)]
+    pub filled_hours: u32,
+}
+
+impl PriceCurve {
+    fn validate(&self) -> Result<(), CommandError> {
+        let ok = self.chf_kwh.len() == HOURS_PER_YEAR
+            && self
+                .chf_kwh
+                .iter()
+                .all(|x| x.is_finite() && (-10.0..=10.0).contains(x));
+        ok.then_some(()).ok_or_else(|| invalid("priceCurve"))
+    }
+
+    /// Mean price [CHF/kWh].
+    #[must_use]
+    pub fn mean(&self) -> f64 {
+        self.chf_kwh.iter().map(|&x| f64::from(x)).sum::<f64>() / self.chf_kwh.len().max(1) as f64
+    }
+}
+
+/// The price curve without its values (project summary).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceCurveSummary {
+    pub source: String,
+    pub mean_chf_kwh: f64,
+    pub min_chf_kwh: f64,
+    pub max_chf_kwh: f64,
+    pub filled_hours: u32,
+}
+
+impl From<&PriceCurve> for PriceCurveSummary {
+    fn from(c: &PriceCurve) -> Self {
+        let it = || c.chf_kwh.iter().map(|&x| f64::from(x));
+        Self {
+            source: c.source.clone(),
+            mean_chf_kwh: c.mean(),
+            min_chf_kwh: it().fold(f64::INFINITY, f64::min),
+            max_chf_kwh: it().fold(f64::NEG_INFINITY, f64::max),
+            filled_hours: c.filled_hours,
+        }
     }
 }
 
@@ -145,6 +229,8 @@ pub struct Economics {
     pub price_escalation: f64,
     /// Power tariff on the month's highest grid draw [CHF/kW/month] (0: none).
     pub power_chf_kw_month: f64,
+    /// How the purchase price varies (flat by default).
+    pub tariff: PurchaseTariff,
 }
 
 impl Default for Economics {
@@ -162,6 +248,7 @@ impl Default for Economics {
             degradation: 0.005,
             price_escalation: 0.0,
             power_chf_kw_month: 0.0,
+            tariff: PurchaseTariff::Flat,
         }
     }
 }
@@ -181,7 +268,20 @@ impl Economics {
             && (1..=50).contains(&self.lifetime_years)
             && (0.0..0.5).contains(&self.discount_rate)
             && (0.0..0.1).contains(&self.degradation)
-            && (-0.2..0.2).contains(&self.price_escalation);
+            && (-0.2..0.2).contains(&self.price_escalation)
+            && match self.tariff {
+                PurchaseTariff::Flat | PurchaseTariff::Hourly => true,
+                PurchaseTariff::TimeOfUse {
+                    low_chf_kwh,
+                    high_start_h,
+                    high_end_h,
+                } => {
+                    low_chf_kwh.is_finite()
+                        && low_chf_kwh >= 0.0
+                        && high_start_h < high_end_h
+                        && high_end_h <= 24
+                }
+            };
         ok.then_some(()).ok_or_else(|| invalid("economics"))
     }
 }
@@ -196,6 +296,9 @@ pub struct Consumption {
     #[specta(optional)]
     pub battery: Option<Battery>,
     pub economics: Economics,
+    /// Imported hourly purchase prices (used by the `Hourly` tariff).
+    #[specta(optional)]
+    pub price_curve: Option<PriceCurve>,
 }
 
 /// Validation of the parts, for the commands that replace one of them.
@@ -207,6 +310,9 @@ pub(crate) fn validate_battery(b: &Battery) -> Result<(), CommandError> {
 }
 pub(crate) fn validate_economics(e: &Economics) -> Result<(), CommandError> {
     e.validate()
+}
+pub(crate) fn validate_price_curve(c: &PriceCurve) -> Result<(), CommandError> {
+    c.validate()
 }
 
 fn invalid(field: &str) -> CommandError {
@@ -261,6 +367,8 @@ pub struct ConsumptionSummary {
     #[specta(optional)]
     pub battery: Option<Battery>,
     pub economics: Economics,
+    #[specta(optional)]
+    pub price_curve: Option<PriceCurveSummary>,
 }
 
 impl From<&Consumption> for ConsumptionSummary {
@@ -269,6 +377,7 @@ impl From<&Consumption> for ConsumptionSummary {
             profile: c.profile.as_ref().map(LoadProfileSummary::from),
             battery: c.battery.clone(),
             economics: c.economics.clone(),
+            price_curve: c.price_curve.as_ref().map(PriceCurveSummary::from),
         }
     }
 }

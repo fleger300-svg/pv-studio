@@ -275,6 +275,10 @@ pub enum Command {
     SetEconomics {
         economics: Box<crate::consumption::Economics>,
     },
+    /// Sets (or removes) the imported hourly purchase prices.
+    SetPriceCurve {
+        curve: Option<Box<crate::consumption::PriceCurve>>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -466,6 +470,9 @@ impl Command {
             Command::SetEconomics { .. } => Command::SetEconomics {
                 economics: Box::new(project.consumption.economics.clone()),
             },
+            Command::SetPriceCurve { .. } => Command::SetPriceCurve {
+                curve: project.consumption.price_curve.clone().map(Box::new),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -528,6 +535,16 @@ impl Command {
                 Ok(consumption_changed(
                     &mut project.consumption.economics,
                     (**economics).clone(),
+                ))
+            }
+            Command::SetPriceCurve { curve } => {
+                if let Some(c) = curve {
+                    crate::consumption::validate_price_curve(c)?;
+                }
+                let next = curve.as_deref().cloned();
+                Ok(consumption_changed(
+                    &mut project.consumption.price_curve,
+                    next,
                 ))
             }
             Command::SetSite { site } => {
