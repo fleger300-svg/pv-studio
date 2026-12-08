@@ -9,6 +9,7 @@
 
 pub mod cog;
 pub mod outline;
+pub mod ply;
 pub mod register;
 pub mod roofs;
 pub mod stac;
