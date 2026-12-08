@@ -169,7 +169,9 @@
     "site": {
       "network": "Federal service unreachable ({detail}). Check the Internet connection.",
       "noLocation": "Locate the project first (address).",
-      "noWeather": "No nearby MeteoSwiss station has enough hourly measurements."
+      "noWeather": "No nearby MeteoSwiss station has enough hourly measurements.",
+      "noBuilding": "Draw the project's building first: the surroundings are surveyed around it.",
+      "noSurvey": "swisstopo has no surface model here (outside Switzerland?)."
     },
     "yield": {
       "noWeather": "No weather: locate the project and download the weather (Building step).",
@@ -834,7 +836,12 @@
     "fetchHorizon": "Compute the horizon",
     "refreshHorizon": "Recompute the horizon",
     "loading": "Downloading…",
-    "attribution": "Data: © swisstopo (address, altitude, terrain), © MeteoSwiss (measurements)."
+    "attribution": "Data: © swisstopo (address, altitude, relief, surface model), © MeteoSwiss (measurements).",
+    "surroundings": "Nearby surroundings",
+    "surroundingsDone": "surveyed (200 × 200 m)",
+    "noSurroundings": "No surroundings yet: survey the neighbouring buildings, trees and terrain around the building (swissSURFACE3D surface model) for the shading.",
+    "fetchSurroundings": "Survey the surroundings",
+    "refreshSurroundings": "Survey again"
   },
   "production": {
     "title": "Production",

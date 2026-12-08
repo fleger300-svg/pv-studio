@@ -104,6 +104,18 @@ export function ProjectSitePanel() {
     }
   };
 
+  const surroundings = summary.surroundingsSource ?? null;
+  const fetchSurroundings = async () => {
+    setBusy(true);
+    try {
+      await runApplied('apply', () => unwrap(api.siteFetchSurroundings()));
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Panel title={t('location.title')}>
       <input
@@ -183,6 +195,25 @@ export function ProjectSitePanel() {
           : horizon
             ? t('location.refreshHorizon')
             : t('location.fetchHorizon')}
+      </Button>
+      {surroundings ? (
+        <>
+          <Stat label={t('location.surroundings')} value={t('location.surroundingsDone')} />
+          <p className="panel-hint">{surroundings}</p>
+        </>
+      ) : (
+        loc && <p className="panel-hint">{t('location.noSurroundings')}</p>
+      )}
+      <Button
+        variant="secondary"
+        disabled={!loc || busy || summary.buildings.length === 0}
+        onClick={() => void fetchSurroundings()}
+      >
+        {busy
+          ? t('location.loading')
+          : surroundings
+            ? t('location.refreshSurroundings')
+            : t('location.fetchSurroundings')}
       </Button>
       <p className="panel-hint">{t('location.attribution')}</p>
     </Panel>

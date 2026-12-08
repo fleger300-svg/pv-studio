@@ -407,3 +407,123 @@ pub fn site_sia_suggestion(
         })
     }))
 }
+
+/// Bytes of a file, `range` `[start, end)` or whole, cached in `file` (read from there next
+/// time: works offline).
+async fn fetch_cached(
+    client: &reqwest::Client,
+    url: &str,
+    range: Option<(u64, u64)>,
+    file: &std::path::Path,
+) -> Result<Vec<u8>, CommandError> {
+    if let Ok(b) = std::fs::read(file) {
+        return Ok(b);
+    }
+    let mut req = client.get(url);
+    if let Some((s, e)) = range {
+        req = req.header(reqwest::header::RANGE, format!("bytes={s}-{}", e - 1));
+    }
+    let r = req.send().await.map_err(network)?;
+    if !r.status().is_success() {
+        return Err(network(format!("HTTP {}", r.status().as_u16())));
+    }
+    let b = r.bytes().await.map_err(network)?.to_vec();
+    if let Some((s, e)) = range {
+        // A server ignoring the range sends the whole file.
+        if b.len() as u64 != e - s {
+            return Err(network("range"));
+        }
+    }
+    if let Some(dir) = file.parent() {
+        if std::fs::create_dir_all(dir).is_ok() {
+            let _ = std::fs::write(file, &b);
+        }
+    }
+    Ok(b)
+}
+
+fn survey_error(e: pv_survey::SurveyError) -> CommandError {
+    match e {
+        pv_survey::SurveyError::NoBuilding => CommandError::new(keys::SITE_NO_BUILDING),
+        pv_survey::SurveyError::NoData => CommandError::new(keys::SITE_NO_SURVEY),
+        other => network(other),
+    }
+}
+
+/// Surveys the surroundings of the project's buildings (neighbouring buildings, trees,
+/// terrain; 200 m square) from swisstopo's surface model swissSURFACE3D Raster, the most
+/// recent survey of each tile, and stores them in the project in place of any other: the
+/// project's own buildings are cut out. Only the needed blocks of the tiles are downloaded
+/// (cached in the app's cache dir). One undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn site_fetch_surroundings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ApplyResult, CommandError> {
+    use tauri::Manager as _;
+    let project = state.with(|store| Ok(store.project().clone()))?;
+    if project.site.location.is_none() {
+        return Err(CommandError::new(keys::SITE_NO_LOCATION));
+    }
+    let window = pv_survey::window(&project).map_err(survey_error)?;
+    let client = client()?;
+    let json = get_text(&client, &pv_survey::stac::query(window))
+        .await?
+        .ok_or_else(|| network("STAC"))?;
+    let tiles = pv_survey::stac::pick(&json, window);
+    if tiles.is_empty() {
+        return Err(CommandError::new(keys::SITE_NO_SURVEY));
+    }
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(network)?
+        .join("swisssurface3d");
+    let [w, s, e, n] = window;
+    let mut grid = pv_survey::Grid::new(w, s, e, n, pv_survey::CELL_M);
+    for t in &tiles {
+        let mut size = 65_536u64;
+        let cog = loop {
+            let head = fetch_cached(
+                &client,
+                &t.href,
+                Some((0, size)),
+                &dir.join(format!("{}_{size}.head", t.id)),
+            )
+            .await?;
+            match pv_survey::Cog::parse(&head) {
+                Ok(c) => break c,
+                Err(pv_survey::SurveyError::Truncated(need)) if size < 4 << 20 => {
+                    size = (need as u64).next_power_of_two().max(size * 2);
+                }
+                Err(other) => return Err(network(other)),
+            }
+        };
+        for i in cog.tiles_in(w, s, e, n) {
+            let range = cog.tile_range(i);
+            if range.1 <= range.0 {
+                continue;
+            }
+            let bytes = fetch_cached(
+                &client,
+                &t.href,
+                Some(range),
+                &dir.join(format!("{}_{i}.bin", t.id)),
+            )
+            .await?;
+            let values = cog.decode_tile(&bytes).map_err(network)?;
+            cog.paint(i, &values, &mut grid);
+        }
+    }
+    let mut years: Vec<u32> = tiles.iter().map(|t| t.year).collect();
+    years.sort_unstable();
+    years.dedup();
+    let years: Vec<String> = years.iter().map(u32::to_string).collect();
+    let source = format!("swisstopo swissSURFACE3D Raster ({})", years.join(", "));
+    let surroundings = pv_survey::surroundings(&grid, &project, &source).map_err(survey_error)?;
+    apply_site(&app, &state, false, |old| ProjectSite {
+        surroundings: Some(surroundings),
+        ..old.clone()
+    })
+}

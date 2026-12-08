@@ -169,7 +169,9 @@
     "site": {
       "network": "Service fédéral injoignable ({detail}). Vérifiez la connexion Internet.",
       "noLocation": "Localisez d’abord le projet (adresse).",
-      "noWeather": "Aucune station MeteoSwiss proche n’a assez de mesures horaires."
+      "noWeather": "Aucune station MeteoSwiss proche n’a assez de mesures horaires.",
+      "noBuilding": "Dessinez d’abord le bâtiment du projet : l’environnement se relève autour de lui.",
+      "noSurvey": "swisstopo n’a pas de modèle de surface ici (hors de Suisse ?)."
     },
     "yield": {
       "noWeather": "Pas de météo : localisez le projet et téléchargez la météo (étape Bâtiment).",
@@ -834,7 +836,12 @@
     "fetchHorizon": "Calculer l’horizon",
     "refreshHorizon": "Recalculer l’horizon",
     "loading": "Téléchargement…",
-    "attribution": "Données : © swisstopo (adresse, altitude, relief), © MeteoSwiss (mesures)."
+    "attribution": "Données : © swisstopo (adresse, altitude, relief, modèle de surface), © MeteoSwiss (mesures).",
+    "surroundings": "Environnement proche",
+    "surroundingsDone": "relevé (200 × 200 m)",
+    "noSurroundings": "Pas encore d’environnement : relevez les bâtiments voisins, arbres et terrain autour du bâtiment (modèle de surface swissSURFACE3D) pour l’ombrage.",
+    "fetchSurroundings": "Relever l’environnement",
+    "refreshSurroundings": "Relever à nouveau"
   },
   "production": {
     "title": "Production",

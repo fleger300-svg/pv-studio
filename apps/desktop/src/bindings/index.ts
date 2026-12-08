@@ -224,6 +224,14 @@ export const commands = {
 	 */
 	siteFetchHorizon: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_horizon")),
 	/**
+	 *  Surveys the surroundings of the project's buildings (neighbouring buildings, trees,
+	 *  terrain; 200 m square) from swisstopo's surface model swissSURFACE3D Raster, the most
+	 *  recent survey of each tile, and stores them in the project in place of any other: the
+	 *  project's own buildings are cut out. Only the needed blocks of the tiles are downloaded
+	 *  (cached in the app's cache dir). One undo step.
+	 */
+	siteFetchSurroundings: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_fetch_surroundings")),
+	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the
 	 *  coordinates of the location are sent.
@@ -3155,6 +3163,8 @@ export type ProjectSummary_Deserialize = {
 	weather?: WeatherSummary | null,
 	/**  Far horizon (relief) of the site. */
 	horizon?: Horizon | null,
+	/**  Where the surroundings' height grid comes from; `None` without one. */
+	surroundingsSource?: string | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.
@@ -3188,6 +3198,8 @@ export type ProjectSummary_Serialize = {
 	weather?: WeatherSummary | null,
 	/**  Far horizon (relief) of the site. */
 	horizon?: Horizon | null,
+	/**  Where the surroundings' height grid comes from; `None` without one. */
+	surroundingsSource?: string | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.

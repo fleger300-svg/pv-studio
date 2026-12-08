@@ -169,7 +169,9 @@
     "site": {
       "network": "Bundesdienst nicht erreichbar ({detail}). Prüfen Sie die Internetverbindung.",
       "noLocation": "Lokalisieren Sie zuerst das Projekt (Adresse).",
-      "noWeather": "Keine nahe MeteoSwiss-Station hat genug Stundenmessungen."
+      "noWeather": "Keine nahe MeteoSwiss-Station hat genug Stundenmessungen.",
+      "noBuilding": "Zeichnen Sie zuerst das Gebäude des Projekts: die Umgebung wird darum herum erfasst.",
+      "noSurvey": "swisstopo hat hier kein Oberflächenmodell (ausserhalb der Schweiz?)."
     },
     "yield": {
       "noWeather": "Keine Wetterdaten: Projekt lokalisieren und Wetterdaten herunterladen (Schritt Gebäude).",
@@ -834,7 +836,12 @@
     "fetchHorizon": "Horizont berechnen",
     "refreshHorizon": "Horizont neu berechnen",
     "loading": "Wird heruntergeladen…",
-    "attribution": "Daten: © swisstopo (Adresse, Höhe, Relief), © MeteoSwiss (Messungen)."
+    "attribution": "Daten: © swisstopo (Adresse, Höhe, Relief, Oberflächenmodell), © MeteoSwiss (Messungen).",
+    "surroundings": "Nahe Umgebung",
+    "surroundingsDone": "erfasst (200 × 200 m)",
+    "noSurroundings": "Noch keine Umgebung: Nachbargebäude, Bäume und Gelände um das Gebäude erfassen (Oberflächenmodell swissSURFACE3D) für die Verschattung.",
+    "fetchSurroundings": "Umgebung erfassen",
+    "refreshSurroundings": "Erneut erfassen"
   },
   "production": {
     "title": "Ertrag",

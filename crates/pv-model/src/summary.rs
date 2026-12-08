@@ -96,6 +96,9 @@ pub struct ProjectSummary {
     /// Far horizon (relief) of the site.
     #[specta(optional)]
     pub horizon: Option<crate::weather::Horizon>,
+    /// Where the surroundings' height grid comes from; `None` without one.
+    #[specta(optional)]
+    pub surroundings_source: Option<String>,
     /// Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
     /// for the 3-D view.
     pub objects: Vec<crate::weather::ShadingObject>,
@@ -180,6 +183,7 @@ impl ProjectSummary {
                 has_diffuse: !w.dhi_w_m2.is_empty(),
             }),
             horizon: project.site.horizon.clone(),
+            surroundings_source: project.site.surroundings.as_ref().map(|x| x.source.clone()),
             objects: project.site.objects.clone(),
             consumption: (&project.consumption).into(),
             can_undo,

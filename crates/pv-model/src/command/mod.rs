@@ -89,6 +89,8 @@ pub mod keys {
     pub const SITE_NETWORK: &str = "errors.site.network";
     pub const SITE_NO_LOCATION: &str = "errors.site.noLocation";
     pub const SITE_NO_WEATHER: &str = "errors.site.noWeather";
+    pub const SITE_NO_BUILDING: &str = "errors.site.noBuilding";
+    pub const SITE_NO_SURVEY: &str = "errors.site.noSurvey";
     /// Yield simulation (pv-solar).
     pub const YIELD_NO_WEATHER: &str = "errors.yield.noWeather";
     pub const YIELD_NO_MODULES: &str = "errors.yield.noModules";
@@ -164,6 +166,8 @@ pub mod keys {
         SITE_NETWORK,
         SITE_NO_LOCATION,
         SITE_NO_WEATHER,
+        SITE_NO_BUILDING,
+        SITE_NO_SURVEY,
         YIELD_NO_WEATHER,
         YIELD_NO_MODULES,
         CONSUMPTION_NO_PROFILE,

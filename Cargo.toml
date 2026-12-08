@@ -28,6 +28,7 @@ pv-solar = { path = "crates/pv-solar" }
 pv-cad = { path = "crates/pv-cad" }
 pv-pvsol = { path = "crates/pv-pvsol" }
 pv-storage = { path = "crates/pv-storage" }
+pv-survey = { path = "crates/pv-survey" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 thiserror = "2.0.21"

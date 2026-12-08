@@ -1,0 +1,18 @@
+[package]
+name = "pv-survey"
+description = "PV Studio 3-D survey: the surroundings of a Swiss site from swisstopo's surface model (swissSURFACE3D Raster, cloud-optimised GeoTIFF)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pv-model.workspace = true
+pv-pvsol.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+weezl = "0.2.1"
+
+[lints]
+workspace = true

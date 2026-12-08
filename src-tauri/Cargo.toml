@@ -46,6 +46,7 @@ pv-statics.workspace = true
 pv-cad.workspace = true
 pv-pvsol.workspace = true
 pv-storage.workspace = true
+pv-survey.workspace = true
 pv-graph.workspace = true
 pv-copilot.workspace = true
 pv-secrets.workspace = true

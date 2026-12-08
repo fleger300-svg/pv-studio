@@ -233,6 +233,42 @@ pub fn surroundings(
     scene_ground_m: f64,
     margin_m: f64,
 ) -> Option<Surroundings> {
+    surroundings_with(
+        h,
+        map,
+        modules,
+        footprints,
+        scene_ground_m,
+        margin_m,
+        Level::Auto,
+        "PV*SOL (modèle de surface du projet)",
+    )
+}
+
+/// How the scene's zero is placed in the height map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    /// PV*SOL's map: its base, unless the survey then stands above the modules (see
+    /// [`surroundings`]).
+    Auto,
+    /// Always the ground read around the cut-out, at `scene_ground_m` in the scene: a survey
+    /// in absolute altitudes, whose base is just its lowest point.
+    Ring,
+}
+
+/// [`surroundings`] with the vertical placing `level` and the `source` shown in reports.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn surroundings_with(
+    h: &HeightMap,
+    map: &MapSection,
+    modules: &[[f64; 4]],
+    footprints: &[Vec<[f64; 2]>],
+    scene_ground_m: f64,
+    margin_m: f64,
+    level: Level,
+    source: &str,
+) -> Option<Surroundings> {
     if ((map.rotation_deg - 180.0).abs() > 0.01) || map.width_m <= 0.0 || map.depth_m <= 0.0 {
         return None;
     }
@@ -352,7 +388,7 @@ pub fn surroundings(
             .collect(),
         0.5,
     );
-    let zero = if roof_gap.is_some_and(|g| g > MAX_ROOF_GAP_M) {
+    let zero = if level == Level::Ring || roof_gap.is_some_and(|g| g > MAX_ROOF_GAP_M) {
         percentile(ring, 0.10)? - scene_ground_m
     } else {
         h.base_m
@@ -397,7 +433,7 @@ pub fn surroundings(
         }
     }
     Some(Surroundings {
-        source: "PV*SOL (modèle de surface du projet)".to_owned(),
+        source: source.to_owned(),
         origin_east_m: west,
         origin_north_m: north,
         cell_m: cell * k as f64,
