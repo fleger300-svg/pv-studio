@@ -9,6 +9,7 @@
 
 pub mod cog;
 pub mod drone;
+pub mod obstacles;
 pub mod outline;
 pub mod ply;
 pub mod refine;

@@ -9,6 +9,7 @@
 //
 // The photos are only read. A first import takes about an hour; the reconstruction is kept
 // in the application's data, so importing the same folder again only registers it.
+import fs from 'node:fs';
 import path from 'node:path';
 import { check, connect, invoke, summary, waitFor } from './lib.mjs';
 
@@ -79,6 +80,23 @@ for (let i = 0; i < after.length; i++) {
     `  ${b.name}: tilt ${a.tiltDeg.toFixed(1)}° → ${b.tiltDeg.toFixed(1)}°, azimuth ${a.azimuthDeg.toFixed(0)}° → ${b.azimuthDeg.toFixed(1)}°, area ${polyArea(area(a)).toFixed(1)} → ${polyArea(area(b)).toFixed(1)} m²`,
   );
 }
+const obstacles = after.flatMap((f) =>
+  (f.outline?.obstacles ?? []).map((o) => ({ ...o, face: f.name })),
+);
+const byKind = {};
+for (const o of obstacles) byKind[o.kind] = (byKind[o.kind] ?? 0) + 1;
+check(obstacles.length > 0, `obstacles seen by the drone: ${JSON.stringify(byKind)}`);
+for (const o of obstacles) {
+  const us = o.footprintUv.map((p) => p[0]);
+  const vs = o.footprintUv.map((p) => p[1]);
+  const size = `${(Math.max(...us) - Math.min(...us)).toFixed(2)} × ${(Math.max(...vs) - Math.min(...vs)).toFixed(2)} m`;
+  check(true, `  ${o.face}: ${o.name} ${size}, ${o.heightM.toFixed(2)} m high`);
+}
+// The measured faces, for offline checks (example drone_obstacles).
+fs.writeFileSync(
+  path.join(out, 'm9-drone-faces.json'),
+  JSON.stringify({ location: s2.location, drone: s2.drone, faces: after }),
+);
 const b2 = s2.buildings[0];
 check(true, `eave ${b2.eaveHeightM.toFixed(2)} m, ridge ${b2.ridgeHeightM.toFixed(2)} m`);
 

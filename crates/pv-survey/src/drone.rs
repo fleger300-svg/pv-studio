@@ -309,9 +309,18 @@ pub fn register(
 /// Cell size of the drone's surface model [m].
 pub const FINE_CELL_M: f64 = 0.1;
 
+/// A fine surface model and its colours, cell by cell.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Surface {
+    pub grid: Grid,
+    /// Colour of the point at each cell's median height (black without point); a true
+    /// orthophoto of the site.
+    pub rgb: Vec<[u8; 3]>,
+}
+
 /// The registered `cloud` (metres east / north / up from `origin`) as a fine surface model
 /// over `half_m` around the origin: LV95, altitudes [m], the median height of the points
-/// of each `cell` (NaN without point).
+/// of each `cell` (NaN without point), and that point's colour.
 #[must_use]
 pub fn surface(
     cloud: &Cloud,
@@ -319,16 +328,18 @@ pub fn surface(
     reg: &Registration,
     half_m: f64,
     cell: f64,
-) -> Grid {
+) -> Surface {
     let (e0, n0) = (origin[0] + reg.shift_east_m, origin[1] + reg.shift_north_m);
     let mut grid = Grid::new(e0 - half_m, n0 - half_m, e0 + half_m, n0 + half_m, cell);
     let (cols, rows) = (grid.cols, grid.rows);
+    let mut rgb = vec![[0u8; 3]; cols * rows];
     let [a, b, c] = reg.level;
-    // (cell, altitude) sorted: each cell's points in a run, by height.
-    let mut keyed: Vec<(u32, f32)> = cloud
+    // (cell, altitude, point) sorted: each cell's points in a run, by height.
+    let mut keyed: Vec<(u32, f32, u32)> = cloud
         .xyz
         .iter()
-        .filter_map(|p| {
+        .enumerate()
+        .filter_map(|(k, p)| {
             let (x, y) = (f64::from(p[0]), f64::from(p[1]));
             let col = ((x + half_m) / cell).floor();
             let row = ((half_m - y) / cell).floor();
@@ -336,7 +347,11 @@ pub fn surface(
                 return None;
             }
             let alt = origin[2] + f64::from(p[2]) + a * x + b * y + c;
-            Some(((row as usize * cols + col as usize) as u32, alt as f32))
+            Some((
+                (row as usize * cols + col as usize) as u32,
+                alt as f32,
+                k as u32,
+            ))
         })
         .collect();
     keyed.sort_unstable_by(|p, q| p.0.cmp(&q.0).then(p.1.total_cmp(&q.1)));
@@ -346,10 +361,14 @@ pub fn surface(
         while j < keyed.len() && keyed[j].0 == keyed[i].0 {
             j += 1;
         }
-        grid.alt[keyed[i].0 as usize] = keyed[(i + j) / 2].1;
+        let (cell, alt, k) = keyed[(i + j) / 2];
+        grid.alt[cell as usize] = alt;
+        if let Some(col) = cloud.rgb.get(k as usize) {
+            rgb[cell as usize] = *col;
+        }
         i = j;
     }
-    grid
+    Surface { grid, rgb }
 }
 
 #[cfg(test)]
@@ -461,7 +480,7 @@ mod tests {
                 [0.07, 0.03, 9.0],
                 [1.05, -0.95, 3.0],
             ],
-            rgb: Vec::new(),
+            rgb: vec![[1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4]],
         };
         let reg = Registration {
             shift_east_m: 10.0,
@@ -470,7 +489,9 @@ mod tests {
             spread_m: 0.0,
             cells: 0,
         };
-        let g = surface(&cloud, [2_600_000.0, 1_200_000.0, 400.0], &reg, 2.0, 0.1);
+        let Surface { grid: g, rgb } =
+            surface(&cloud, [2_600_000.0, 1_200_000.0, 400.0], &reg, 2.0, 0.1);
+        assert_eq!(rgb[19 * 40 + 20], [2, 2, 2]);
         assert_eq!((g.cols, g.rows), (40, 40));
         assert!((g.west - 2_600_008.0).abs() < 1e-9 && (g.north - 1_199_997.0).abs() < 1e-9);
         // Median of the three points in the cell north-east of the origin.

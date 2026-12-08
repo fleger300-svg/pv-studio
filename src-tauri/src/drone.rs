@@ -350,19 +350,32 @@ fn reconstruct(
     Ok(())
 }
 
-/// The drone's fine surface model in a workspace ([`pv_survey::Grid::to_bytes`]).
+/// The drone's fine surface model in a workspace ([`pv_survey::Grid::to_bytes`]) and its
+/// colours (RGB, cell by cell).
 const FINE_FILE: &str = "surface.bin";
+const COLOUR_FILE: &str = "colour.bin";
 
-/// The fine surface model of the project's drone survey (LV95, altitudes), written at the
-/// import; made again from the dense cloud for an import that predates it.
-pub(crate) fn fine_surface(app: &AppHandle, survey: &DroneSurvey) -> Option<pv_survey::Grid> {
+fn write_surface(ws: &Path, s: &pv_survey::drone::Surface) {
+    let _ = std::fs::write(ws.join(FINE_FILE), s.grid.to_bytes());
+    let _ = std::fs::write(ws.join(COLOUR_FILE), s.rgb.concat());
+}
+
+/// The fine surface model of the project's drone survey (LV95, altitudes) and its colours,
+/// written at the import; made again from the dense cloud for an import that predates it.
+pub(crate) fn fine_surface(
+    app: &AppHandle,
+    survey: &DroneSurvey,
+) -> Option<pv_survey::drone::Surface> {
     let ws = workspace(app, &survey.id).ok()?;
-    let path = ws.join(FINE_FILE);
-    if let Some(g) = std::fs::read(&path)
+    let grid = std::fs::read(ws.join(FINE_FILE))
         .ok()
-        .and_then(|b| pv_survey::Grid::from_bytes(&b).ok())
-    {
-        return Some(g);
+        .and_then(|b| pv_survey::Grid::from_bytes(&b).ok());
+    let rgb = std::fs::read(ws.join(COLOUR_FILE)).ok();
+    if let (Some(grid), Some(rgb)) = (grid, rgb) {
+        if rgb.len() == grid.alt.len() * 3 {
+            let rgb = rgb.as_chunks::<3>().0.to_vec();
+            return Some(pv_survey::drone::Surface { grid, rgb });
+        }
     }
     let cloud =
         pv_survey::ply::read(&std::fs::read(ws.join("dense").join("scene_dense.ply")).ok()?)
@@ -379,9 +392,9 @@ pub(crate) fn fine_surface(app: &AppHandle, survey: &DroneSurvey) -> Option<pv_s
         survey.origin_north_m,
         survey.origin_altitude_m,
     ];
-    let g = pv_survey::drone::surface(&cloud, origin, &reg, HALF_M, pv_survey::drone::FINE_CELL_M);
-    let _ = std::fs::write(&path, g.to_bytes());
-    Some(g)
+    let s = pv_survey::drone::surface(&cloud, origin, &reg, HALF_M, pv_survey::drone::FINE_CELL_M);
+    write_surface(&ws, &s);
+    Some(s)
 }
 
 fn workspace(app: &AppHandle, id: &str) -> Result<PathBuf, CommandError> {
@@ -533,13 +546,13 @@ async fn import(
     let r = HALF_M + REACH_M;
     let window = [origin[0] - r, origin[1] - r, origin[0] + r, origin[1] + r];
     let (grid, _) = fetch_grid(app, &client()?, pv_survey::stac::SURFACE, window).await?;
-    let fine = ws.join(FINE_FILE);
+    let fine_ws = ws.clone();
     let reg = tauri::async_runtime::spawn_blocking(move || {
         let reg = pv_survey::drone::register(&cloud, &grid, origin, HALF_M, REACH_M)?;
         // The fine surface model the roof faces are measured on.
         let surface =
             pv_survey::drone::surface(&cloud, origin, &reg, HALF_M, pv_survey::drone::FINE_CELL_M);
-        let _ = std::fs::write(&fine, surface.to_bytes());
+        write_surface(&fine_ws, &surface);
         Some(reg)
     })
     .await

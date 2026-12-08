@@ -13,8 +13,8 @@ const EDGE_LIFT_M = 0.05;
 
 /**
  * Building walls (up to the roof, gables included), roof faces and roof obstacles: three
- * draw calls in total. Over a photographed model (`overlay`), the walls give way to the
- * photographed ones, the faces are see-through and their outlines drawn.
+ * draw calls in total. Over a photographed model (`overlay`), the walls and obstacles give
+ * way to the photographed ones, the faces are see-through and their outlines drawn.
  */
 export function Buildings({
   summary,
@@ -85,7 +85,7 @@ export function Buildings({
         />
       )}
       {edges && <lineSegments geometry={edges} material={edgeMaterial} />}
-      {obstacles && (
+      {obstacles && !overlay && (
         <mesh geometry={obstacles} material={obstacleMaterial} castShadow receiveShadow />
       )}
     </group>

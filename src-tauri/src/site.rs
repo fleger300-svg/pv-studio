@@ -645,13 +645,23 @@ pub async fn site_add_surveyed_building(
             let app = app.clone();
             let (faces, dtm, loc, name) = (faces.clone(), dtm.clone(), loc.clone(), name.clone());
             tauri::async_runtime::spawn_blocking(move || {
-                let fine = crate::drone::fine_surface(&app, &survey)?;
-                let refined = pv_survey::refine::refine(&faces, &fine);
+                let surface = crate::drone::fine_surface(&app, &survey)?;
+                let fine = &surface.grid;
+                let refined = pv_survey::refine::refine(&faces, fine);
                 if !refined.iter().any(|r| r.measured) {
                     return None;
                 }
                 let faces: Vec<_> = refined.into_iter().map(|r| r.face).collect();
-                pv_survey::roofs::building(&faces, &fine, &dtm, &loc, &name).ok()
+                let (building, mut roof_faces) =
+                    pv_survey::roofs::building(&faces, fine, &dtm, &loc, &name).ok()?;
+                // Chimneys, vents, dormers and roof windows seen by the drone.
+                for f in &mut roof_faces {
+                    let found = pv_survey::obstacles::detect(f, &surface, &loc);
+                    if let Some(o) = f.outline.as_mut() {
+                        o.obstacles = found;
+                    }
+                }
+                Some((building, roof_faces))
             })
             .await
             .map_err(network)?

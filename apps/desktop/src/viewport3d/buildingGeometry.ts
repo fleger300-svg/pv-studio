@@ -81,8 +81,8 @@ export function roofsGeometry(summary: ProjectSummary): BufferGeometry | null {
 }
 
 /**
- * The roof faces' outlines as line segments, `lift` metres above the faces (along their
- * normal): drawn over a photographed model, where the faces themselves would mingle
+ * The roof faces' outlines and their obstacles' footprints as line segments, `lift`
+ * metres above the faces (along their normal): drawn over a photographed model, where the faces themselves would mingle
  * with its surface.
  */
 export function roofEdgesGeometry(summary: ProjectSummary, lift: number): BufferGeometry | null {
@@ -92,12 +92,15 @@ export function roofEdgesGeometry(summary: ProjectSummary, lift: number): Buffer
   for (const { face, frame } of summary.roofFaces) {
     const m = roofMatrix(frame);
     const outline = faceOutline(face);
-    outline.forEach(([u, v], i) => {
-      const [u2, v2] = outline[(i + 1) % outline.length] ?? [u, v];
-      p.set(u, v, lift).applyMatrix4(m);
-      q.set(u2, v2, lift).applyMatrix4(m);
-      points.push(p.x, p.y, p.z, q.x, q.y, q.z);
-    });
+    const loops = [outline, ...(face.outline?.obstacles ?? []).map((o) => o.footprintUv)];
+    for (const loop of loops) {
+      loop.forEach(([u, v], i) => {
+        const [u2, v2] = loop[(i + 1) % loop.length] ?? [u, v];
+        p.set(u, v, lift).applyMatrix4(m);
+        q.set(u2, v2, lift).applyMatrix4(m);
+        points.push(p.x, p.y, p.z, q.x, q.y, q.z);
+      });
+    }
   }
   if (!points.length) return null;
   const g = new BufferGeometry();
