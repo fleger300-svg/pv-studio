@@ -5,6 +5,7 @@ import { Button } from '@pv/ui';
 import type {
   CablingReport,
   BomReport_Serialize,
+  ConsumptionReport_Serialize,
   FieldReport_Serialize,
   WiringReport_Serialize,
   YieldReport,
@@ -40,6 +41,7 @@ export function ReportView() {
   const [wiring, setWiring] = useState<WiringReport_Serialize | null>(null);
   const [cabling, setCabling] = useState<CablingReport | null>(null);
   const [yieldReport, setYield] = useState<YieldReport | null>(null);
+  const [consumption, setConsumption] = useState<ConsumptionReport_Serialize | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +55,12 @@ export function ReportView() {
       .then(setYield)
       .catch(() => {
         setYield(null);
+      });
+    // No profile or no weather: the report has no consumption section.
+    unwrap(api.consumptionReport())
+      .then(setConsumption)
+      .catch(() => {
+        setConsumption(null);
       });
   }, [open]);
 
@@ -340,6 +348,101 @@ export function ReportView() {
             <p className="report__note">
               {t('production.note', { source: yieldReport.weatherSource })}
             </p>
+          </>
+        )}
+
+        {consumption && (
+          <>
+            <h2>{t('consumption.resultsTitle')}</h2>
+            <table>
+              <tbody>
+                <tr>
+                  <th>{t('consumption.load')}</th>
+                  <td>{n(consumption.flows.year.loadKwh, 0)} kWh</td>
+                </tr>
+                <tr>
+                  <th>{t('consumption.selfConsumption')}</th>
+                  <td>{n(consumption.flows.selfConsumptionRate * 100)} %</td>
+                </tr>
+                <tr>
+                  <th>{t('consumption.autarky')}</th>
+                  <td>{n(consumption.flows.autarkyRate * 100)} %</td>
+                </tr>
+                <tr>
+                  <th>{t('consumption.feedIn')}</th>
+                  <td>{n(consumption.flows.year.feedInKwh, 0)} kWh</td>
+                </tr>
+                <tr>
+                  <th>{t('consumption.grid')}</th>
+                  <td>{n(consumption.flows.year.gridKwh, 0)} kWh</td>
+                </tr>
+                {summary.consumption.battery && (
+                  <>
+                    <tr>
+                      <th>{t('consumption.batteryTitle')}</th>
+                      <td>
+                        {n(summary.consumption.battery.capacityKwh)} kWh /{' '}
+                        {n(summary.consumption.battery.powerKw)} kW
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.cycles')}</th>
+                      <td>{n(consumption.flows.batteryCycles, 0)}</td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+            {consumption.withoutBattery && (
+              <p className="report__note">
+                {t('consumption.withoutBattery', {
+                  self: `${n(consumption.withoutBattery.selfConsumptionRate * 100)} %`,
+                  autarky: `${n(consumption.withoutBattery.autarkyRate * 100)} %`,
+                })}
+              </p>
+            )}
+            {(summary.consumption.economics.purchaseChfKwh ?? 0) > 0 && (
+              <>
+                <h3>{t('consumption.economicsResults')}</h3>
+                <table>
+                  <tbody>
+                    <tr>
+                      <th>{t('consumption.netInvestment')}</th>
+                      <td>{n(consumption.economics.netInvestmentChf, 0)} CHF</td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.billWithout')}</th>
+                      <td>{n(consumption.economics.billWithoutPvChf, 0)} CHF</td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.billWith')}</th>
+                      <td>{n(consumption.economics.billWithPvChf, 0)} CHF</td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.payback')}</th>
+                      <td>
+                        {consumption.economics.paybackYears != null
+                          ? `${n(consumption.economics.paybackYears)} ${t('consumption.years')}`
+                          : t('consumption.never')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.npv')}</th>
+                      <td>{n(consumption.economics.npvChf, 0)} CHF</td>
+                    </tr>
+                    <tr>
+                      <th>{t('consumption.lcoe')}</th>
+                      <td>{n(consumption.economics.lcoeChfKwh * 100)} ct./kWh</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </>
+            )}
+            {consumption.filledHours > 0 && (
+              <p className="report__note">
+                {t('consumption.filledShort', { hours: consumption.filledHours })}
+              </p>
+            )}
           </>
         )}
       </article>

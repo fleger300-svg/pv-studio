@@ -173,6 +173,17 @@ check(
 await payback.scrollIntoViewIfNeeded();
 await page.screenshot({ path: path.join(out, 'm8-consumption.png') });
 
+// The report has the consumption section.
+await page.getByRole('button', { name: 'Rapport' }).click();
+const heading = page
+  .locator('.report-overlay')
+  .getByRole('heading', { name: 'Autoconsommation et rentabilité' });
+await heading.waitFor({ timeout: 60000 });
+await heading.scrollIntoViewIfNeeded();
+await page.screenshot({ path: path.join(out, 'm8-report.png') });
+check(true, 'report: consumption section');
+await page.keyboard.press('Escape');
+
 // Undo: tariffs, battery size, battery.
 await invoke(page, 'undo');
 await invoke(page, 'undo');
