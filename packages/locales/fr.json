@@ -198,7 +198,8 @@
       "failed": "La reconstruction 3D a échoué à l’étape « {stage} » (journal : {log}).",
       "notRegistered": "Le modèle du drone ne se cale pas sur le modèle de surface swisstopo (photos trop loin de la localisation du projet ?).",
       "busy": "Une reconstruction 3D est déjà en cours.",
-      "cancelled": "Reconstruction 3D arrêtée. Importer à nouveau le même dossier reprend là où elle s’est arrêtée."
+      "cancelled": "Reconstruction 3D arrêtée. Importer à nouveau le même dossier reprend là où elle s’est arrêtée.",
+      "download": "Le téléchargement des outils de photogrammétrie a échoué ({detail})."
     }
   },
   "hud": {
@@ -1182,6 +1183,9 @@
     "reimport": "Importer un autre vol…",
     "starting": "Préparation…",
     "cancel": "Arrêter la reconstruction",
+    "install": "Installer les outils de photogrammétrie (150 Mo)",
+    "needTools": "Pour reconstruire en 3D les photos de drone, PV Studio a besoin de COLMAP (licence BSD) et d’OpenMVS (licence AGPL), téléchargés depuis leurs pages officielles et vérifiés, puis installés dans votre dossier local.",
+    "downloading": "Téléchargement : {done} / {total} Mo",
     "progress": "Étape {step}/{steps} : {stage}…",
     "long": "La reconstruction prend environ 25 minutes pour 130 photos ; vous pouvez continuer à travailler. Les photos ne sont que lues.",
     "stages": {

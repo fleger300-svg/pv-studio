@@ -53,6 +53,8 @@ pv-secrets.workspace = true
 zeroize = "1.9.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls"] }
 base64 = "0.21.7"
+sha2.workspace = true
+zip = { version = "9.6.0", default-features = false, features = ["deflate-flate2"] }
 serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true

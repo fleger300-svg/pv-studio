@@ -264,6 +264,33 @@ function DroneSection() {
     };
   }, []);
   const running = started || progress != null;
+  // Whether COLMAP and OpenMVS are there (null: not known yet).
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    void api.droneToolsReady().then(setReady);
+  }, []);
+  const install = async () => {
+    setStarted(true);
+    setProgress(null);
+    try {
+      await unwrap(api.droneInstallTools());
+      setReady(true);
+    } catch (e) {
+      report(e);
+    } finally {
+      setStarted(false);
+      setProgress(null);
+    }
+  };
+  const status = progress
+    ? progress.stage === 'download'
+      ? t('drone.downloading', { done: progress.step, total: progress.steps })
+      : t('drone.progress', {
+          step: progress.step,
+          steps: progress.steps,
+          stage: t(`drone.stages.${progress.stage}`),
+        })
+    : t('drone.starting');
   const start = async () => {
     setStarted(true);
     setProgress(null);
@@ -296,19 +323,16 @@ function DroneSection() {
       ) : (
         <p className="panel-hint">{t('drone.none')}</p>
       )}
-      <Button variant="secondary" disabled={running} onClick={() => void start()}>
-        {running
-          ? progress
-            ? t('drone.progress', {
-                step: progress.step,
-                steps: progress.steps,
-                stage: t(`drone.stages.${progress.stage}`),
-              })
-            : t('drone.starting')
-          : drone
-            ? t('drone.reimport')
-            : t('drone.import')}
-      </Button>
+      {ready === false && !running && <p className="panel-hint">{t('drone.needTools')}</p>}
+      {ready === false ? (
+        <Button variant="secondary" disabled={running} onClick={() => void install()}>
+          {running ? status : t('drone.install')}
+        </Button>
+      ) : (
+        <Button variant="secondary" disabled={running} onClick={() => void start()}>
+          {running ? status : drone ? t('drone.reimport') : t('drone.import')}
+        </Button>
+      )}
       {running && (
         <>
           <Button variant="secondary" onClick={() => void api.droneCancel()}>

@@ -264,6 +264,15 @@ export const commands = {
 	 *  while one runs).
 	 */
 	droneStatus: () => __TAURI_INVOKE<DroneProgress | null>("drone_status"),
+	/**  Whether the photogrammetry tools are installed. */
+	droneToolsReady: () => __TAURI_INVOKE<boolean>("drone_tools_ready"),
+	/**
+	 *  Downloads and unpacks the photogrammetry tools (about 150 MB) into the user's local
+	 *  application data, from the tools' official release pages; each archive is checked
+	 *  against its known SHA-256 before it is unpacked. Progress as `drone:progress` events
+	 *  (stage `download`, megabytes); stopped by [`drone_cancel`]. Windows only.
+	 */
+	droneInstallTools: () => typedError<null, CommandError>(__TAURI_INVOKE("drone_install_tools")),
 	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the

@@ -112,6 +112,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             drone::drone_ortho,
             drone::drone_cancel,
             drone::drone_status,
+            drone::drone_tools_ready,
+            drone::drone_install_tools,
             site::site_ortho,
             site::site_sia_suggestion,
             wiring::wiring_report,

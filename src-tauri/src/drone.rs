@@ -97,6 +97,159 @@ fn find_tools() -> Result<Tools, CommandError> {
     }
 }
 
+/// A tool's official release archive, pinned by its SHA-256.
+struct Archive {
+    /// Folder of the tools directory it unpacks into.
+    dir: &'static str,
+    url: &'static str,
+    sha256: &'static str,
+    bytes: u64,
+}
+
+/// COLMAP 4.2.1 without CUDA (BSD licence) and OpenMVS 2.4.0 (AGPL, run as separate
+/// programs), Windows x64, from their GitHub release pages.
+const ARCHIVES: [Archive; 2] = [
+    Archive {
+        dir: "colmap",
+        url:
+            "https://github.com/colmap/colmap/releases/download/4.2.1/colmap-x64-windows-nocuda.zip",
+        sha256: "c493d88cb4a43f21afba42cb55bf786e5434a0420e73db0ba1454c5d8b3686ae",
+        bytes: 127_731_595,
+    },
+    Archive {
+        dir: "openmvs",
+        url:
+            "https://github.com/cdcseacave/openMVS/releases/download/v2.4.0/OpenMVS_Windows_x64.zip",
+        sha256: "0c31660c15c9ebc4c106873cf67564d9570d404aef7a6403451da1b6178b2167",
+        bytes: 22_363_227,
+    },
+];
+
+/// Whether the photogrammetry tools are installed.
+#[tauri::command]
+#[specta::specta]
+pub fn drone_tools_ready() -> bool {
+    find_tools().is_ok()
+}
+
+/// Downloads and unpacks the photogrammetry tools (about 150 MB) into the user's local
+/// application data, from the tools' official release pages; each archive is checked
+/// against its known SHA-256 before it is unpacked. Progress as `drone:progress` events
+/// (stage `download`, megabytes); stopped by [`drone_cancel`]. Windows only.
+#[tauri::command]
+#[specta::specta]
+pub async fn drone_install_tools(app: AppHandle) -> Result<(), CommandError> {
+    if !cfg!(windows) {
+        return Err(CommandError::new(keys::DRONE_NO_TOOLS)
+            .with_text("dir", tools_dir().to_string_lossy().into_owned()));
+    }
+    if RUNNING.swap(true, Ordering::SeqCst) {
+        return Err(CommandError::new(keys::DRONE_BUSY));
+    }
+    CANCEL.store(false, Ordering::SeqCst);
+    let result = install(&app).await;
+    RUNNING.store(false, Ordering::SeqCst);
+    announce(
+        &app,
+        DroneProgress {
+            stage: "done".into(),
+            step: 0,
+            steps: 0,
+        },
+    );
+    result
+}
+
+fn download_error(detail: impl std::fmt::Display) -> CommandError {
+    CommandError::new(keys::DRONE_DOWNLOAD).with_text("detail", detail.to_string())
+}
+
+async fn install(app: &AppHandle) -> Result<(), CommandError> {
+    use sha2::Digest as _;
+    use std::io::Write as _;
+    let dir = tools_dir();
+    std::fs::create_dir_all(&dir).map_err(download_error)?;
+    // No overall time limit: a slow line takes long; a stalled one fails.
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .read_timeout(std::time::Duration::from_secs(60))
+        .user_agent("PV Studio")
+        .build()
+        .map_err(download_error)?;
+    let total: u64 = ARCHIVES.iter().map(|a| a.bytes).sum();
+    let mb = |b: u64| (b / 1_000_000) as u32;
+    let mut done = 0u64;
+    let mut last = u32::MAX;
+    for a in &ARCHIVES {
+        let mut r = client.get(a.url).send().await.map_err(download_error)?;
+        if !r.status().is_success() {
+            return Err(download_error(format!("HTTP {}", r.status().as_u16())));
+        }
+        let zip_path = dir.join(format!("{}.zip.part", a.dir));
+        let mut file = std::fs::File::create(&zip_path).map_err(download_error)?;
+        let mut hash = sha2::Sha256::new();
+        while let Some(chunk) = r.chunk().await.map_err(download_error)? {
+            if CANCEL.load(Ordering::SeqCst) {
+                drop(file);
+                let _ = std::fs::remove_file(&zip_path);
+                return Err(CommandError::new(keys::DRONE_CANCELLED));
+            }
+            hash.update(&chunk);
+            file.write_all(&chunk).map_err(download_error)?;
+            done += chunk.len() as u64;
+            if mb(done) != last {
+                last = mb(done);
+                announce(
+                    app,
+                    DroneProgress {
+                        stage: "download".into(),
+                        step: last,
+                        steps: mb(total),
+                    },
+                );
+            }
+        }
+        drop(file);
+        let got: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        if got != a.sha256 {
+            let _ = std::fs::remove_file(&zip_path);
+            return Err(download_error(format!("{}: SHA-256 {got}", a.url)));
+        }
+        let (zip_path, target) = (zip_path.clone(), dir.join(a.dir));
+        tauri::async_runtime::spawn_blocking(move || unpack(&zip_path, &target))
+            .await
+            .map_err(download_error)??;
+        let _ = std::fs::remove_file(dir.join(format!("{}.zip.part", a.dir)));
+    }
+    find_tools().map(|_| ())
+}
+
+/// Unpacks `zip` into `target` (emptied first); entries leaving it are refused.
+fn unpack(zip: &Path, target: &Path) -> Result<(), CommandError> {
+    let file = std::fs::File::open(zip).map_err(download_error)?;
+    let mut archive = zip::ZipArchive::new(file).map_err(download_error)?;
+    if target.exists() {
+        std::fs::remove_dir_all(target).map_err(download_error)?;
+    }
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(download_error)?;
+        let Some(name) = entry.enclosed_name() else {
+            return Err(download_error(format!("unsafe path {:?}", entry.name())));
+        };
+        let out = target.join(name);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&out).map_err(download_error)?;
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(download_error)?;
+        }
+        let mut f = std::fs::File::create(&out).map_err(download_error)?;
+        std::io::copy(&mut entry, &mut f).map_err(download_error)?;
+    }
+    Ok(())
+}
+
 fn walk_for(dir: &Path, name: &str, depth: u32) -> Option<PathBuf> {
     let entries = std::fs::read_dir(dir).ok()?;
     let mut subdirs = Vec::new();

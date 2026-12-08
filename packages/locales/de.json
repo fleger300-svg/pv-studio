@@ -198,7 +198,8 @@
       "failed": "Die 3D-Rekonstruktion ist im Schritt «{stage}» fehlgeschlagen (Protokoll: {log}).",
       "notRegistered": "Das Drohnenmodell lässt sich nicht auf das Oberflächenmodell von swisstopo einpassen (Fotos zu weit vom Projektstandort?).",
       "busy": "Eine 3D-Rekonstruktion läuft bereits.",
-      "cancelled": "3D-Rekonstruktion angehalten. Ein erneuter Import desselben Ordners setzt dort fort, wo sie angehalten wurde."
+      "cancelled": "3D-Rekonstruktion angehalten. Ein erneuter Import desselben Ordners setzt dort fort, wo sie angehalten wurde.",
+      "download": "Das Herunterladen der Photogrammetrie-Werkzeuge ist fehlgeschlagen ({detail})."
     }
   },
   "hud": {
@@ -1182,6 +1183,9 @@
     "reimport": "Anderen Flug importieren…",
     "starting": "Vorbereitung…",
     "cancel": "Rekonstruktion anhalten",
+    "install": "Photogrammetrie-Werkzeuge installieren (150 MB)",
+    "needTools": "Für die 3D-Rekonstruktion aus Drohnenfotos braucht PV Studio COLMAP (BSD-Lizenz) und OpenMVS (AGPL-Lizenz), von ihren offiziellen Seiten heruntergeladen und geprüft, dann in Ihrem lokalen Ordner installiert.",
+    "downloading": "Herunterladen: {done} / {total} MB",
     "progress": "Schritt {step}/{steps}: {stage}…",
     "long": "Die Rekonstruktion dauert für 130 Fotos etwa 25 Minuten; Sie können weiterarbeiten. Die Fotos werden nur gelesen.",
     "stages": {
