@@ -22,7 +22,7 @@ use pv_model::{
 use serde::Serialize;
 use specta::Type;
 
-use crate::geometry::{FaceKey, Formation, RowFormation, VarBuilding};
+use crate::geometry::{FaceKey, Formation, RowFormation, SceneShape, VarBuilding};
 use crate::PvsolFile;
 
 /// Something the import could not carry over, for the user (translated by `key`).
@@ -58,7 +58,7 @@ pub struct ImportOutcome {
 
 /// Margin around the modules when a roof face is sized from its formations [m].
 const FACE_MARGIN_M: f64 = 0.3;
-/// Steepest face the model accepts (a facade is imported just below vertical) [°].
+/// Steepest face the model accepts (a facade is imported just below vertical) [Â°].
 const MAX_TILT_DEG: f64 = 89.9;
 /// Shortest side of the box standing for a building without a parametric model [m].
 const MIN_FOOTPRINT_SIDE_M: f64 = 1.0;
@@ -105,10 +105,10 @@ fn face_groups<'a>(formations: &'a [Formation]) -> Vec<FaceGroup<'a>> {
             // The face is the modules' area plus a margin: a face reaching back to PV*SOL's eave
             // corner would cross the hips of a hipped roof and shade the neighbouring face.
             let shift = [FACE_MARGIN_M - lo[0], FACE_MARGIN_M - lo[1]];
-            // Facades (90°): the model takes faces strictly below vertical.
+            // Facades (90Â°): the model takes faces strictly below vertical.
             let tilt = (fs.iter().map(|f| f.tilt_deg).sum::<f64>() / n).min(MAX_TILT_DEG);
             let azimuth = fs[0].azimuth_deg;
-            // Moving the face's origin by −shift keeps every point in place.
+            // Moving the face's origin by âˆ’shift keeps every point in place.
             let fr = pv_model::RoofFrame::new([0.0; 3], tilt, azimuth);
             let origin: [f64; 3] = std::array::from_fn(|k| {
                 mean[k] - shift[0] * fr.axis_u[k] - shift[1] * fr.axis_v[k]
@@ -183,10 +183,48 @@ fn face_corners(g: &FaceGroup) -> Vec<[f64; 3]> {
     .collect()
 }
 
+/// The outline of a prism reference object (an Â« any building Â», a box) as a counter-clockwise
+/// footprint, with the prism's top [m]; `None` for a degenerate outline.
+fn prism_footprint(o: &crate::geometry::SceneObject) -> Option<(Vec<[f64; 2]>, f64)> {
+    let SceneShape::Prism {
+        outline,
+        base_m,
+        height_m,
+    } = &o.shape
+    else {
+        return None;
+    };
+    // Repeated corners (a closing point, a doubled vertex) left out.
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.05;
+    let mut fp: Vec<[f64; 2]> = Vec::with_capacity(outline.len());
+    for &p in outline {
+        if fp.last().is_none_or(|&q| !near(p, q)) {
+            fp.push(p);
+        }
+    }
+    while fp.len() > 1 && near(fp[0], fp[fp.len() - 1]) {
+        fp.pop();
+    }
+    let n = fp.len();
+    let twice_area: f64 = (0..n)
+        .map(|i| fp[i][0] * fp[(i + 1) % n][1] - fp[(i + 1) % n][0] * fp[i][1])
+        .sum();
+    if n < 3 || twice_area.abs() < 2.0 {
+        return None;
+    }
+    if twice_area < 0.0 {
+        fp.reverse();
+    }
+    // Else the rectangle around the faces (a self-crossing outline, say).
+    pv_model::roof::validate_footprint(&fp).ok()?;
+    Some((fp, base_m + height_m))
+}
+
 fn building_for(
     object: i32,
     groups: &[&FaceGroup],
     var: Option<&VarBuilding>,
+    prism: Option<(Vec<[f64; 2]>, f64)>,
     name: String,
 ) -> Building {
     let corners: Vec<[f64; 3]> = groups.iter().flat_map(|g| face_corners(g)).collect();
@@ -195,9 +233,21 @@ fn building_for(
         .map(|p| p[2])
         .fold(f64::NEG_INFINITY, f64::max);
     let lowest_face = corners.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
-    let (absolute, ground, eave) = match var {
-        Some(v) => (v.footprint.clone(), v.ground_m, v.eave_height_m),
-        None => {
+    let (absolute, ground, eave) = match (var, prism) {
+        (Some(v), _) => (v.footprint.clone(), v.ground_m, v.eave_height_m),
+        // The reference object's own outline (a triangle, an Lâ€¦): a box around the faces
+        // would stand out of it, its high back wall over the neighbouring roofs (CollÃ¨ge de
+        // la Combe: two triangular buildings). Walls from the terrain, up to the prism's top
+        // but not above the faces.
+        (None, Some((outline, prism_top))) => {
+            let ground = 0.0f64.min(lowest_face - 0.1);
+            (
+                outline,
+                ground,
+                (prism_top.min(lowest_face) - ground).max(0.1),
+            )
+        }
+        (None, None) => {
             // No parametric building: a box around the faces, on the terrain (z = 0).
             let ground = 0.0f64.min(lowest_face - 0.1);
             let flat: Vec<[f64; 2]> = corners.iter().map(|p| [p[0], p[1]]).collect();
@@ -321,8 +371,16 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
     let mut building_of_object: HashMap<i32, BuildingId> = HashMap::new();
     for (k, (object, gs)) in by_object.iter().enumerate() {
         let var = scene.and_then(|s| s.buildings.iter().find(|b| b.reference_index == *object));
-        let bname = var.map_or_else(|| format!("Bâtiment {}", k + 1), |v| v.name.clone());
-        let b = building_for(*object, gs, var, bname);
+        let bname = var.map_or_else(|| format!("BÃ¢timent {}", k + 1), |v| v.name.clone());
+        let prism = scene
+            .filter(|_| var.is_none())
+            .and_then(|s| {
+                s.objects
+                    .iter()
+                    .find(|o| o.reference_index == Some(*object))
+            })
+            .and_then(prism_footprint);
+        let b = building_for(*object, gs, var, prism, bname);
         building_of_object.insert(*object, b.id);
         commands.push(Command::UpsertBuilding {
             building: Box::new(b),
@@ -923,7 +981,7 @@ struct HalfPlan {
     array: PanelArray,
     module: Component,
     slots: Vec<ModuleSlot>,
-    /// Scene module id → its position in the array (for the wiring).
+    /// Scene module id â†’ its position in the array (for the wiring).
     refs: Vec<(String, ModuleRef)>,
 }
 
@@ -1149,7 +1207,7 @@ fn corners_in_frame(rf: &RowFormation, az0: f64, theta: f64) -> Vec<[f64; 2]> {
     let fr = pv_model::RoofFrame::new([0.0; 3], 0.0, az0);
     let (au, av) = ([fr.axis_u[0], fr.axis_u[1]], [fr.axis_v[0], fr.axis_v[1]]);
     let theta = theta.to_radians();
-    // Face axes, east/north: u at compass `theta`, v turned 90° anticlockwise.
+    // Face axes, east/north: u at compass `theta`, v turned 90Â° anticlockwise.
     let (fu, fv) = ([theta.sin(), theta.cos()], [-theta.cos(), theta.sin()]);
     let dot = |a: [f64; 2], b: [f64; 2]| a[0] * b[0] + a[1] * b[1];
     rf.rows
@@ -1233,7 +1291,7 @@ fn flat_building(
     let cy = absolute.iter().map(|p| p[1]).sum::<f64>() / n;
     Building {
         id: BuildingId::new(),
-        name: var.map_or_else(|| format!("Bâtiment ({name})"), |v| v.name.clone()),
+        name: var.map_or_else(|| format!("BÃ¢timent ({name})"), |v| v.name.clone()),
         origin: [cx, cy, ground],
         footprint: absolute.iter().map(|p| [p[0] - cx, p[1] - cy]).collect(),
         size_m: footprint_size(&absolute, azimuth_deg),
@@ -1242,5 +1300,48 @@ fn flat_building(
         roof_kind: RoofKind::Flat,
         roof: None,
         site: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::SceneObject;
+
+    fn prism(outline: Vec<[f64; 2]>) -> SceneObject {
+        SceneObject {
+            kind: 2,
+            name: "x".into(),
+            reference_index: Some(1),
+            on_object: 0,
+            shape: SceneShape::Prism {
+                outline,
+                base_m: 7.5,
+                height_m: 9.5,
+            },
+        }
+    }
+
+    #[test]
+    fn a_prism_outline_is_the_footprint() {
+        // Clockwise, with a closing corner: counter-clockwise, three corners, the top.
+        let (fp, top) = prism_footprint(&prism(vec![
+            [0.0, 0.0],
+            [0.0, 20.0],
+            [20.0, 0.0],
+            [0.0, 0.0],
+        ]))
+        .expect("triangle");
+        assert_eq!(fp.len(), 3);
+        assert!(pv_model::roof::validate_footprint(&fp).is_ok());
+        assert!((top - 17.0).abs() < 1e-9);
+        // A self-crossing outline is no footprint (the import falls back on a box).
+        assert!(prism_footprint(&prism(vec![
+            [0.0, 0.0],
+            [10.0, 10.0],
+            [10.0, 0.0],
+            [0.0, 10.0],
+        ]))
+        .is_none());
     }
 }
