@@ -29,6 +29,27 @@ describe('surroundingsGeometry', () => {
     expect(n.z).toBeCloseTo(1);
   });
 
+  it('drapes the aerial photo seen from above', () => {
+    const photo = { minEastM: 10, minNorthM: 10, sideM: 20 };
+    const g = must(surroundingsGeometry(view([100, 200, 300, 400], 2, 2), photo));
+    const uv = g.getAttribute('uv');
+    // Cell (row 1, col 0): centre (11, 17) → 5 % east, 35 % north of the photo's corner.
+    expect(uv.getX(2)).toBeCloseTo(0.05);
+    expect(uv.getY(2)).toBeCloseTo(0.35);
+    expect(must(surroundingsGeometry(view([0, 0, 0, 0], 2, 2))).getAttribute('uv')).toBeUndefined();
+  });
+
+  it('puts the walls in their own group', () => {
+    // A 10 m step between the west and east cells (2 m apart): both triangles are walls.
+    const g = must(surroundingsGeometry(view([0, 1000, 0, 1000], 2, 2)));
+    expect(g.groups).toEqual([
+      { start: 0, count: 0, materialIndex: 0 },
+      { start: 0, count: 6, materialIndex: 1 },
+    ]);
+    const flat = must(surroundingsGeometry(view([0, 50, 0, 50], 2, 2)));
+    expect(flat.groups[0]?.count).toBe(6);
+  });
+
   it('leaves the squares touching a hole out', () => {
     // 3 × 2 cells, the middle top one a hole: no square left on either side.
     expect(surroundingsGeometry(view([0, null, 0, 0, 0, 0], 3, 2))).toBeNull();

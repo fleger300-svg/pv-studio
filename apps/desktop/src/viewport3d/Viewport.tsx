@@ -290,7 +290,7 @@ function Scene({ summary, modules }: SceneProps) {
       <Buildings summary={summary} />
       <InverterMarkers summary={summary} />
       <ShadingObjects objects={summary.objects} />
-      {drawn && <Surroundings view={drawn} color={ground} />}
+      {drawn && <Surroundings view={drawn} color={ground} photo={photo} />}
       {colorMode === 'shading' && showRoof && roofMap && (
         <RoofShading summary={summary} map={roofMap} />
       )}
