@@ -175,6 +175,12 @@ fn main() {
         println!("no swisstopo grid");
         return;
     };
+    let t = std::time::Instant::now();
+    let lib = pv_survey::drone::register(&cloud, &g, [e0, n0, h0], half, reach);
+    println!(
+        "library registration ({:.1} s): {lib:?}",
+        t.elapsed().as_secs_f64()
+    );
     let k = (pv_survey::CELL_M / cell).round() as usize;
     let coarse = side / k;
     let mut drone = vec![f64::NAN; coarse * coarse];

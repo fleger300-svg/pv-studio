@@ -8,6 +8,7 @@
 //! ([`pv_pvsol::heightmap`]).
 
 pub mod cog;
+pub mod drone;
 pub mod outline;
 pub mod ply;
 pub mod register;

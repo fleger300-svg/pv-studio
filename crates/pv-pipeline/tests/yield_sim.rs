@@ -54,6 +54,7 @@ fn located(mut p: Project) -> Project {
             surroundings: None,
             horizon: None,
             objects: Vec::new(),
+            drone: None,
         }),
     }
     .apply(&mut p)

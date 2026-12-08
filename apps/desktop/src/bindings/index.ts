@@ -238,6 +238,13 @@ export const commands = {
 	 */
 	siteAddSurveyedBuilding: (at: [number, number] | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_add_surveyed_building", { at })),
 	/**
+	 *  Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
+	 *  dialog when `None`; only read), registers it on swisstopo's surface model and keeps it
+	 *  with the project. Long (about an hour on a laptop without graphics card); progress as
+	 *  `drone:progress` events. `None` when the dialog is cancelled. One undo step.
+	 */
+	droneImport: (folder: string | null) => typedError<ApplyResult_Serialize | null, CommandError>(__TAURI_INVOKE("drone_import", { folder })),
+	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the
 	 *  coordinates of the location are sent.
@@ -290,6 +297,7 @@ export const commands = {
 export const events = {
 	computeFailed: makeEvent<ComputeFailed, ComputeFailed>("compute:failed"),
 	computeState: makeEvent<ComputeState, ComputeState>("compute:state"),
+	droneProgress: makeEvent<DroneProgress, DroneProgress>("drone:progress"),
 	modelChanged: makeEvent<ModelChanged, ModelChanged>("model:changed"),
 	resultReady: makeEvent<ResultReady_Serialize, ResultReady_Deserialize>("result:ready"),
 };
@@ -1666,6 +1674,73 @@ export type Driver =
 { kind: "railBars"; layer: RailLayerKind; stock_length_m: number; 
 /**  Saw cut lost between two pieces of a bar [m]. */
 kerf_m: number };
+
+/**  Progress of a reconstruction: stage `step` of `steps` started. */
+export type DroneProgress = {
+	/**  Translatable stage key (`drone.stages.<stage>`). */
+	stage: string,
+	step: number,
+	steps: number,
+};
+
+/**
+ *  A textured 3-D model reconstructed from drone photos (photogrammetry), registered on
+ *  swisstopo's surface model. The model's axes are LV95's east, north and up; its point
+ *  `(x, y, z)` lies at LV95 `(origin + x + shift_east, origin + y + shift_north)` and at the
+ *  altitude `origin_altitude + z + level[0]·x + level[1]·y + level[2]` (the drone's GPS is
+ *  metres off and slightly tilted; the registration corrects both).
+ */
+export type DroneSurvey = DroneSurvey_Serialize | DroneSurvey_Deserialize;
+
+/**
+ *  A textured 3-D model reconstructed from drone photos (photogrammetry), registered on
+ *  swisstopo's surface model. The model's axes are LV95's east, north and up; its point
+ *  `(x, y, z)` lies at LV95 `(origin + x + shift_east, origin + y + shift_north)` and at the
+ *  altitude `origin_altitude + z + level[0]·x + level[1]·y + level[2]` (the drone's GPS is
+ *  metres off and slightly tilted; the registration corrects both).
+ */
+export type DroneSurvey_Deserialize = {
+	/**  Folder of the reconstruction in the application's data (`drone/<id>`). */
+	id: string,
+	/**  Photos used / given. */
+	photosUsed: number,
+	photos: number,
+	/**  Day of the flight (`YYYY-MM-DD`), from the photos. */
+	flightDate?: string | null,
+	originEastM: number,
+	originNorthM: number,
+	originAltitudeM: number,
+	shiftEastM: number,
+	shiftNorthM: number,
+	level: [number, number, number],
+	/**  Typical gap to swisstopo's surface model after registration (median deviation) [m]. */
+	spreadM: number,
+};
+
+/**
+ *  A textured 3-D model reconstructed from drone photos (photogrammetry), registered on
+ *  swisstopo's surface model. The model's axes are LV95's east, north and up; its point
+ *  `(x, y, z)` lies at LV95 `(origin + x + shift_east, origin + y + shift_north)` and at the
+ *  altitude `origin_altitude + z + level[0]·x + level[1]·y + level[2]` (the drone's GPS is
+ *  metres off and slightly tilted; the registration corrects both).
+ */
+export type DroneSurvey_Serialize = {
+	/**  Folder of the reconstruction in the application's data (`drone/<id>`). */
+	id: string,
+	/**  Photos used / given. */
+	photosUsed: number,
+	photos: number,
+	/**  Day of the flight (`YYYY-MM-DD`), from the photos. */
+	flightDate?: string | null,
+	originEastM: number,
+	originNorthM: number,
+	originAltitudeM: number,
+	shiftEastM: number,
+	shiftNorthM: number,
+	level: [number, number, number],
+	/**  Typical gap to swisstopo's surface model after registration (median deviation) [m]. */
+	spreadM: number,
+};
 
 /**  A ballasted east-west mounting system of the library, for the east-west picker. */
 export type EastWestSystem = {
@@ -3125,6 +3200,11 @@ export type ProjectSite_Deserialize = {
 	 *  like the surroundings.
 	 */
 	objects?: ShadingObject_Deserialize[],
+	/**
+	 *  3-D model reconstructed from drone photos (georeferenced: kept when the location
+	 *  moves).
+	 */
+	drone?: DroneSurvey_Deserialize | null,
 };
 
 /**  Location, weather and surroundings of a project. */
@@ -3143,6 +3223,11 @@ export type ProjectSite_Serialize = {
 	 *  like the surroundings.
 	 */
 	objects: ShadingObject_Serialize[],
+	/**
+	 *  3-D model reconstructed from drone photos (georeferenced: kept when the location
+	 *  moves).
+	 */
+	drone?: DroneSurvey_Serialize | null,
 };
 
 export type ProjectSummary = ProjectSummary_Serialize | ProjectSummary_Deserialize;
@@ -3171,6 +3256,8 @@ export type ProjectSummary_Deserialize = {
 	horizon?: Horizon | null,
 	/**  Where the surroundings' height grid comes from; `None` without one. */
 	surroundingsSource?: string | null,
+	/**  The drone model of the site; `None` without one. */
+	drone?: DroneSurvey_Deserialize | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.
@@ -3206,6 +3293,8 @@ export type ProjectSummary_Serialize = {
 	horizon?: Horizon | null,
 	/**  Where the surroundings' height grid comes from; `None` without one. */
 	surroundingsSource?: string | null,
+	/**  The drone model of the site; `None` without one. */
+	drone?: DroneSurvey_Serialize | null,
 	/**
 	 *  Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
 	 *  for the 3-D view.

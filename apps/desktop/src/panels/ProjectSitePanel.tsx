@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Stat } from '@pv/ui';
-import type { Place } from '../bindings';
+import { events, type DroneProgress, type Place } from '../bindings';
 import { runApplied, toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
@@ -234,7 +234,77 @@ export function ProjectSitePanel() {
             ? t('location.refreshSurroundings')
             : t('location.fetchSurroundings')}
       </Button>
+      {loc && <DroneSection />}
       <p className="panel-hint">{t('location.attribution')}</p>
     </Panel>
+  );
+}
+
+/**
+ * The textured 3-D model from drone photos: import (a folder of photos, about an hour),
+ * progress, and what the project holds.
+ */
+function DroneSection() {
+  const { t, i18n } = useTranslation();
+  const drone = useProjectStore((s) => s.summary?.drone ?? null);
+  const [progress, setProgress] = useState<DroneProgress | null>(null);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    const off = events.droneProgress.listen((e) => {
+      setProgress(e.payload);
+    });
+    return () => {
+      void off.then((f) => {
+        f();
+      });
+    };
+  }, []);
+  const start = async () => {
+    setRunning(true);
+    setProgress(null);
+    try {
+      await unwrap(api.droneImport(null));
+    } catch (e) {
+      report(e);
+    } finally {
+      setRunning(false);
+      setProgress(null);
+    }
+  };
+  const cm = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 });
+  return (
+    <>
+      {drone ? (
+        <>
+          <Stat
+            label={t('drone.title')}
+            value={t('drone.done', {
+              date: drone.flightDate ?? '—',
+              used: drone.photosUsed,
+              photos: drone.photos,
+            })}
+          />
+          <p className="panel-hint">
+            {t('drone.registered', { spread: cm.format(drone.spreadM * 100) })}
+          </p>
+        </>
+      ) : (
+        <p className="panel-hint">{t('drone.none')}</p>
+      )}
+      <Button variant="secondary" disabled={running} onClick={() => void start()}>
+        {running
+          ? progress
+            ? t('drone.progress', {
+                step: progress.step,
+                steps: progress.steps,
+                stage: t(`drone.stages.${progress.stage}`),
+              })
+            : t('drone.starting')
+          : drone
+            ? t('drone.reimport')
+            : t('drone.import')}
+      </Button>
+      {running && <p className="panel-hint">{t('drone.long')}</p>}
+    </>
   );
 }

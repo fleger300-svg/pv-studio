@@ -99,6 +99,9 @@ pub struct ProjectSummary {
     /// Where the surroundings' height grid comes from; `None` without one.
     #[specta(optional)]
     pub surroundings_source: Option<String>,
+    /// The drone model of the site; `None` without one.
+    #[specta(optional)]
+    pub drone: Option<crate::weather::DroneSurvey>,
     /// Shading objects around the buildings (trees, neighbouring buildings, roof fixtures),
     /// for the 3-D view.
     pub objects: Vec<crate::weather::ShadingObject>,
@@ -184,6 +187,7 @@ impl ProjectSummary {
             }),
             horizon: project.site.horizon.clone(),
             surroundings_source: project.site.surroundings.as_ref().map(|x| x.source.clone()),
+            drone: project.site.drone.clone(),
             objects: project.site.objects.clone(),
             consumption: (&project.consumption).into(),
             can_undo,

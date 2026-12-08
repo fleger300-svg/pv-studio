@@ -68,7 +68,8 @@
     },
     "exportDxf": "Export the plan (DXF)",
     "dxfSaved": "Plan saved: {path}",
-    "surroundings": "Surroundings (terrain, neighbouring buildings)"
+    "surroundings": "Surroundings (terrain, neighbouring buildings)",
+    "drone": "Drone 3-D model"
   },
   "viewport": {
     "label": "3D viewport",
@@ -190,6 +191,13 @@
       "noData": "No readable “date; value” line in this file.",
       "tooShort": "The load curve covers less than a week.",
       "notBattery": "This component is not a battery."
+    },
+    "drone": {
+      "noTools": "The photogrammetry tools (COLMAP, OpenMVS) were not found in {{dir}}.",
+      "noPhotos": "Not enough drone photos with a GPS position in this folder ({{count}}; at least 20 are needed).",
+      "failed": "The 3-D reconstruction failed at the “{{stage}}” step (log: {{log}}).",
+      "notRegistered": "The drone model does not line up with swisstopo's surface model (photos too far from the project location?).",
+      "busy": "A 3-D reconstruction is already running."
     }
   },
   "hud": {
@@ -1163,5 +1171,26 @@
     "noPriceCurve": "No curve imported: the purchase price above applies at every hour.",
     "importPrices": "Import a price curve (CSV)…",
     "removePrices": "Remove the curve"
+  },
+  "drone": {
+    "title": "Drone 3-D model",
+    "done": "flight of {{date}}, {{used}} of {{photos}} photos",
+    "registered": "Registered on swisstopo's surface model (typical gap {{spread}} cm). Shown in the 3-D view (Display).",
+    "none": "No drone model: import the folder of photos of a flight around the building (GPS positions in the photos).",
+    "import": "Import drone photos…",
+    "reimport": "Import another flight…",
+    "starting": "Preparing…",
+    "progress": "Step {{step}}/{{steps}}: {{stage}}…",
+    "long": "The reconstruction takes about an hour; you can keep working. The photos are only read.",
+    "stages": {
+      "features": "feature points",
+      "matching": "matching the photos",
+      "cameras": "photo positions",
+      "undistort": "preparing the images",
+      "densify": "dense point cloud",
+      "mesh": "mesh",
+      "texture": "texture",
+      "register": "registration on swisstopo"
+    }
   }
 }

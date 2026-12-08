@@ -6,6 +6,7 @@ mod bench;
 mod commands;
 mod compute;
 mod consumption;
+mod drone;
 mod export;
 mod layout;
 mod library;
@@ -107,6 +108,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             site::site_fetch_horizon,
             site::site_fetch_surroundings,
             site::site_add_surveyed_building,
+            drone::drone_import,
             site::site_ortho,
             site::site_sia_suggestion,
             wiring::wiring_report,
@@ -125,6 +127,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::ModelChanged,
             compute::ResultReady,
             compute::ComputeState,
+            drone::DroneProgress,
             compute::ComputeFailed,
         ])
         .semantic_types(semantic::Configuration::empty().enable_lossless_floats())
@@ -152,6 +155,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .invoke_handler(builder.invoke_handler())
+        .register_uri_scheme_protocol("drone", |ctx, request| {
+            drone::protocol(ctx.app_handle(), request.uri().path())
+        })
         .setup(move |app| {
             builder.mount_events(app);
             // The statics compute thread (pv-pipeline), owner of the dependency graph.

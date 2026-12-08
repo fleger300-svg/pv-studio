@@ -253,6 +253,37 @@ pub struct ProjectSite {
     /// like the surroundings.
     #[serde(default)]
     pub objects: Vec<ShadingObject>,
+    /// 3-D model reconstructed from drone photos (georeferenced: kept when the location
+    /// moves).
+    #[serde(default)]
+    #[specta(optional)]
+    pub drone: Option<DroneSurvey>,
+}
+
+/// A textured 3-D model reconstructed from drone photos (photogrammetry), registered on
+/// swisstopo's surface model. The model's axes are LV95's east, north and up; its point
+/// `(x, y, z)` lies at LV95 `(origin + x + shift_east, origin + y + shift_north)` and at the
+/// altitude `origin_altitude + z + level[0]·x + level[1]·y + level[2]` (the drone's GPS is
+/// metres off and slightly tilted; the registration corrects both).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DroneSurvey {
+    /// Folder of the reconstruction in the application's data (`drone/<id>`).
+    pub id: String,
+    /// Photos used / given.
+    pub photos_used: u32,
+    pub photos: u32,
+    /// Day of the flight (`YYYY-MM-DD`), from the photos.
+    #[specta(optional)]
+    pub flight_date: Option<String>,
+    pub origin_east_m: f64,
+    pub origin_north_m: f64,
+    pub origin_altitude_m: f64,
+    pub shift_east_m: f64,
+    pub shift_north_m: f64,
+    pub level: [f64; 3],
+    /// Typical gap to swisstopo's surface model after registration (median deviation) [m].
+    pub spread_m: f64,
 }
 
 impl ProjectSite {
@@ -282,6 +313,23 @@ impl ProjectSite {
         }
         if !self.objects.iter().all(ShadingObject::valid) {
             return Err(CommandError::new(keys::ENTITY_INVALID).with_text("field", "objects"));
+        }
+        if let Some(d) = &self.drone {
+            let numbers = [
+                d.origin_east_m,
+                d.origin_north_m,
+                d.origin_altitude_m,
+                d.shift_east_m,
+                d.shift_north_m,
+                d.spread_m,
+            ];
+            let id_ok = !d.id.is_empty()
+                && d.id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if !id_ok || !numbers.iter().chain(&d.level).all(|x| x.is_finite()) {
+                return Err(CommandError::new(keys::ENTITY_INVALID).with_text("field", "drone"));
+            }
         }
         Ok(())
     }

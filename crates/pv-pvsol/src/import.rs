@@ -343,6 +343,7 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
                 surroundings: None,
                 horizon: horizon.clone(),
                 objects: file.scene.as_ref().map_or_else(Vec::new, shading_objects),
+                drone: None,
             }),
         });
     } else {

@@ -28,6 +28,9 @@ interface ViewState {
   /** The terrain and neighbouring buildings of the surface model are drawn. */
   showSurroundings: boolean;
   setShowSurroundings: (show: boolean) => void;
+  /** The drone model is drawn (in place of the surface model's surroundings). */
+  showDrone: boolean;
+  setShowDrone: (show: boolean) => void;
   setSun: (sun: SunTime | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setTool: (tool: Tool) => void;
@@ -42,6 +45,10 @@ export const useViewStore = create<ViewState>()((set) => ({
   showSurroundings: true,
   setShowSurroundings: (showSurroundings) => {
     set({ showSurroundings });
+  },
+  showDrone: true,
+  setShowDrone: (showDrone) => {
+    set({ showDrone });
   },
   setSun: (sun) => {
     set({ sun });

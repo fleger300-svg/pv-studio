@@ -68,7 +68,8 @@
     },
     "exportDxf": "Exporter le plan (DXF)",
     "dxfSaved": "Plan enregistré : {path}",
-    "surroundings": "Environs (relief, bâtiments voisins)"
+    "surroundings": "Environs (relief, bâtiments voisins)",
+    "drone": "Modèle 3D du drone"
   },
   "viewport": {
     "label": "Vue 3D",
@@ -190,6 +191,13 @@
       "noData": "Aucune ligne « date ; valeur » lisible dans ce fichier.",
       "tooShort": "La courbe de charge couvre moins d’une semaine.",
       "notBattery": "Ce composant n’est pas une batterie."
+    },
+    "drone": {
+      "noTools": "Les outils de photogrammétrie (COLMAP, OpenMVS) sont introuvables dans {{dir}}.",
+      "noPhotos": "Pas assez de photos de drone avec position GPS dans ce dossier ({{count}} ; il en faut au moins 20).",
+      "failed": "La reconstruction 3D a échoué à l’étape « {{stage}} » (journal : {{log}}).",
+      "notRegistered": "Le modèle du drone ne se cale pas sur le modèle de surface swisstopo (photos trop loin de la localisation du projet ?).",
+      "busy": "Une reconstruction 3D est déjà en cours."
     }
   },
   "hud": {
@@ -1163,5 +1171,26 @@
     "noPriceCurve": "Aucune courbe importée : le prix d’achat ci-dessus s’applique à toutes les heures.",
     "importPrices": "Importer une courbe de prix (CSV)…",
     "removePrices": "Retirer la courbe"
+  },
+  "drone": {
+    "title": "Modèle 3D du drone",
+    "done": "vol du {{date}}, {{used}} photos sur {{photos}}",
+    "registered": "Calé sur le modèle de surface swisstopo (écart typique {{spread}} cm). Visible dans la vue 3D (Affichage).",
+    "none": "Pas de modèle de drone : importez le dossier des photos d’un vol autour du bâtiment (positions GPS dans les photos).",
+    "import": "Importer des photos de drone…",
+    "reimport": "Importer un autre vol…",
+    "starting": "Préparation…",
+    "progress": "Étape {{step}}/{{steps}} : {{stage}}…",
+    "long": "La reconstruction prend environ une heure ; vous pouvez continuer à travailler. Les photos ne sont que lues.",
+    "stages": {
+      "features": "points caractéristiques",
+      "matching": "appariement des photos",
+      "cameras": "position des photos",
+      "undistort": "préparation des images",
+      "densify": "nuage de points dense",
+      "mesh": "maillage",
+      "texture": "texture",
+      "register": "calage sur swisstopo"
+    }
   }
 }

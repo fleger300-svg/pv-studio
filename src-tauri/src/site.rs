@@ -20,11 +20,11 @@ use crate::state::AppState;
 const GEO_ADMIN: &str = "https://api3.geo.admin.ch/rest/services";
 const METEOSWISS: &str = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn";
 
-fn network(e: impl std::fmt::Display) -> CommandError {
+pub(crate) fn network(e: impl std::fmt::Display) -> CommandError {
     CommandError::new(keys::SITE_NETWORK).with_text("detail", e.to_string())
 }
 
-fn client() -> Result<reqwest::Client, CommandError> {
+pub(crate) fn client() -> Result<reqwest::Client, CommandError> {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .user_agent("PV Studio")
@@ -77,7 +77,7 @@ pub async fn site_search(text: String) -> Result<Vec<Place>, CommandError> {
 
 /// Replaces the project site by `make(old)`. `relocated`: the location changed, so its
 /// altitude is also copied into the buildings' SIA site data (same undo step).
-fn apply_site(
+pub(crate) fn apply_site(
     app: &AppHandle,
     state: &AppState,
     relocated: bool,
@@ -129,6 +129,7 @@ pub async fn site_locate(
         surroundings: None,
         horizon: None,
         objects: Vec::new(),
+        drone: old.drone.clone(),
     })
 }
 
@@ -283,6 +284,7 @@ pub async fn site_fetch_weather(
         surroundings: old.surroundings.clone(),
         horizon: old.horizon.clone(),
         objects: old.objects.clone(),
+        drone: old.drone.clone(),
     })
 }
 
@@ -453,7 +455,7 @@ fn survey_error(e: pv_survey::SurveyError) -> CommandError {
 /// The grid of `collection` (swissSURFACE3D or swissALTI3D) over the LV95 `window`, the
 /// most recent survey of each tile; only the needed blocks of the tiles are downloaded, and
 /// cached in the app's cache dir. Returns the grid and the survey years.
-async fn fetch_grid(
+pub(crate) async fn fetch_grid(
     app: &AppHandle,
     client: &reqwest::Client,
     collection: &str,

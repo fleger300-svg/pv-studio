@@ -93,6 +93,12 @@ pub mod keys {
     pub const SITE_NO_SURVEY: &str = "errors.site.noSurvey";
     pub const SITE_NO_ROOF: &str = "errors.site.noRoof";
     pub const SITE_NOT_REGISTERED: &str = "errors.site.notRegistered";
+    /// Drone photogrammetry (pv-survey, external tools).
+    pub const DRONE_NO_TOOLS: &str = "errors.drone.noTools";
+    pub const DRONE_NO_PHOTOS: &str = "errors.drone.noPhotos";
+    pub const DRONE_FAILED: &str = "errors.drone.failed";
+    pub const DRONE_NOT_REGISTERED: &str = "errors.drone.notRegistered";
+    pub const DRONE_BUSY: &str = "errors.drone.busy";
     /// Yield simulation (pv-solar).
     pub const YIELD_NO_WEATHER: &str = "errors.yield.noWeather";
     pub const YIELD_NO_MODULES: &str = "errors.yield.noModules";
@@ -172,6 +178,11 @@ pub mod keys {
         SITE_NO_SURVEY,
         SITE_NO_ROOF,
         SITE_NOT_REGISTERED,
+        DRONE_NO_TOOLS,
+        DRONE_NO_PHOTOS,
+        DRONE_FAILED,
+        DRONE_NOT_REGISTERED,
+        DRONE_BUSY,
         YIELD_NO_WEATHER,
         YIELD_NO_MODULES,
         CONSUMPTION_NO_PROFILE,

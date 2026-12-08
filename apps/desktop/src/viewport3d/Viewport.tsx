@@ -19,6 +19,8 @@ import { Buildings } from './Buildings';
 import { sceneBounds, vec3 } from './frames';
 import { PanelMeshes } from './PanelMeshes';
 import { ShadingObjects } from './ShadingObjects';
+import { DroneModel } from './DroneModel';
+import { type CropRect, cropRect } from './droneFrame';
 import { Surroundings } from './Surroundings';
 import { OrthoGround } from './OrthoGround';
 import { useOrtho } from '../editor2d/useOrtho';
@@ -86,12 +88,23 @@ function Scene({ summary, modules }: SceneProps) {
       live = false;
     };
   }, [summary]);
-  const drawn = showSurroundings ? surroundings : null;
+  // The drone model, when shown, replaces the surface model's surroundings (it shows the
+  // same buildings and trees, photographed); the shading keeps using the surface model.
+  const showDrone = useViewStore((s) => s.showDrone);
+  const drone = showDrone && summary.location ? (summary.drone ?? null) : null;
+  const drawn = showSurroundings && !drone ? surroundings : null;
   // The ground plane stays under the drawn terrain.
-  const floor = useMemo(
-    () => (drawn ? Math.min(0, (surroundingsFloor(drawn) ?? 0) - 0.05) : 0),
-    [drawn],
-  );
+  // …and under the drone model (its terrain is real: it often dips below the location).
+  const [droneFloor, setDroneFloor] = useState<number | null>(null);
+  // Cut around the buildings; a new rectangle only when it really changes.
+  const cropKey = cropRect(summary)
+    .map((v) => v.toFixed(2))
+    .join(' ');
+  const droneCrop = useMemo(() => cropKey.split(' ').map(Number) as CropRect, [cropKey]);
+  const floor = useMemo(() => {
+    if (drone) return Math.min(0, (droneFloor ?? 0) - 0.3);
+    return drawn ? Math.min(0, (surroundingsFloor(drawn) ?? 0) - 0.05) : 0;
+  }, [drawn, drone, droneFloor]);
 
   const panels = useMemo(() => new PanelMeshes(summary, modules), [summary, modules]);
   // Static shadows: light and geometry do not move with the camera, so the shadow map is
@@ -291,6 +304,14 @@ function Scene({ summary, modules }: SceneProps) {
       <InverterMarkers summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} photo={photo} />}
+      {drone && summary.location && (
+        <DroneModel
+          survey={drone}
+          location={summary.location}
+          crop={droneCrop}
+          onFloor={setDroneFloor}
+        />
+      )}
       {colorMode === 'shading' && showRoof && roofMap && (
         <RoofShading summary={summary} map={roofMap} />
       )}
