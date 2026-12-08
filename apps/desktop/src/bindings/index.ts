@@ -705,6 +705,12 @@ export type Battery_Deserialize = {
 	priceChf?: number,
 	/**  Expected life [years]; replaced at its end within the study period. */
 	lifeYears?: number,
+	/**
+	 *  Peak shaving (scenario 2): the grid draw is held under this limit [kW]; the battery
+	 *  then discharges only above it and also charges from the grid below it. `None`:
+	 *  self-consumption (scenario 1).
+	 */
+	peakLimitKw?: number | null,
 };
 
 /**  A stationary battery, AC-coupled for the energy flows. */
@@ -725,6 +731,12 @@ export type Battery_Serialize = {
 	priceChf: number,
 	/**  Expected life [years]; replaced at its end within the study period. */
 	lifeYears: number,
+	/**
+	 *  Peak shaving (scenario 2): the grid draw is held under this limit [kW]; the battery
+	 *  then discharges only above it and also charges from the grid below it. `None`:
+	 *  self-consumption (scenario 1).
+	 */
+	peakLimitKw?: number,
 };
 
 /**  Identifies a stored file (datasheet PDF) of the component library. */
@@ -1023,10 +1035,29 @@ export type CablingSettings_Serialize = {
 };
 
 /**  One year of the study. */
-export type CashFlowYear = {
+export type CashFlowYear = CashFlowYear_Serialize | CashFlowYear_Deserialize;
+
+/**  One year of the study. */
+export type CashFlowYear_Deserialize = {
 	year: number,
-	/**  Electricity not bought thanks to the self-consumed PV [CHF]. */
+	/**  Energy not bought [CHF]. */
 	savingsChf: number,
+	/**  Power tariff saved on the monthly peaks [CHF]. */
+	powerSavingsChf?: number,
+	feedInChf: number,
+	/**  Maintenance and replacements [CHF]. */
+	costsChf: number,
+	/**  Cumulative net cash flow, investment included, not discounted [CHF]. */
+	cumulativeChf: number,
+};
+
+/**  One year of the study. */
+export type CashFlowYear_Serialize = {
+	year: number,
+	/**  Energy not bought [CHF]. */
+	savingsChf: number,
+	/**  Power tariff saved on the monthly peaks [CHF]. */
+	powerSavingsChf: number,
 	feedInChf: number,
 	/**  Maintenance and replacements [CHF]. */
 	costsChf: number,
@@ -1447,9 +1478,9 @@ export type ConsumptionReport = ConsumptionReport_Serialize | ConsumptionReport_
 /**  The consumption study of a project. */
 export type ConsumptionReport_Deserialize = {
 	/**  With the project's battery (or without, if it has none). */
-	flows: Flows,
+	flows: Flows_Deserialize,
 	/**  Without battery, for comparison (`None` when the project has no battery). */
-	withoutBattery?: Flows | null,
+	withoutBattery?: Flows_Deserialize | null,
 	economics: EconomicReport_Deserialize,
 	/**  Hours of the load curve that were reconstructed. */
 	filledHours: number,
@@ -1458,9 +1489,9 @@ export type ConsumptionReport_Deserialize = {
 /**  The consumption study of a project. */
 export type ConsumptionReport_Serialize = {
 	/**  With the project's battery (or without, if it has none). */
-	flows: Flows,
+	flows: Flows_Serialize,
 	/**  Without battery, for comparison (`None` when the project has no battery). */
-	withoutBattery?: Flows | null,
+	withoutBattery?: Flows_Serialize | null,
 	economics: EconomicReport_Serialize,
 	/**  Hours of the load curve that were reconstructed. */
 	filledHours: number,
@@ -1614,7 +1645,10 @@ export type EconomicReport = EconomicReport_Serialize | EconomicReport_Deseriali
 export type EconomicReport_Deserialize = {
 	/**  Investment after the subsidy, battery included [CHF]. */
 	netInvestmentChf: number,
-	/**  Year-1 electricity bill without PV, and with it (purchases minus feed-in) [CHF]. */
+	/**
+	 *  Year-1 electricity bill without PV, and with it (purchases and power tariff minus
+	 *  feed-in) [CHF].
+	 */
 	billWithoutPvChf: number,
 	billWithPvChf: number,
 	/**  Payback time [years] (fractional), `None` beyond the study period. */
@@ -1622,14 +1656,17 @@ export type EconomicReport_Deserialize = {
 	npvChf: number,
 	/**  Levelised cost of the PV kWh [CHF/kWh]. */
 	lcoeChfKwh: number,
-	years: CashFlowYear[],
+	years: CashFlowYear_Deserialize[],
 };
 
 /**  Result of the study. */
 export type EconomicReport_Serialize = {
 	/**  Investment after the subsidy, battery included [CHF]. */
 	netInvestmentChf: number,
-	/**  Year-1 electricity bill without PV, and with it (purchases minus feed-in) [CHF]. */
+	/**
+	 *  Year-1 electricity bill without PV, and with it (purchases and power tariff minus
+	 *  feed-in) [CHF].
+	 */
 	billWithoutPvChf: number,
 	billWithPvChf: number,
 	/**  Payback time [years] (fractional), `None` beyond the study period. */
@@ -1637,7 +1674,7 @@ export type EconomicReport_Serialize = {
 	npvChf: number,
 	/**  Levelised cost of the PV kWh [CHF/kWh]. */
 	lcoeChfKwh: number,
-	years: CashFlowYear[],
+	years: CashFlowYear_Serialize[],
 };
 
 /**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
@@ -1666,6 +1703,8 @@ export type Economics_Deserialize = {
 	degradation?: number,
 	/**  Yearly change of the purchase price [-]. */
 	priceEscalation?: number,
+	/**  Power tariff on the month's highest grid draw [CHF/kW/month] (0: none). */
+	powerChfKwMonth?: number,
 };
 
 /**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
@@ -1691,6 +1730,8 @@ export type Economics_Serialize = {
 	degradation: number,
 	/**  Yearly change of the purchase price [-]. */
 	priceEscalation: number,
+	/**  Power tariff on the month's highest grid draw [CHF/kW/month] (0: none). */
+	powerChfKwMonth: number,
 };
 
 /**  Roof data of one footprint edge. */
@@ -1960,9 +2001,12 @@ export type FixationCapacity = {
 };
 
 /**  The year's flows. */
-export type Flows = {
-	year: Totals,
-	monthly: Totals[],
+export type Flows = Flows_Serialize | Flows_Deserialize;
+
+/**  The year's flows. */
+export type Flows_Deserialize = {
+	year: Totals_Deserialize,
+	monthly: Totals_Deserialize[],
 	/**  Share of the PV energy used on site [-]. */
 	selfConsumptionRate: number,
 	/**  Share of the consumption covered by the PV [-]. */
@@ -1973,6 +2017,30 @@ export type Flows = {
 	batteryCycles: number,
 	/**  Highest hourly grid draw [kW]. */
 	peakGridKw: number,
+	/**  Highest hourly grid draw of each month, battery charging included [kW]. */
+	monthlyPeakKw: number[],
+	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
+	monthlyLoadPeakKw: number[],
+};
+
+/**  The year's flows. */
+export type Flows_Serialize = {
+	year: Totals_Serialize,
+	monthly: Totals_Serialize[],
+	/**  Share of the PV energy used on site [-]. */
+	selfConsumptionRate: number,
+	/**  Share of the consumption covered by the PV [-]. */
+	autarkyRate: number,
+	/**  Battery losses (round trip) [kWh]. */
+	batteryLossKwh: number,
+	/**  Full equivalent cycles over the year (output over usable capacity). */
+	batteryCycles: number,
+	/**  Highest hourly grid draw [kW]. */
+	peakGridKw: number,
+	/**  Highest hourly grid draw of each month, battery charging included [kW]. */
+	monthlyPeakKw: number[],
+	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
+	monthlyLoadPeakKw: number[],
 };
 
 /**  A frozen bill of materials, read back for an export. */
@@ -3631,8 +3699,13 @@ export type SizeResult = {
 	selfConsumptionRate: number,
 	autarkyRate: number,
 	cycles: number,
-	/**  Year-1 gain over no battery: grid purchases avoided minus feed-in lost [CHF]. */
+	/**
+	 *  Year-1 gain over no battery: grid purchases avoided minus feed-in lost, plus the
+	 *  power tariff saved [CHF].
+	 */
 	yearlyGainChf: number,
+	/**  Highest hourly grid draw of the year [kW]. */
+	peakGridKw: number,
 };
 
 /**  Snow exposure (coefficient C_e). */
@@ -3808,7 +3881,10 @@ export type SystemStatics_Serialize = {
 export type TerrainCategory = "II" | "IIa" | "III" | "IV";
 
 /**  Energy totals of a period [kWh]. */
-export type Totals = {
+export type Totals = Totals_Serialize | Totals_Deserialize;
+
+/**  Energy totals of a period [kWh]. */
+export type Totals_Deserialize = {
 	pvKwh: number,
 	loadKwh: number,
 	/**  PV consumed directly. */
@@ -3818,7 +3894,27 @@ export type Totals = {
 	/**  Battery output to the consumption. */
 	dischargeKwh: number,
 	feedInKwh: number,
+	/**  Grid to the consumption. */
 	gridKwh: number,
+	/**  Grid to the battery (peak shaving only). */
+	gridChargeKwh?: number,
+};
+
+/**  Energy totals of a period [kWh]. */
+export type Totals_Serialize = {
+	pvKwh: number,
+	loadKwh: number,
+	/**  PV consumed directly. */
+	directKwh: number,
+	/**  PV stored (battery input). */
+	chargeKwh: number,
+	/**  Battery output to the consumption. */
+	dischargeKwh: number,
+	feedInKwh: number,
+	/**  Grid to the consumption. */
+	gridKwh: number,
+	/**  Grid to the battery (peak shaving only). */
+	gridChargeKwh: number,
 };
 
 /**  One MPP tracker. */

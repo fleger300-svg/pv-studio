@@ -5,6 +5,10 @@
 //! degradation (self-consumption and feed-in in the same proportion, a slight
 //! simplification) and the purchase price with its escalation. The inverter is replaced in
 //! its year; the battery at the end of each of its lives that ends inside the period.
+//!
+//! Energy savings are the bill difference: consumption minus everything bought (the
+//! battery's grid charging included, so its losses count). Power savings: the power tariff
+//! on each month's highest draw, without PV against with it, the same every year.
 
 use pv_model::{Battery, Economics};
 use serde::{Deserialize, Serialize};
@@ -17,8 +21,11 @@ use crate::flows::Flows;
 #[serde(rename_all = "camelCase")]
 pub struct CashFlowYear {
     pub year: u32,
-    /// Electricity not bought thanks to the self-consumed PV [CHF].
+    /// Energy not bought [CHF].
     pub savings_chf: f64,
+    /// Power tariff saved on the monthly peaks [CHF].
+    #[serde(default)]
+    pub power_savings_chf: f64,
     pub feed_in_chf: f64,
     /// Maintenance and replacements [CHF].
     pub costs_chf: f64,
@@ -32,7 +39,8 @@ pub struct CashFlowYear {
 pub struct EconomicReport {
     /// Investment after the subsidy, battery included [CHF].
     pub net_investment_chf: f64,
-    /// Year-1 electricity bill without PV, and with it (purchases minus feed-in) [CHF].
+    /// Year-1 electricity bill without PV, and with it (purchases and power tariff minus
+    /// feed-in) [CHF].
     pub bill_without_pv_chf: f64,
     pub bill_with_pv_chf: f64,
     /// Payback time [years] (fractional), `None` beyond the study period.
@@ -48,6 +56,12 @@ pub struct EconomicReport {
 #[must_use]
 pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> EconomicReport {
     let y1 = &flows.year;
+    // Bought beyond the PV's share: the battery's grid losses (not degraded).
+    let grid_losses = y1.load_kwh - y1.purchased_kwh() - y1.self_consumed_kwh();
+    let power_cost = |peaks: &[f64]| peaks.iter().sum::<f64>() * e.power_chf_kw_month;
+    let power_without = power_cost(&flows.monthly_load_peak_kw);
+    let power_with = power_cost(&flows.monthly_peak_kw);
+    let power_savings = power_without - power_with;
     let battery_price = battery.map_or(0.0, |b| b.price_chf);
     let net_investment = e.investment_chf + battery_price - e.subsidy_chf;
     let mut cumulative = -net_investment;
@@ -60,7 +74,7 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
         let k = f64::from(y - 1);
         let output = (1.0 - e.degradation).powf(k);
         let price = e.purchase_chf_kwh * (1.0 + e.price_escalation).powf(k);
-        let savings = y1.self_consumed_kwh() * output * price;
+        let savings = (y1.self_consumed_kwh() * output + grid_losses) * price;
         let feed_in = y1.feed_in_kwh * output * e.feed_in_chf_kwh;
         let mut costs = e.maintenance_chf_year;
         if y == e.inverter_replacement_year {
@@ -71,7 +85,7 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
                 costs += b.price_chf;
             }
         }
-        let net = savings + feed_in - costs;
+        let net = savings + power_savings + feed_in - costs;
         let before = cumulative;
         cumulative += net;
         if payback.is_none() && before < 0.0 && cumulative >= 0.0 && net > 0.0 {
@@ -84,6 +98,7 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
         years.push(CashFlowYear {
             year: y,
             savings_chf: savings,
+            power_savings_chf: power_savings,
             feed_in_chf: feed_in,
             costs_chf: costs,
             cumulative_chf: cumulative,
@@ -94,8 +109,9 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
     }
     EconomicReport {
         net_investment_chf: net_investment,
-        bill_without_pv_chf: y1.load_kwh * e.purchase_chf_kwh,
-        bill_with_pv_chf: y1.grid_kwh * e.purchase_chf_kwh - y1.feed_in_kwh * e.feed_in_chf_kwh,
+        bill_without_pv_chf: y1.load_kwh * e.purchase_chf_kwh + power_without,
+        bill_with_pv_chf: y1.purchased_kwh() * e.purchase_chf_kwh + power_with
+            - y1.feed_in_kwh * e.feed_in_chf_kwh,
         payback_years: payback,
         npv_chf: npv,
         lcoe_chf_kwh: if energy_pv > 0.0 {
@@ -121,6 +137,7 @@ mod tests {
             discharge_kwh: 0.0,
             feed_in_kwh: 7_000.0,
             grid_kwh: 2_000.0,
+            grid_charge_kwh: 0.0,
         };
         Flows {
             year,
@@ -130,6 +147,8 @@ mod tests {
             battery_loss_kwh: 0.0,
             battery_cycles: 0.0,
             peak_grid_kw: 3.0,
+            monthly_peak_kw: vec![3.0; 12],
+            monthly_load_peak_kw: vec![4.0; 12],
         }
     }
 
@@ -146,6 +165,7 @@ mod tests {
             discount_rate: 0.0,
             degradation: 0.0,
             price_escalation: 0.0,
+            power_chf_kw_month: 0.0,
         }
     }
 
@@ -182,6 +202,7 @@ mod tests {
             min_soc: 0.1,
             price_chf: 8_000.0,
             life_years: 12,
+            peak_limit_kw: None,
         };
         let b = study(&flows(), Some(&battery), &economics());
         // Bought, then replaced in years 12 and 24.
@@ -197,5 +218,20 @@ mod tests {
             ..economics()
         };
         assert_eq!(study(&flows(), None, &e).payback_years, None);
+    }
+
+    #[test]
+    fn the_power_tariff_counts_the_monthly_peaks() {
+        let e = Economics {
+            power_chf_kw_month: 10.0,
+            ..economics()
+        };
+        let base = study(&flows(), None, &economics());
+        let r = study(&flows(), None, &e);
+        // 12 months × (4 − 3) kW × 10 CHF.
+        assert!((r.years[0].power_savings_chf - 120.0).abs() < 1e-9);
+        assert!((r.bill_without_pv_chf - (1500.0 + 480.0)).abs() < 1e-9);
+        assert!((r.bill_with_pv_chf - (600.0 + 360.0 - 700.0)).abs() < 1e-9);
+        assert!((r.npv_chf - base.npv_chf - 25.0 * 120.0).abs() < 1e-6);
     }
 }

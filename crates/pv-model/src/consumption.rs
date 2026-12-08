@@ -90,6 +90,12 @@ pub struct Battery {
     /// Expected life [years]; replaced at its end within the study period.
     #[serde(default = "default_battery_life")]
     pub life_years: u32,
+    /// Peak shaving (scenario 2): the grid draw is held under this limit [kW]; the battery
+    /// then discharges only above it and also charges from the grid below it. `None`:
+    /// self-consumption (scenario 1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub peak_limit_kw: Option<f64>,
 }
 
 fn default_battery_life() -> u32 {
@@ -106,7 +112,8 @@ impl Battery {
             && (0.0..0.9).contains(&self.min_soc)
             && self.price_chf.is_finite()
             && self.price_chf >= 0.0
-            && self.life_years >= 1;
+            && self.life_years >= 1
+            && self.peak_limit_kw.is_none_or(|p| p.is_finite() && p > 0.0);
         ok.then_some(()).ok_or_else(|| invalid("battery"))
     }
 }
@@ -136,6 +143,8 @@ pub struct Economics {
     pub degradation: f64,
     /// Yearly change of the purchase price [-].
     pub price_escalation: f64,
+    /// Power tariff on the month's highest grid draw [CHF/kW/month] (0: none).
+    pub power_chf_kw_month: f64,
 }
 
 impl Default for Economics {
@@ -152,6 +161,7 @@ impl Default for Economics {
             discount_rate: 0.02,
             degradation: 0.005,
             price_escalation: 0.0,
+            power_chf_kw_month: 0.0,
         }
     }
 }
@@ -165,6 +175,7 @@ impl Economics {
             self.feed_in_chf_kwh,
             self.maintenance_chf_year,
             self.inverter_replacement_chf,
+            self.power_chf_kw_month,
         ];
         let ok = money.iter().all(|v| v.is_finite() && *v >= 0.0)
             && (1..=50).contains(&self.lifetime_years)

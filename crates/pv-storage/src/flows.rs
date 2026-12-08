@@ -1,11 +1,18 @@
 //! Hourly energy flows between the PV system, the site's consumption, an AC-coupled
-//! battery and the grid (scenario 1 of the architecture: self-consumption).
+//! battery and the grid.
 //!
-//! Rule: the PV feeds the consumption first; the surplus charges the battery (power and
-//! capacity limits), the rest is fed in; a deficit is covered by the battery down to its
-//! reserve, then by the grid. The round-trip efficiency is split evenly between charge and
-//! discharge. The year is run twice so the state of charge on 1 January is the one of
-//! 31 December (no free energy from an initially full or empty battery).
+//! - **Self-consumption** (scenario 1): the PV feeds the consumption first; the surplus
+//!   charges the battery (power and capacity limits), the rest is fed in; a deficit is
+//!   covered by the battery down to its reserve, then by the grid. Never charged from the
+//!   grid.
+//! - **Peak shaving** (scenario 2, the battery has a `peak_limit_kw`): the battery
+//!   discharges only to hold the grid draw under the limit; it charges on the PV surplus and
+//!   from the grid as long as the draw stays under the limit, so it is full for the next
+//!   peak. Hourly steps: a peak shorter than an hour (15-min metering) is averaged out.
+//!
+//! The round-trip efficiency is split evenly between charge and discharge. The year is run
+//! twice so the state of charge on 1 January is the one of 31 December (no free energy from
+//! an initially full or empty battery).
 
 use pv_model::{Battery, HOURS_PER_YEAR};
 use serde::{Deserialize, Serialize};
@@ -26,7 +33,11 @@ pub struct Totals {
     /// Battery output to the consumption.
     pub discharge_kwh: f64,
     pub feed_in_kwh: f64,
+    /// Grid to the consumption.
     pub grid_kwh: f64,
+    /// Grid to the battery (peak shaving only).
+    #[serde(default)]
+    pub grid_charge_kwh: f64,
 }
 
 impl Totals {
@@ -38,12 +49,26 @@ impl Totals {
         self.discharge_kwh += o.discharge_kwh;
         self.feed_in_kwh += o.feed_in_kwh;
         self.grid_kwh += o.grid_kwh;
+        self.grid_charge_kwh += o.grid_charge_kwh;
     }
 
-    /// PV used on site (directly or through the battery) [kWh].
+    /// PV used on site (directly or through the battery) [kWh]. With grid charging, part of
+    /// the battery output is grid energy: counted pro rata of the battery inputs.
     #[must_use]
     pub fn self_consumed_kwh(&self) -> f64 {
-        self.direct_kwh + self.discharge_kwh
+        let stored = self.charge_kwh + self.grid_charge_kwh;
+        let pv_share = if stored > 0.0 {
+            self.charge_kwh / stored
+        } else {
+            1.0
+        };
+        self.direct_kwh + self.discharge_kwh * pv_share
+    }
+
+    /// Everything bought from the grid [kWh].
+    #[must_use]
+    pub fn purchased_kwh(&self) -> f64 {
+        self.grid_kwh + self.grid_charge_kwh
     }
 }
 
@@ -63,6 +88,10 @@ pub struct Flows {
     pub battery_cycles: f64,
     /// Highest hourly grid draw [kW].
     pub peak_grid_kw: f64,
+    /// Highest hourly grid draw of each month, battery charging included [kW].
+    pub monthly_peak_kw: Vec<f64>,
+    /// Highest hourly consumption of each month (the draw without PV nor battery) [kW].
+    pub monthly_load_peak_kw: Vec<f64>,
 }
 
 fn month_of(h: usize) -> usize {
@@ -78,14 +107,16 @@ fn month_of(h: usize) -> usize {
 
 struct Run {
     totals: Vec<Totals>,
-    peak: f64,
+    peaks: Vec<f64>,
+    load_peaks: Vec<f64>,
     end_soc: f64,
 }
 
 fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> Run {
     let mut monthly = vec![Totals::default(); 12];
+    let mut peaks = vec![0.0f64; 12];
+    let mut load_peaks = vec![0.0f64; 12];
     let mut soc = start_soc;
-    let mut peak: f64 = 0.0;
     let (cap, power, eta, floor) = battery.map_or((0.0, 0.0, 1.0, 0.0), |b| {
         (
             b.capacity_kwh,
@@ -94,14 +125,30 @@ fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> R
             b.min_soc * b.capacity_kwh,
         )
     });
+    let limit = battery.and_then(|b| b.peak_limit_kw);
     for h in 0..HOURS_PER_YEAR.min(pv.len()).min(load.len()) {
         let (p, l) = (pv[h].max(0.0), load[h].max(0.0));
         let direct = p.min(l);
         let (surplus, deficit) = (p - direct, l - direct);
         let charge = surplus.min(power).min(((cap - soc) / eta).max(0.0));
         soc += charge * eta;
-        let discharge = deficit.min(power).min(((soc - floor) * eta).max(0.0));
+        let wanted = match limit {
+            Some(lim) => (deficit - lim).max(0.0),
+            None => deficit,
+        };
+        let discharge = wanted.min(power).min(((soc - floor) * eta).max(0.0));
         soc -= discharge / eta;
+        let grid = deficit - discharge;
+        // Peak shaving: refill from the grid within the headroom under the limit (an hour
+        // that discharged has no headroom).
+        let grid_charge = match limit {
+            Some(lim) if discharge <= 0.0 => (lim - grid)
+                .max(0.0)
+                .min((power - charge).max(0.0))
+                .min(((cap - soc) / eta).max(0.0)),
+            _ => 0.0,
+        };
+        soc += grid_charge * eta;
         let t = Totals {
             pv_kwh: p,
             load_kwh: l,
@@ -109,14 +156,18 @@ fn run(pv: &[f64], load: &[f64], battery: Option<&Battery>, start_soc: f64) -> R
             charge_kwh: charge,
             discharge_kwh: discharge,
             feed_in_kwh: surplus - charge,
-            grid_kwh: deficit - discharge,
+            grid_kwh: grid,
+            grid_charge_kwh: grid_charge,
         };
-        peak = peak.max(t.grid_kwh);
-        monthly[month_of(h)].add(&t);
+        let m = month_of(h);
+        peaks[m] = peaks[m].max(grid + grid_charge);
+        load_peaks[m] = load_peaks[m].max(l);
+        monthly[m].add(&t);
     }
     Run {
         totals: monthly,
-        peak,
+        peaks,
+        load_peaks,
         end_soc: soc,
     }
 }
@@ -140,16 +191,17 @@ pub fn simulate(pv: &[f64], load: &[f64], battery: Option<&Battery>) -> Flows {
         // Stored minus delivered, corrected by the (small) change of state of charge.
         battery_loss_kwh: battery.map_or(0.0, |b| {
             let eta = b.round_trip_efficiency.sqrt();
-            year.charge_kwh - year.discharge_kwh - (r.end_soc - start) / eta
+            year.charge_kwh + year.grid_charge_kwh - year.discharge_kwh - (r.end_soc - start) / eta
         }),
         battery_cycles: battery.map_or(0.0, |b| {
             ratio(year.discharge_kwh, b.capacity_kwh * (1.0 - b.min_soc))
         }),
-        peak_grid_kw: r.peak,
+        peak_grid_kw: r.peaks.iter().copied().fold(0.0, f64::max),
+        monthly_peak_kw: r.peaks,
+        monthly_load_peak_kw: r.load_peaks,
         monthly: r.totals,
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -164,6 +216,7 @@ mod tests {
             min_soc: 0.1,
             price_chf: 0.0,
             life_years: 15,
+            peak_limit_kw: None,
         }
     }
 
@@ -189,6 +242,7 @@ mod tests {
             let y = f.year;
             assert!((y.direct_kwh + y.charge_kwh + y.feed_in_kwh - y.pv_kwh).abs() < 1e-6);
             assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
+            assert!(y.grid_charge_kwh.abs() < 1e-12);
             assert!(f.battery_loss_kwh >= -1e-6);
         }
     }
@@ -211,5 +265,49 @@ mod tests {
         // 10 % round-trip loss on what went through.
         let loss = with.battery_loss_kwh / with.year.charge_kwh;
         assert!((loss - 0.1).abs() < 0.01, "{loss}");
+    }
+
+    #[test]
+    fn peak_shaving_holds_the_draw_under_the_limit() {
+        // 1 kW all day, 6 kW from 18:00 to 20:00, no PV: peaks of 6 kW.
+        let load: Vec<f64> = (0..HOURS_PER_YEAR)
+            .map(|h| {
+                if (18..20).contains(&(h % 24)) {
+                    6.0
+                } else {
+                    1.0
+                }
+            })
+            .collect();
+        let pv = vec![0.0; HOURS_PER_YEAR];
+        let without = simulate(&pv, &load, None);
+        assert!((without.peak_grid_kw - 6.0).abs() < 1e-9);
+        assert!(without
+            .monthly_load_peak_kw
+            .iter()
+            .all(|p| (p - 6.0).abs() < 1e-9));
+        let b = Battery {
+            peak_limit_kw: Some(3.0),
+            ..battery(10.0)
+        };
+        let f = simulate(&pv, &load, Some(&b));
+        // 2 × 3 kWh to cut each evening, refilled from the grid under 3 kW in the night.
+        assert!(f.peak_grid_kw <= 3.0 + 1e-9, "{}", f.peak_grid_kw);
+        assert!(f.monthly_peak_kw.iter().all(|p| *p <= 3.0 + 1e-9));
+        let y = f.year;
+        assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
+        assert!(y.grid_charge_kwh > 0.0);
+        // No PV, no self-consumption, whatever went through the battery.
+        assert!(f.self_consumption_rate.abs() < 1e-12 && f.autarky_rate.abs() < 1e-12);
+        // Losses: what was bought beyond the load.
+        assert!((y.purchased_kwh() - y.load_kwh - f.battery_loss_kwh).abs() < 1e-3);
+        // Too small to shave: the peak is only lowered.
+        let small = Battery {
+            peak_limit_kw: Some(3.0),
+            power_kw: 2.0,
+            ..battery(10.0)
+        };
+        let s = simulate(&pv, &load, Some(&small));
+        assert!((s.peak_grid_kw - 4.0).abs() < 1e-9, "{}", s.peak_grid_kw);
     }
 }

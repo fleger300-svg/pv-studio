@@ -391,6 +391,19 @@ export function ReportView() {
                     </tr>
                   </>
                 )}
+                {summary.consumption.battery?.peakLimitKw != null && (
+                  <tr>
+                    <th>{t('consumption.peakLimit')}</th>
+                    <td>{n(summary.consumption.battery.peakLimitKw)} kW</td>
+                  </tr>
+                )}
+                <tr>
+                  <th>{t('consumption.peakGrid')}</th>
+                  <td>
+                    {n(consumption.flows.peakGridKw)} kW ({t('consumption.peakLoad')} :{' '}
+                    {n(Math.max(0, ...consumption.flows.monthlyLoadPeakKw))} kW)
+                  </td>
+                </tr>
               </tbody>
             </table>
             {consumption.withoutBattery && (

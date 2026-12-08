@@ -3,11 +3,12 @@
 //! - [`profiles`]: standard load profiles scaled to the annual consumption.
 //! - [`import`]: measured load curves (CSV, 15 min or hourly), resampled to hours, gaps
 //!   reconstructed and counted.
-//! - [`flows`]: hourly self-consumption with an AC-coupled battery (scenario 1).
+//! - [`flows`]: hourly flows with an AC-coupled battery: self-consumption (scenario 1) or
+//!   peak shaving (scenario 2).
 //! - [`sizes`]: the sizes a library battery can be built in.
 //! - [`economics`]: cash flows, payback, net present value, cost of the kWh.
 //!
-//! Peak shaving and dynamic tariffs (scenarios 2 and 3) are not done yet.
+//! Dynamic tariffs (scenario 3) are not done yet.
 
 pub mod economics;
 pub mod flows;
@@ -46,8 +47,11 @@ pub struct SizeResult {
     pub self_consumption_rate: f64,
     pub autarky_rate: f64,
     pub cycles: f64,
-    /// Year-1 gain over no battery: grid purchases avoided minus feed-in lost [CHF].
+    /// Year-1 gain over no battery: grid purchases avoided minus feed-in lost, plus the
+    /// power tariff saved [CHF].
     pub yearly_gain_chf: f64,
+    /// Highest hourly grid draw of the year [kW].
+    pub peak_grid_kw: f64,
 }
 
 /// The study of `consumption` against the hourly PV production [kWh].
@@ -80,7 +84,7 @@ pub fn size_sweep(
     pv: &[f64],
     load: &[f64],
 ) -> Vec<SizeResult> {
-    let base = simulate(pv, load, None).year;
+    let base = simulate(pv, load, None);
     let e = &consumption.economics;
     candidates
         .iter()
@@ -92,14 +96,18 @@ pub fn size_sweep(
                 ..template.clone()
             };
             let f = simulate(pv, load, Some(&b));
-            let gain = (base.grid_kwh - f.year.grid_kwh) * e.purchase_chf_kwh
-                - (base.feed_in_kwh - f.year.feed_in_kwh) * e.feed_in_chf_kwh;
+            let gain = (base.year.purchased_kwh() - f.year.purchased_kwh()) * e.purchase_chf_kwh
+                - (base.year.feed_in_kwh - f.year.feed_in_kwh) * e.feed_in_chf_kwh
+                + (base.monthly_peak_kw.iter().sum::<f64>()
+                    - f.monthly_peak_kw.iter().sum::<f64>())
+                    * e.power_chf_kw_month;
             SizeResult {
                 size: s.clone(),
                 self_consumption_rate: f.self_consumption_rate,
                 autarky_rate: f.autarky_rate,
                 cycles: f.battery_cycles,
                 yearly_gain_chf: gain,
+                peak_grid_kw: f.peak_grid_kw,
             }
         })
         .collect()

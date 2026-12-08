@@ -144,6 +144,24 @@ check(
   `with battery ${(r1.flows.selfConsumptionRate * 100).toFixed(1)} %, ${r1.flows.batteryCycles.toFixed(0)} cycles`,
 );
 
+// Peak shaving: the grid draw held under 80 % of the battery-less peak.
+const limit = Math.round(0.8 * r1.withoutBattery.peakGridKw);
+await apply({
+  type: 'SetBattery',
+  battery: { ...s2.consumption.battery, capacityKwh: 200, powerKw: 100, peakLimitKw: limit },
+});
+const rp = await invoke(page, 'consumption_report');
+check(
+  rp.flows.peakGridKw < r1.withoutBattery.peakGridKw - 1 && rp.flows.year.gridChargeKwh > 0,
+  `peak shaving: ${r1.withoutBattery.peakGridKw.toFixed(0)} -> ${rp.flows.peakGridKw.toFixed(0)} kW (limit ${limit}), ${rp.flows.year.gridChargeKwh.toFixed(0)} kWh from the grid`,
+);
+await hook(() => window.__pv.project.getState().reload());
+check(
+  (await page.getByLabel('Stratégie').inputValue()) === 'peak' &&
+    (await page.getByLabel('Plafond de soutirage').isVisible()),
+  'strategy « Écrêtage de pointe » shown with its limit',
+);
+
 // Tariffs.
 await apply({
   type: 'SetEconomics',
@@ -159,6 +177,7 @@ await apply({
     discountRate: 0.02,
     degradation: 0.005,
     priceEscalation: 0,
+    powerChfKwMonth: 15,
   },
 });
 await hook(() => window.__pv.project.getState().reload());
@@ -167,7 +186,9 @@ const payback = page.getByText('Retour sur investissement');
 await payback.waitFor({ timeout: 60000 });
 const r2 = await invoke(page, 'consumption_report');
 check(
-  r2.economics.years.length === 25 && r2.economics.lcoeChfKwh > 0,
+  r2.economics.years.length === 25 &&
+    r2.economics.lcoeChfKwh > 0 &&
+    r2.economics.years[0].powerSavingsChf > 0,
   `payback ${r2.economics.paybackYears?.toFixed(1)} y, NPV ${r2.economics.npvChf.toFixed(0)} CHF, ${(r2.economics.lcoeChfKwh * 100).toFixed(1)} ct/kWh`,
 );
 await payback.scrollIntoViewIfNeeded();
@@ -184,7 +205,8 @@ await page.screenshot({ path: path.join(out, 'm8-report.png') });
 check(true, 'report: consumption section');
 await page.keyboard.press('Escape');
 
-// Undo: tariffs, battery size, battery.
+// Undo: tariffs, peak shaving, battery size, battery.
+await invoke(page, 'undo');
 await invoke(page, 'undo');
 await invoke(page, 'undo');
 await invoke(page, 'undo');

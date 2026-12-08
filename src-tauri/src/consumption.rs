@@ -88,6 +88,7 @@ pub async fn battery_sizes(
             min_soc: 0.1,
             price_chf: 0.0,
             life_years: 15,
+            peak_limit_kw: None,
         });
         let candidates = pv_storage::sizes(&spec);
         Ok(pv_storage::size_sweep(

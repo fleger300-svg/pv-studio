@@ -42,6 +42,7 @@ const DEFAULT_ECONOMICS: Economics_Serialize = {
   discountRate: 0.02,
   degradation: 0.005,
   priceEscalation: 0,
+  powerChfKwMonth: 0,
 };
 
 const DEFAULT_BATTERY: Battery_Serialize = {
@@ -53,6 +54,9 @@ const DEFAULT_BATTERY: Battery_Serialize = {
   lifeYears: 15,
 };
 
+/** Starting grid limit when peak shaving is chosen [kW]; the user sets the real one. */
+const PEAK_LIMIT_KW = 10;
+
 type Consumption = ProjectSummary['consumption'];
 
 function economicsOf(c: Consumption): Economics_Serialize {
@@ -62,12 +66,13 @@ function economicsOf(c: Consumption): Economics_Serialize {
 function batteryOf(c: Consumption): Battery_Serialize | null {
   const b = c.battery;
   if (!b) return null;
-  const { component, modules, ...rest } = b;
+  const { component, modules, peakLimitKw, ...rest } = b;
   return {
     ...DEFAULT_BATTERY,
     ...rest,
     ...(component ? { component } : {}),
     ...(modules != null ? { modules } : {}),
+    ...(peakLimitKw != null ? { peakLimitKw } : {}),
   };
 }
 
@@ -268,8 +273,33 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
             value={b.lifeYears}
             onCommit={num((v) => patch({ lifeYears: v }))}
           />
+          <Select
+            label={t('consumption.strategy')}
+            value={b.peakLimitKw != null ? 'peak' : 'self'}
+            options={[
+              { value: 'self', label: t('consumption.strategySelf') },
+              { value: 'peak', label: t('consumption.strategyPeak') },
+            ]}
+            onChange={(v) => {
+              const next = { ...b };
+              delete next.peakLimitKw;
+              void setBattery(v === 'peak' ? { ...next, peakLimitKw: PEAK_LIMIT_KW } : next);
+            }}
+          />
+          {b.peakLimitKw != null && (
+            <NumberField
+              label={t('consumption.peakLimit')}
+              unit="kW"
+              decimals={1}
+              min={0.1}
+              max={100000}
+              value={b.peakLimitKw}
+              onCommit={num((v) => patch({ peakLimitKw: v }))}
+            />
+          )}
         </div>
       )}
+      {b?.peakLimitKw != null && <p className="panel-hint">{t('consumption.peakHint')}</p>}
       <h3 className="panel-subtitle">{t('consumption.sizeTitle')}</h3>
       <div className="form-grid">
         <Select
@@ -300,6 +330,7 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
               <th>kW</th>
               <th title={t('consumption.selfConsumption')}>{t('consumption.selfShort')}</th>
               <th title={t('consumption.yearlyGain')}>{t('consumption.gainShort')}</th>
+              <th title={t('consumption.peakGrid')}>kW max</th>
               <th />
             </tr>
           </thead>
@@ -315,6 +346,7 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
                 <td title={`${fmt(s.cycles, 0)} ${t('consumption.cyclesUnit')}`}>
                   {fmt(s.yearlyGainChf, 0)}
                 </td>
+                <td>{fmt(s.peakGridKw)}</td>
                 <td>
                   <Button
                     variant="secondary"
@@ -378,6 +410,7 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
         {field('discountRate', '%', 1, 49, 100)}
         {field('degradation', '%', 2, 9, 100)}
         {field('priceEscalation', '%', 1, 19, 100)}
+        {field('powerChfKwMonth', t('consumption.powerTariffUnit'), 2, 1000)}
       </div>
       <p className="panel-hint">{t('consumption.economicsHint')}</p>
     </Panel>
@@ -429,6 +462,16 @@ function ResultsPanel({ summary }: { summary: ProjectSummary }) {
               <Row label={t('consumption.feedIn')} value={`${fmt(y.feedInKwh)} kWh`} />
               <Row label={t('consumption.grid')} value={`${fmt(y.gridKwh)} kWh`} />
               <Row label={t('consumption.peakGrid')} value={`${fmt(f.peakGridKw, 1)} kW`} />
+              <Row
+                label={t('consumption.peakLoad')}
+                value={`${fmt(Math.max(0, ...f.monthlyLoadPeakKw), 1)} kW`}
+              />
+              {(y.gridChargeKwh ?? 0) > 0 && (
+                <Row
+                  label={t('consumption.gridCharge')}
+                  value={`${fmt(y.gridChargeKwh ?? 0)} kWh`}
+                />
+              )}
               {w && (
                 <>
                   <Row label={t('consumption.battery')} value={`${fmt(y.dischargeKwh)} kWh`} />

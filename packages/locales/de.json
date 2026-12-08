@@ -1079,7 +1079,7 @@
     "choose": "Wählen",
     "yearlyGain": "Jährlicher Gewinn der Batterie: vermiedener Bezug minus entgangene Einspeisung (Projekttarife)",
     "cyclesUnit": "Zyklen pro Jahr",
-    "batteryHint": "AC-gekoppelte Batterie: lädt aus dem PV-Überschuss, entlädt beim Defizit, nie aus dem Netz. Lastspitzenkappung und dynamische Tarife folgen.",
+    "batteryHint": "AC-gekoppelte Batterie. Im Eigenverbrauch lädt sie aus dem PV-Überschuss und entlädt beim Defizit, nie aus dem Netz. Dynamische Tarife folgen.",
     "economicsTitle": "Wirtschaftliche Parameter",
     "economics": {
       "investmentChf": "PV-Investition",
@@ -1092,7 +1092,8 @@
       "lifetimeYears": "Betrachtungsdauer",
       "discountRate": "Diskontsatz",
       "degradation": "Jährliche Degradation",
-      "priceEscalation": "Jährliche Bezugspreissteigerung"
+      "priceEscalation": "Jährliche Bezugspreissteigerung",
+      "powerChfKwMonth": "Leistungstarif"
     },
     "economicsHint": "Tarife und Förderung hängen vom Projekt ab (Netzbetreiber, Pronovo): nichts ist vorausgefüllt.",
     "resultsTitle": "Eigenverbrauch und Wirtschaftlichkeit",
@@ -1119,6 +1120,14 @@
     "never": "über der Betrachtungsdauer",
     "npv": "Kapitalwert",
     "lcoe": "Kosten der PV-kWh",
-    "noTariffs": "Geben Sie mindestens den Strombezugspreis für die Wirtschaftlichkeit ein."
+    "noTariffs": "Geben Sie mindestens den Strombezugspreis für die Wirtschaftlichkeit ein.",
+    "strategy": "Strategie",
+    "strategySelf": "Eigenverbrauch",
+    "strategyPeak": "Lastspitzenkappung",
+    "peakLimit": "Bezugsgrenze",
+    "peakLoad": "Spitze ohne PV und Batterie",
+    "gridCharge": "Aus dem Netz geladen",
+    "powerTariffUnit": "CHF/kW/Monat",
+    "peakHint": "Lastspitzenkappung: Die Batterie entlädt nur, um den Netzbezug unter der Grenze zu halten, und lädt aus dem PV-Überschuss und unter der Grenze aus dem Netz. Stündliche Schritte: eine 15-Minuten-Spitze wird geglättet."
   }
 }

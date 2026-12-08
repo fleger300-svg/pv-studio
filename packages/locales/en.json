@@ -1079,7 +1079,7 @@
     "choose": "Choose",
     "yearlyGain": "Yearly gain of the battery: purchases avoided minus feed-in lost (project tariffs)",
     "cyclesUnit": "cycles a year",
-    "batteryHint": "AC-coupled battery: charged from the PV surplus, discharged on the deficit, never charged from the grid. Peak shaving and dynamic tariffs come later.",
+    "batteryHint": "AC-coupled battery. In self-consumption it charges from the PV surplus and discharges on the deficit, never from the grid. Dynamic tariffs come later.",
     "economicsTitle": "Economic parameters",
     "economics": {
       "investmentChf": "PV investment",
@@ -1092,7 +1092,8 @@
       "lifetimeYears": "Study period",
       "discountRate": "Discount rate",
       "degradation": "Yearly degradation",
-      "priceEscalation": "Yearly purchase price increase"
+      "priceEscalation": "Yearly purchase price increase",
+      "powerChfKwMonth": "Power tariff"
     },
     "economicsHint": "Tariffs and the subsidy depend on each project (grid operator, Pronovo): nothing is prefilled.",
     "resultsTitle": "Self-consumption and profitability",
@@ -1119,6 +1120,14 @@
     "never": "beyond the study period",
     "npv": "Net present value",
     "lcoe": "Cost of the PV kWh",
-    "noTariffs": "Enter at least the electricity purchase price for the economic study."
+    "noTariffs": "Enter at least the electricity purchase price for the economic study.",
+    "strategy": "Strategy",
+    "strategySelf": "Self-consumption",
+    "strategyPeak": "Peak shaving",
+    "peakLimit": "Grid draw limit",
+    "peakLoad": "Peak without PV or battery",
+    "gridCharge": "Charged from the grid",
+    "powerTariffUnit": "CHF/kW/month",
+    "peakHint": "Peak shaving: the battery discharges only to keep the grid draw under the limit, and recharges from the PV surplus and from the grid under the limit. Hourly steps: a 15-minute peak is averaged out."
   }
 }
