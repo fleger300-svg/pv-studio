@@ -108,6 +108,41 @@ export function roofEdgesGeometry(summary: ProjectSummary, lift: number): Buffer
   return g;
 }
 
+/** A dimension on a roof edge: where to show it (world ENU) and its length, m. */
+export interface EdgeLabel {
+  position: [number, number, number];
+  lengthM: number;
+}
+
+/**
+ * The lengths of the roof faces' edges, at their middle, `lift` metres above the face; an
+ * edge two faces share (ridge, hip, valley) once. Edges shorter than `minM` are left out.
+ */
+export function roofEdgeLabels(summary: ProjectSummary, lift: number, minM = 0.5): EdgeLabel[] {
+  const out: EdgeLabel[] = [];
+  const p = new Vector3();
+  for (const { face, frame } of summary.roofFaces) {
+    const m = roofMatrix(frame);
+    const outline = faceOutline(face);
+    outline.forEach(([u, v], i) => {
+      const [u2, v2] = outline[(i + 1) % outline.length] ?? [u, v];
+      const length = Math.hypot(u2 - u, v2 - v);
+      if (length < minM) return;
+      p.set((u + u2) / 2, (v + v2) / 2, lift).applyMatrix4(m);
+      // A shared edge: about the same middle and length on both faces (their corners may
+      // differ by a few centimetres).
+      const twin = out.some(
+        (o) =>
+          Math.hypot(o.position[0] - p.x, o.position[1] - p.y, o.position[2] - p.z) < 0.8 &&
+          Math.abs(o.lengthM - length) < 0.5,
+      );
+      if (twin) return;
+      out.push({ position: [p.x, p.y, p.z], lengthM: length });
+    });
+  }
+  return out;
+}
+
 /** Thickness drawn for obstacles without height (areas kept free), m. */
 const FLAT_OBSTACLE_M = 0.02;
 

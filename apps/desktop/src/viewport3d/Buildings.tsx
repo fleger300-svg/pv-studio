@@ -1,8 +1,11 @@
+import { Html } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DoubleSide, LineBasicMaterial, MeshStandardMaterial } from 'three';
 import type { ProjectSummary } from '../bindings';
 import {
   obstaclesGeometry,
+  roofEdgeLabels,
   roofEdgesGeometry,
   roofsGeometry,
   wallsGeometry,
@@ -14,7 +17,8 @@ const EDGE_LIFT_M = 0.05;
 /**
  * Building walls (up to the roof, gables included), roof faces and roof obstacles: three
  * draw calls in total. Over a photographed model (`overlay`), the walls and obstacles give
- * way to the photographed ones, the faces are see-through and their outlines drawn.
+ * way to the photographed ones, the faces are see-through, their outlines drawn and
+ * their edges' lengths shown.
  */
 export function Buildings({
   summary,
@@ -53,6 +57,16 @@ export function Buildings({
       }),
     [overlay],
   );
+  const { i18n } = useTranslation();
+  const labels = useMemo(
+    () => (overlay ? roofEdgeLabels(summary, EDGE_LIFT_M * 3) : []),
+    [summary, overlay],
+  );
+  const metres = useMemo(
+    () =>
+      new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    [i18n.language],
+  );
   const edgeMaterial = useMemo(() => new LineBasicMaterial({ color: '#ff7a1a' }), []);
   const obstacleMaterial = useMemo(
     () => new MeshStandardMaterial({ color: '#5b5f66', roughness: 0.7 }),
@@ -85,6 +99,17 @@ export function Buildings({
         />
       )}
       {edges && <lineSegments geometry={edges} material={edgeMaterial} />}
+      {labels.map((l) => (
+        <Html
+          key={l.position.join(' ')}
+          position={l.position}
+          center
+          className="edge-label"
+          zIndexRange={[10, 0]}
+        >
+          {metres.format(l.lengthM)} m
+        </Html>
+      ))}
       {obstacles && !overlay && (
         <mesh geometry={obstacles} material={obstacleMaterial} castShadow receiveShadow />
       )}

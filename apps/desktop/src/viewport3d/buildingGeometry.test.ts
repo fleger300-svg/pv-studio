@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
-import { obstaclesGeometry, roofsGeometry, wallGeometry } from './buildingGeometry';
+import { obstaclesGeometry, roofEdgeLabels, roofsGeometry, wallGeometry } from './buildingGeometry';
 import { flatRoofFixture } from './testSummary';
 
 function triangles(g: BufferGeometry): Vector3[][] {
@@ -119,5 +119,21 @@ describe('obstaclesGeometry', () => {
     expect(box?.min.z).toBeCloseTo(3, 5);
     expect(box?.max.z).toBeCloseTo(4.2, 5);
     expect(box?.max.x).toBeCloseTo(box ? box.min.x + 1 : 0, 5);
+  });
+});
+
+describe('roofEdgeLabels', () => {
+  it('measures each edge once, at its middle', () => {
+    const { summary } = flatRoofFixture();
+    const labels = roofEdgeLabels(summary, 0.1);
+    const face = summary.roofFaces[0]?.face;
+    expect(face).toBeDefined();
+    // A rectangle: two widths and two heights.
+    expect(labels).toHaveLength(4 * summary.roofFaces.length);
+    const lengths = labels.map((l) => l.lengthM).sort((a, b) => a - b);
+    expect(lengths[0]).toBeCloseTo(Math.min(face?.widthM ?? 0, face?.heightM ?? 0));
+    // Two faces sharing an edge: it is labelled once.
+    const twin = { ...summary, roofFaces: [...summary.roofFaces, ...summary.roofFaces] };
+    expect(roofEdgeLabels(twin, 0.1)).toHaveLength(labels.length);
   });
 });
