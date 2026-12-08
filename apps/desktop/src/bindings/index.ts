@@ -240,10 +240,17 @@ export const commands = {
 	/**
 	 *  Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
 	 *  dialog when `None`; only read), registers it on swisstopo's surface model and keeps it
-	 *  with the project. Long (about an hour on a laptop without graphics card); progress as
+	 *  with the project. Long (about 25 minutes for 130 photos on a laptop without graphics
+	 *  card); progress as
 	 *  `drone:progress` events. `None` when the dialog is cancelled. One undo step.
 	 */
 	droneImport: (folder: string | null) => typedError<ApplyResult_Serialize | null, CommandError>(__TAURI_INVOKE("drone_import", { folder })),
+	/**
+	 *  The orthophoto of the project's drone survey (true orthophoto: every point seen from
+	 *  straight above, 10 cm a pixel, transparent where the drone saw nothing), for the plan;
+	 *  `None` without a drone survey or a location.
+	 */
+	droneOrtho: () => typedError<Ortho | null, CommandError>(__TAURI_INVOKE("drone_ortho")),
 	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the

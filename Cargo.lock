@@ -2780,6 +2780,7 @@ dependencies = [
 name = "pv-survey"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "pv-geo",
  "pv-model",
  "pv-pvsol",

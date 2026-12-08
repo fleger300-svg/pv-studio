@@ -193,9 +193,9 @@
       "notBattery": "Diese Komponente ist keine Batterie."
     },
     "drone": {
-      "noTools": "Die Photogrammetrie-Werkzeuge (COLMAP, OpenMVS) wurden in {{dir}} nicht gefunden.",
-      "noPhotos": "Zu wenige Drohnenfotos mit GPS-Position in diesem Ordner ({{count}}; mindestens 20 nötig).",
-      "failed": "Die 3D-Rekonstruktion ist im Schritt «{{stage}}» fehlgeschlagen (Protokoll: {{log}}).",
+      "noTools": "Die Photogrammetrie-Werkzeuge (COLMAP, OpenMVS) wurden in {dir} nicht gefunden.",
+      "noPhotos": "Zu wenige Drohnenfotos mit GPS-Position in diesem Ordner ({count}; mindestens 20 nötig).",
+      "failed": "Die 3D-Rekonstruktion ist im Schritt «{stage}» fehlgeschlagen (Protokoll: {log}).",
       "notRegistered": "Das Drohnenmodell lässt sich nicht auf das Oberflächenmodell von swisstopo einpassen (Fotos zu weit vom Projektstandort?).",
       "busy": "Eine 3D-Rekonstruktion läuft bereits."
     }
@@ -1174,13 +1174,13 @@
   },
   "drone": {
     "title": "3D-Modell der Drohne",
-    "done": "Flug vom {{date}}, {{used}} von {{photos}} Fotos",
-    "registered": "Auf das Oberflächenmodell von swisstopo eingepasst (typische Abweichung {{spread}} cm). In der 3D-Ansicht sichtbar (Anzeige).",
+    "done": "Flug vom {date}, {used} von {photos} Fotos",
+    "registered": "Auf das Oberflächenmodell von swisstopo eingepasst (typische Abweichung {spread} cm). In der 3D-Ansicht sichtbar (Anzeige).",
     "none": "Kein Drohnenmodell: Importieren Sie den Fotoordner eines Flugs um das Gebäude (GPS-Positionen in den Fotos).",
     "import": "Drohnenfotos importieren…",
     "reimport": "Anderen Flug importieren…",
     "starting": "Vorbereitung…",
-    "progress": "Schritt {{step}}/{{steps}}: {{stage}}…",
+    "progress": "Schritt {step}/{steps}: {stage}…",
     "long": "Die Rekonstruktion dauert etwa eine Stunde; Sie können weiterarbeiten. Die Fotos werden nur gelesen.",
     "stages": {
       "features": "Merkmalspunkte",

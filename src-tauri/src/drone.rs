@@ -354,10 +354,13 @@ fn reconstruct(
 /// colours (RGB, cell by cell).
 const FINE_FILE: &str = "surface.bin";
 const COLOUR_FILE: &str = "colour.bin";
+/// The orthophoto made from them (PNG), kept once made.
+const ORTHO_FILE: &str = "ortho.png";
 
 fn write_surface(ws: &Path, s: &pv_survey::drone::Surface) {
     let _ = std::fs::write(ws.join(FINE_FILE), s.grid.to_bytes());
     let _ = std::fs::write(ws.join(COLOUR_FILE), s.rgb.concat());
+    let _ = std::fs::remove_file(ws.join(ORTHO_FILE));
 }
 
 /// The fine surface model of the project's drone survey (LV95, altitudes) and its colours,
@@ -406,9 +409,63 @@ fn workspace(app: &AppHandle, id: &str) -> Result<PathBuf, CommandError> {
         .join(id))
 }
 
+/// The orthophoto of the project's drone survey (true orthophoto: every point seen from
+/// straight above, 10 cm a pixel, transparent where the drone saw nothing), for the plan;
+/// `None` without a drone survey or a location.
+#[tauri::command]
+#[specta::specta]
+pub async fn drone_ortho(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<crate::site::Ortho>, CommandError> {
+    use base64::Engine as _;
+    let (survey, location) = state.with(|store| {
+        let site = &store.project().site;
+        Ok((site.drone.clone(), site.location.clone()))
+    })?;
+    let (Some(survey), Some(loc)) = (survey, location) else {
+        return Ok(None);
+    };
+    let made = tauri::async_runtime::spawn_blocking(move || {
+        let s = fine_surface(&app, &survey)?;
+        let path = workspace(&app, &survey.id).ok()?.join(ORTHO_FILE);
+        let png = std::fs::read(&path).ok().unwrap_or_else(|| {
+            let png = s.ortho_png();
+            let _ = std::fs::write(&path, &png);
+            png
+        });
+        let g = &s.grid;
+        Some((
+            png,
+            g.west,
+            g.north - g.rows as f64 * g.cell,
+            g.cols as f64 * g.cell,
+            survey.flight_date,
+        ))
+    })
+    .await
+    .map_err(network)?;
+    Ok(
+        made.map(|(png, west, south, side, date)| crate::site::Ortho {
+            data_url: format!(
+                "data:image/png;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(png)
+            ),
+            min_east_m: west - loc.east_m,
+            min_north_m: south - loc.north_m,
+            side_m: side,
+            attribution: match date {
+                Some(d) => format!("Drone {d}"),
+                None => "Drone".to_owned(),
+            },
+        }),
+    )
+}
+
 /// Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
 /// dialog when `None`; only read), registers it on swisstopo's surface model and keeps it
-/// with the project. Long (about an hour on a laptop without graphics card); progress as
+/// with the project. Long (about 25 minutes for 130 photos on a laptop without graphics
+/// card); progress as
 /// `drone:progress` events. `None` when the dialog is cancelled. One undo step.
 #[tauri::command]
 #[specta::specta]

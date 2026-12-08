@@ -15,6 +15,7 @@ pv-pvsol.workspace = true
 thiserror.workspace = true
 serde_json.workspace = true
 weezl = "0.2.1"
+flate2 = "1.1.10"
 
 [lints]
 workspace = true

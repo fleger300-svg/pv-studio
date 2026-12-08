@@ -38,7 +38,7 @@ import {
   type ToolId,
   type ToolView,
 } from './tools';
-import { useOrtho } from './useOrtho';
+import { useDroneOrtho, useOrtho } from './useOrtho';
 import {
   fit,
   gridStep,
@@ -237,6 +237,9 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
   const location = summary.location ?? null;
   const ortho = useOrtho(location, orthoOn);
   const photo = ortho.status === 'ready' ? ortho.value : null;
+  // The drone's orthophoto, sharper and of the day of the flight, over SWISSIMAGE.
+  const droneOrtho = useDroneOrtho(location, summary.drone?.id ?? null, orthoOn);
+  const dronePhoto = droneOrtho.status === 'ready' ? droneOrtho.value : null;
 
   const buildings = useMemo(() => planBuildings(summary), [summary]);
   const faces = useMemo(() => planFaces(summary), [summary]);
@@ -596,6 +599,16 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
                 height={photo.ortho.sideM * t.scale}
                 opacity={0.85}
               />
+              {dronePhoto && (
+                <KonvaImage
+                  image={dronePhoto.image}
+                  x={t.x + dronePhoto.ortho.minEastM * t.scale}
+                  y={t.y - (dronePhoto.ortho.minNorthM + dronePhoto.ortho.sideM) * t.scale}
+                  width={dronePhoto.ortho.sideM * t.scale}
+                  height={dronePhoto.ortho.sideM * t.scale}
+                  opacity={0.9}
+                />
+              )}
             </Layer>
           )}
           <Layer listening={false}>
@@ -785,7 +798,13 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         ))}
       </div>
       <div className="plan-view__ui plan-view__overlay">
-        {photo && <span className="plan-view__scale">{photo.ortho.attribution}</span>}
+        {photo && (
+          <span className="plan-view__scale">
+            {dronePhoto
+              ? `${photo.ortho.attribution} · ${dronePhoto.ortho.attribution}`
+              : photo.ortho.attribution}
+          </span>
+        )}
         {ortho.status === 'loading' && (
           <span className="plan-view__scale">{tr('plan.orthoLoading')}</span>
         )}

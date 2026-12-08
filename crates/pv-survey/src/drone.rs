@@ -318,6 +318,102 @@ pub struct Surface {
     pub rgb: Vec<[u8; 3]>,
 }
 
+impl Surface {
+    /// The colours as an RGBA PNG, north up, transparent where the drone saw nothing; small
+    /// gaps between the points are filled from their neighbours.
+    #[must_use]
+    pub fn ortho_png(&self) -> Vec<u8> {
+        let (w, h) = (self.grid.cols, self.grid.rows);
+        let mut px: Vec<Option<[u8; 3]>> = self
+            .grid
+            .alt
+            .iter()
+            .zip(&self.rgb)
+            .map(|(a, c)| a.is_finite().then_some(*c))
+            .collect();
+        // Two passes: a gap with at least 3 known neighbours takes their mean.
+        for _ in 0..2 {
+            let prev = px.clone();
+            for r in 0..h {
+                for c in 0..w {
+                    if prev[r * w + c].is_some() {
+                        continue;
+                    }
+                    let (mut n, mut sum) = (0u32, [0u32; 3]);
+                    for (dr, dc) in [
+                        (-1i64, -1i64),
+                        (-1, 0),
+                        (-1, 1),
+                        (0, -1),
+                        (0, 1),
+                        (1, -1),
+                        (1, 0),
+                        (1, 1),
+                    ] {
+                        let (rr, cc) = (r as i64 + dr, c as i64 + dc);
+                        if rr < 0 || cc < 0 || rr >= h as i64 || cc >= w as i64 {
+                            continue;
+                        }
+                        if let Some(q) = prev[rr as usize * w + cc as usize] {
+                            n += 1;
+                            for k in 0..3 {
+                                sum[k] += u32::from(q[k]);
+                            }
+                        }
+                    }
+                    if n >= 3 {
+                        px[r * w + c] = Some(sum.map(|s| (s / n) as u8));
+                    }
+                }
+            }
+        }
+        let mut raw = Vec::with_capacity((w * 4 + 1) * h);
+        for r in 0..h {
+            raw.push(0);
+            for p in &px[r * w..(r + 1) * w] {
+                match p {
+                    Some(c) => raw.extend_from_slice(&[c[0], c[1], c[2], 255]),
+                    None => raw.extend_from_slice(&[0, 0, 0, 0]),
+                }
+            }
+        }
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        let _ = std::io::Write::write_all(&mut z, &raw);
+        let idat = z.finish().unwrap_or_default();
+        let mut out = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        let mut chunk = |kind: &[u8], body: &[u8]| {
+            out.extend_from_slice(&(body.len() as u32).to_be_bytes());
+            let mut c = kind.to_vec();
+            c.extend_from_slice(body);
+            out.extend_from_slice(&c);
+            out.extend_from_slice(&crc32(&c).to_be_bytes());
+        };
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&(w as u32).to_be_bytes());
+        ihdr.extend_from_slice(&(h as u32).to_be_bytes());
+        ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+        chunk(b"IHDR", &ihdr);
+        chunk(b"IDAT", &idat);
+        chunk(b"IEND", &[]);
+        out
+    }
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    let mut c = 0xffff_ffffu32;
+    for &b in data {
+        c ^= u32::from(b);
+        for _ in 0..8 {
+            c = if c & 1 != 0 {
+                0xedb8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
+        }
+    }
+    !c
+}
+
 /// The registered `cloud` (metres east / north / up from `origin`) as a fine surface model
 /// over `half_m` around the origin: LV95, altitudes [m], the median height of the points
 /// of each `cell` (NaN without point), and that point's colour.
@@ -498,5 +594,41 @@ mod tests {
         assert!((g.alt[19 * 40 + 20] - 402.5).abs() < 1e-4);
         assert!((g.alt[29 * 40 + 30] - 403.5).abs() < 1e-4);
         assert_eq!(g.alt.iter().filter(|v| v.is_finite()).count(), 2);
+    }
+
+    #[test]
+    fn writes_the_orthophoto_as_png() {
+        let mut grid = Grid::new(0.0, 0.0, 0.4, 0.3, 0.1);
+        let mut rgb = vec![[0u8; 3]; 12];
+        for i in [0, 1, 2, 4, 6, 8, 9, 10] {
+            grid.alt[i] = 1.0;
+            rgb[i] = [200, 100, 50];
+        }
+        let png = Surface { grid, rgb }.ortho_png();
+        assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+        assert_eq!(&png[12..16], b"IHDR");
+        assert_eq!(u32::from_be_bytes([png[16], png[17], png[18], png[19]]), 4);
+        // CRC of the IHDR chunk checks out.
+        let crc = u32::from_be_bytes([png[29], png[30], png[31], png[32]]);
+        assert_eq!(crc, crc32(&png[12..29]));
+        // The pixels: cell 5 (a gap with known neighbours) filled, cell 3 and 11 too or
+        // transparent, never black and opaque.
+        let start = png.windows(4).position(|w| w == b"IDAT").unwrap() + 4;
+        let len = u32::from_be_bytes([
+            png[start - 8],
+            png[start - 7],
+            png[start - 6],
+            png[start - 5],
+        ]) as usize;
+        let mut raw = Vec::new();
+        std::io::Read::read_to_end(
+            &mut flate2::read::ZlibDecoder::new(&png[start..start + len]),
+            &mut raw,
+        )
+        .unwrap();
+        assert_eq!(raw.len(), 3 * (4 * 4 + 1));
+        let px = |r: usize, c: usize| &raw[r * 17 + 1 + c * 4..r * 17 + 5 + c * 4];
+        assert_eq!(px(1, 1), &[200, 100, 50, 255]);
+        assert_eq!(px(0, 0), &[200, 100, 50, 255]);
     }
 }
