@@ -234,9 +234,12 @@ export const commands = {
 	 *  Adds the building at the project location (or at the project-frame point `at`) with its
 	 *  roof faces from swisstopo's open data: the faces of the federal roof survey (Sonnendach:
 	 *  outline, tilt, orientation), their height from the surface model, the foot of the walls
-	 *  from the terrain model. One undo step.
+	 *  from the terrain model. With a drone survey, the faces are measured on the drone's model
+	 *  (and found on it alone for a building the roof survey does not know), with their
+	 *  obstacles. `drone_only`: from the drone alone even when the roof survey knows the
+	 *  building (outdated outlines). One undo step.
 	 */
-	siteAddSurveyedBuilding: (at: [number, number] | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_add_surveyed_building", { at })),
+	siteAddSurveyedBuilding: (at: [number, number] | null, droneOnly: boolean | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_add_surveyed_building", { at, droneOnly })),
 	/**
 	 *  Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
 	 *  dialog when `None`; only read), registers it on swisstopo's surface model and keeps it

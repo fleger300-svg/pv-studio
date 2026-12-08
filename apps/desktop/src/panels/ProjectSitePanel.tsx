@@ -119,7 +119,7 @@ export function ProjectSitePanel() {
   const surveyBuilding = async () => {
     setBusy(true);
     try {
-      await runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding(null)));
+      await runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding(null, null)));
     } catch (e) {
       report(e);
     } finally {

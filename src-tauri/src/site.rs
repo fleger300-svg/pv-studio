@@ -9,7 +9,9 @@
 use std::time::{Duration, Instant};
 
 use pv_model::command::keys;
-use pv_model::{wgs84_to_lv95, Command, CommandError, GeoLocation, ProjectSite};
+use pv_model::{
+    wgs84_to_lv95, Building, Command, CommandError, GeoLocation, ProjectSite, RoofFace,
+};
 use pv_store::Author;
 use pv_weather::{horizon, nearest_stations, parse_height, parse_hourly, parse_search, Place};
 use tauri::{AppHandle, State};
@@ -590,15 +592,22 @@ const ADDRESS_REACH_M: f64 = 15.0;
 /// Adds the building at the project location (or at the project-frame point `at`) with its
 /// roof faces from swisstopo's open data: the faces of the federal roof survey (Sonnendach:
 /// outline, tilt, orientation), their height from the surface model, the foot of the walls
-/// from the terrain model. One undo step.
+/// from the terrain model. With a drone survey, the faces are measured on the drone's model
+/// (and found on it alone for a building the roof survey does not know), with their
+/// obstacles. `drone_only`: from the drone alone even when the roof survey knows the
+/// building (outdated outlines). One undo step.
 #[tauri::command]
 #[specta::specta]
 pub async fn site_add_surveyed_building(
     app: AppHandle,
     state: State<'_, AppState>,
     at: Option<[f64; 2]>,
+    drone_only: Option<bool>,
 ) -> Result<ApplyResult, CommandError> {
-    let location = state.with(|store| Ok(store.project().site.location.clone()))?;
+    let (location, drone) = state.with(|store| {
+        let site = &store.project().site;
+        Ok((site.location.clone(), site.drone.clone()))
+    })?;
     let loc = location.ok_or_else(|| CommandError::new(keys::SITE_NO_LOCATION))?;
     let [de, dn] = at.unwrap_or([0.0, 0.0]);
     let (e, n) = (loc.east_m + de, loc.north_m + dn);
@@ -618,8 +627,26 @@ pub async fn site_add_surveyed_building(
         .await?
         .map(|j| pv_survey::roofs::parse_faces(&j))
         .unwrap_or_default();
-    let id = pv_survey::roofs::nearest_building(&near, [e, n], reach)
+    let name = loc.label.split(',').next().unwrap_or("").trim().to_owned();
+    let known = pv_survey::roofs::nearest_building(&near, [e, n], reach)
+        .filter(|_| !(drone_only.unwrap_or(false) && drone.is_some()));
+    let Some(id) = known else {
+        // Not in the roof survey (a new building): from the drone alone, if there is one.
+        let survey = drone.ok_or_else(|| CommandError::new(keys::SITE_NO_ROOF))?;
+        let snap = |x: f64| (x / pv_survey::CELL_M).round() * pv_survey::CELL_M;
+        let r = DRONE_BUILDING_HALF_M;
+        let window = [snap(e - r), snap(n - r), snap(e + r), snap(n + r)];
+        let (dtm, _) = fetch_grid(&app, &client, pv_survey::stac::TERRAIN, window).await?;
+        let made = tauri::async_runtime::spawn_blocking({
+            let app = app.clone();
+            let loc = loc.clone();
+            move || drone_building(&app, &survey, None, &dtm, &loc, &name, [e, n])
+        })
+        .await
+        .map_err(network)?
         .ok_or_else(|| CommandError::new(keys::SITE_NO_ROOF))?;
+        return add_building(&app, &state, made);
+    };
     let find = format!(
         "{GEO_ADMIN}/all/MapServer/find?layer={layer}&searchText={id}&searchField=building_id\
          &contains=false&returnGeometry=true&geometryFormat=geojson&sr=2056",
@@ -636,39 +663,21 @@ pub async fn site_add_surveyed_building(
         pv_survey::roofs::window(&faces).ok_or_else(|| CommandError::new(keys::SITE_NO_ROOF))?;
     let (dsm, _) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, window).await?;
     let (dtm, _) = fetch_grid(&app, &client, pv_survey::stac::TERRAIN, window).await?;
-    let name = loc.label.split(',').next().unwrap_or("").trim().to_owned();
     // With a drone survey, the faces are measured on its fine surface model: exact planes,
     // ridges and hips where the planes meet, eaves and verges where the roof ends.
-    let drone = state.with(|store| Ok(store.project().site.drone.clone()))?;
     let measured = match drone {
         Some(survey) => {
             let app = app.clone();
             let (faces, dtm, loc, name) = (faces.clone(), dtm.clone(), loc.clone(), name.clone());
             tauri::async_runtime::spawn_blocking(move || {
-                let surface = crate::drone::fine_surface(&app, &survey)?;
-                let fine = &surface.grid;
-                let refined = pv_survey::refine::refine(&faces, fine);
-                if !refined.iter().any(|r| r.measured) {
-                    return None;
-                }
-                let faces: Vec<_> = refined.into_iter().map(|r| r.face).collect();
-                let (building, mut roof_faces) =
-                    pv_survey::roofs::building(&faces, fine, &dtm, &loc, &name).ok()?;
-                // Chimneys, vents, dormers and roof windows seen by the drone.
-                for f in &mut roof_faces {
-                    let found = pv_survey::obstacles::detect(f, &surface, &loc);
-                    if let Some(o) = f.outline.as_mut() {
-                        o.obstacles = found;
-                    }
-                }
-                Some((building, roof_faces))
+                drone_building(&app, &survey, Some(faces), &dtm, &loc, &name, [e, n])
             })
             .await
             .map_err(network)?
         }
         None => None,
     };
-    let (building, roof_faces) = match measured {
+    let made = match measured {
         Some(b) => Ok(b),
         None => pv_survey::roofs::building(&faces, &dsm, &dtm, &loc, &name),
     }
@@ -676,6 +685,50 @@ pub async fn site_add_surveyed_building(
         pv_survey::SurveyError::NoBuilding => CommandError::new(keys::SITE_NO_ROOF),
         other => survey_error(other),
     })?;
+    add_building(&app, &state, made)
+}
+
+/// Half side of the terrain window around a building found on the drone alone [m].
+const DRONE_BUILDING_HALF_M: f64 = 40.0;
+
+/// A building on the drone's fine surface model: the roof survey's `faces` measured on it,
+/// or without them the faces found on it at LV95 `at`; with their obstacles. `None` when
+/// the drone's model does not show it.
+fn drone_building(
+    app: &AppHandle,
+    survey: &pv_model::DroneSurvey,
+    faces: Option<Vec<pv_survey::roofs::SurveyFace>>,
+    dtm: &pv_survey::Grid,
+    loc: &GeoLocation,
+    name: &str,
+    at: [f64; 2],
+) -> Option<(Building, Vec<RoofFace>)> {
+    let surface = crate::drone::fine_surface(app, survey)?;
+    let fine = &surface.grid;
+    let faces = faces.unwrap_or_else(|| pv_survey::segment::faces_at(fine, dtm, at));
+    let refined = pv_survey::refine::refine(&faces, fine);
+    if !refined.iter().any(|r| r.measured) {
+        return None;
+    }
+    let faces: Vec<_> = refined.into_iter().map(|r| r.face).collect();
+    let (building, mut roof_faces) =
+        pv_survey::roofs::building(&faces, fine, dtm, loc, name).ok()?;
+    // Chimneys, vents, dormers and roof windows seen by the drone.
+    for f in &mut roof_faces {
+        let found = pv_survey::obstacles::detect(f, &surface, loc);
+        if let Some(o) = f.outline.as_mut() {
+            o.obstacles = found;
+        }
+    }
+    Some((building, roof_faces))
+}
+
+/// Adds a surveyed building and its faces: one undo step.
+fn add_building(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+    (building, roof_faces): (Building, Vec<RoofFace>),
+) -> Result<ApplyResult, CommandError> {
     let mut commands = vec![Command::UpsertBuilding {
         building: Box::new(building),
         at: None,
@@ -689,6 +742,6 @@ pub async fn site_add_surveyed_building(
         let changes = store
             .apply(&Command::Batch { commands }, Author::User)
             .map_err(CommandError::from)?;
-        finish(&app, &state, store, changes, started)
+        finish(app, state, store, changes, started)
     })
 }

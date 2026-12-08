@@ -319,7 +319,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
       surveyBusy.current = true;
       setSurveying(true);
       surveyedFrom.current = new Set(summary.buildings.map((b) => b.id));
-      void runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding([p[0], p[1]])))
+      void runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding([p[0], p[1]], null)))
         .then((r) => {
           if (r) setTool('select');
           else surveyedFrom.current = null;

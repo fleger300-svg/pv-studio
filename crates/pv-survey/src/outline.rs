@@ -148,8 +148,25 @@ pub fn union_outline(polys: &[Vec<[f64; 2]>]) -> Option<Vec<[f64; 2]>> {
             }
         }
     }
-    let k = (CLOSE_M / 2.0 / CELL_M).ceil() as usize;
-    let mask = morph(&morph(&mask, cols, rows, k, true), cols, rows, k, false);
+    trace(&mask, cols, rows, [w, s], CELL_M, CLOSE_M, SIMPLIFY_M)
+}
+
+/// The counter-clockwise outer boundary of the largest piece of `mask` (`cols × rows`
+/// cells of `cell` metres, row 0 at the south, `origin` its south-west corner), gaps
+/// narrower than `close_m` closed first, simplified to `simplify_m` (Douglas–Peucker).
+#[must_use]
+pub fn trace(
+    mask: &[bool],
+    cols: usize,
+    rows: usize,
+    origin: [f64; 2],
+    cell: f64,
+    close_m: f64,
+    simplify_m: f64,
+) -> Option<Vec<[f64; 2]>> {
+    let [w, s] = origin;
+    let k = (close_m / 2.0 / cell).ceil() as usize;
+    let mask = morph(&morph(mask, cols, rows, k, true), cols, rows, k, false);
     // Boundary edges, counter-clockwise around the filled cells, between grid corners.
     let corner = |c: usize, r: usize| (c, r);
     let mut next: std::collections::HashMap<(usize, usize), Vec<(usize, usize)>> =
@@ -204,7 +221,7 @@ pub fn union_outline(polys: &[Vec<[f64; 2]>]) -> Option<Vec<[f64; 2]>> {
         }
         let poly: Vec<[f64; 2]> = ring
             .iter()
-            .map(|&(c, r)| [w + c as f64 * CELL_M, s + r as f64 * CELL_M])
+            .map(|&(c, r)| [w + c as f64 * cell, s + r as f64 * cell])
             .collect();
         let a = area(&poly);
         if a > best_area {
@@ -226,8 +243,8 @@ pub fn union_outline(polys: &[Vec<[f64; 2]>]) -> Option<Vec<[f64; 2]>> {
     let mut first: Vec<[f64; 2]> = ring[..=far].to_vec();
     let mut second: Vec<[f64; 2]> = ring[far..].to_vec();
     second.push(ring[0]);
-    first = simplify(&first, SIMPLIFY_M);
-    second = simplify(&second, SIMPLIFY_M);
+    first = simplify(&first, simplify_m);
+    second = simplify(&second, simplify_m);
     first.pop();
     second.pop();
     first.extend(second);

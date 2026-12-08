@@ -98,6 +98,32 @@ fs.writeFileSync(
   JSON.stringify({ location: s2.location, drone: s2.drone, faces: after }),
 );
 const b2 = s2.buildings[0];
+
+// The same building from the drone alone (as for a building the roof survey does not
+// know): faces found on the drone's surface model by region growing.
+const t2 = Date.now();
+await invoke(page, 'site_add_surveyed_building', { at: null, droneOnly: true });
+await hook(() => window.__pv.project.getState().reload());
+const s3 = await summary(page);
+const alone = s3.buildings.find((b) => !s2.buildings.some((o) => o.id === b.id));
+const aloneFaces = faceRows(s3, alone.id);
+check(
+  aloneFaces.length >= after.length,
+  `from the drone alone in ${((Date.now() - t2) / 1000).toFixed(1)} s: ${aloneFaces.length} faces (attached houses included)`,
+);
+for (const f of after) {
+  const twin = aloneFaces.find(
+    (g) =>
+      Math.abs(((g.azimuthDeg - f.azimuthDeg + 540) % 360) - 180) < 3 &&
+      Math.abs(g.tiltDeg - f.tiltDeg) < 1.5,
+  );
+  check(
+    twin != null,
+    `  ${f.name} ${f.tiltDeg.toFixed(1)}° / ${f.azimuthDeg.toFixed(0)}° found alone: ${twin ? `${twin.tiltDeg.toFixed(1)}° / ${twin.azimuthDeg.toFixed(0)}°` : 'no'}`,
+  );
+}
+await invoke(page, 'undo');
+await hook(() => window.__pv.project.getState().reload());
 check(true, `eave ${b2.eaveHeightM.toFixed(2)} m, ridge ${b2.ridgeHeightM.toFixed(2)} m`);
 
 await page.getByRole('button', { name: '1. Bâtiment' }).click();

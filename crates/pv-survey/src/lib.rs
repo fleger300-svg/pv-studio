@@ -15,6 +15,7 @@ pub mod ply;
 pub mod refine;
 pub mod register;
 pub mod roofs;
+pub mod segment;
 pub mod stac;
 
 pub use cog::{Cog, Grid};
