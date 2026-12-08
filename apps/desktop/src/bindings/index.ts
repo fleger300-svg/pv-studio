@@ -255,6 +255,16 @@ export const commands = {
 	 */
 	droneOrtho: () => typedError<Ortho | null, CommandError>(__TAURI_INVOKE("drone_ortho")),
 	/**
+	 *  Stops the running reconstruction (the next import of the same folder resumes where it
+	 *  stopped). Nothing happens when none runs.
+	 */
+	droneCancel: () => __TAURI_INVOKE<void>("drone_cancel"),
+	/**
+	 *  The running reconstruction's last progress, `None` when none runs (a panel opened
+	 *  while one runs).
+	 */
+	droneStatus: () => __TAURI_INVOKE<DroneProgress | null>("drone_status"),
+	/**
 	 *  The aerial photo centred on the project location, `None` without a location. Fetched
 	 *  once from the swisstopo WMS, then read from the app's cache (works offline). Only the
 	 *  coordinates of the location are sent.
@@ -1685,7 +1695,10 @@ export type Driver =
 /**  Saw cut lost between two pieces of a bar [m]. */
 kerf_m: number };
 
-/**  Progress of a reconstruction: stage `step` of `steps` started. */
+/**
+ *  Progress of a reconstruction: stage `step` of `steps` started; stage `done` when it is
+ *  over (finished, failed or stopped).
+ */
 export type DroneProgress = {
 	/**  Translatable stage key (`drone.stages.<stage>`). */
 	stage: string,

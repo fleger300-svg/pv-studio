@@ -248,10 +248,14 @@ function DroneSection() {
   const { t, i18n } = useTranslation();
   const drone = useProjectStore((s) => s.summary?.drone ?? null);
   const [progress, setProgress] = useState<DroneProgress | null>(null);
-  const [running, setRunning] = useState(false);
+  const [started, setStarted] = useState(false);
   useEffect(() => {
+    // A reconstruction started elsewhere (or before the panel opened) shows too.
     const off = events.droneProgress.listen((e) => {
-      setProgress(e.payload);
+      setProgress(e.payload.stage === 'done' ? null : e.payload);
+    });
+    void api.droneStatus().then((p) => {
+      if (p) setProgress((now) => now ?? p);
     });
     return () => {
       void off.then((f) => {
@@ -259,15 +263,16 @@ function DroneSection() {
       });
     };
   }, []);
+  const running = started || progress != null;
   const start = async () => {
-    setRunning(true);
+    setStarted(true);
     setProgress(null);
     try {
       await unwrap(api.droneImport(null));
     } catch (e) {
       report(e);
     } finally {
-      setRunning(false);
+      setStarted(false);
       setProgress(null);
     }
   };
@@ -304,7 +309,14 @@ function DroneSection() {
             ? t('drone.reimport')
             : t('drone.import')}
       </Button>
-      {running && <p className="panel-hint">{t('drone.long')}</p>}
+      {running && (
+        <>
+          <Button variant="secondary" onClick={() => void api.droneCancel()}>
+            {t('drone.cancel')}
+          </Button>
+          <p className="panel-hint">{t('drone.long')}</p>
+        </>
+      )}
     </>
   );
 }

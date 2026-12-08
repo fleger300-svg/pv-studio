@@ -99,6 +99,7 @@ pub mod keys {
     pub const DRONE_FAILED: &str = "errors.drone.failed";
     pub const DRONE_NOT_REGISTERED: &str = "errors.drone.notRegistered";
     pub const DRONE_BUSY: &str = "errors.drone.busy";
+    pub const DRONE_CANCELLED: &str = "errors.drone.cancelled";
     /// Yield simulation (pv-solar).
     pub const YIELD_NO_WEATHER: &str = "errors.yield.noWeather";
     pub const YIELD_NO_MODULES: &str = "errors.yield.noModules";
@@ -183,6 +184,7 @@ pub mod keys {
         DRONE_FAILED,
         DRONE_NOT_REGISTERED,
         DRONE_BUSY,
+        DRONE_CANCELLED,
         YIELD_NO_WEATHER,
         YIELD_NO_MODULES,
         CONSUMPTION_NO_PROFILE,

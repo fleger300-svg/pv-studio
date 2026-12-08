@@ -197,7 +197,8 @@
       "noPhotos": "Pas assez de photos de drone avec position GPS dans ce dossier ({count} ; il en faut au moins 20).",
       "failed": "La reconstruction 3D a échoué à l’étape « {stage} » (journal : {log}).",
       "notRegistered": "Le modèle du drone ne se cale pas sur le modèle de surface swisstopo (photos trop loin de la localisation du projet ?).",
-      "busy": "Une reconstruction 3D est déjà en cours."
+      "busy": "Une reconstruction 3D est déjà en cours.",
+      "cancelled": "Reconstruction 3D arrêtée. Importer à nouveau le même dossier reprend là où elle s’est arrêtée."
     }
   },
   "hud": {
@@ -1180,8 +1181,9 @@
     "import": "Importer des photos de drone…",
     "reimport": "Importer un autre vol…",
     "starting": "Préparation…",
+    "cancel": "Arrêter la reconstruction",
     "progress": "Étape {step}/{steps} : {stage}…",
-    "long": "La reconstruction prend environ une heure ; vous pouvez continuer à travailler. Les photos ne sont que lues.",
+    "long": "La reconstruction prend environ 25 minutes pour 130 photos ; vous pouvez continuer à travailler. Les photos ne sont que lues.",
     "stages": {
       "features": "points caractéristiques",
       "matching": "appariement des photos",

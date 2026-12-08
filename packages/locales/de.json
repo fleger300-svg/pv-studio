@@ -197,7 +197,8 @@
       "noPhotos": "Zu wenige Drohnenfotos mit GPS-Position in diesem Ordner ({count}; mindestens 20 nötig).",
       "failed": "Die 3D-Rekonstruktion ist im Schritt «{stage}» fehlgeschlagen (Protokoll: {log}).",
       "notRegistered": "Das Drohnenmodell lässt sich nicht auf das Oberflächenmodell von swisstopo einpassen (Fotos zu weit vom Projektstandort?).",
-      "busy": "Eine 3D-Rekonstruktion läuft bereits."
+      "busy": "Eine 3D-Rekonstruktion läuft bereits.",
+      "cancelled": "3D-Rekonstruktion angehalten. Ein erneuter Import desselben Ordners setzt dort fort, wo sie angehalten wurde."
     }
   },
   "hud": {
@@ -1180,8 +1181,9 @@
     "import": "Drohnenfotos importieren…",
     "reimport": "Anderen Flug importieren…",
     "starting": "Vorbereitung…",
+    "cancel": "Rekonstruktion anhalten",
     "progress": "Schritt {step}/{steps}: {stage}…",
-    "long": "Die Rekonstruktion dauert etwa eine Stunde; Sie können weiterarbeiten. Die Fotos werden nur gelesen.",
+    "long": "Die Rekonstruktion dauert für 130 Fotos etwa 25 Minuten; Sie können weiterarbeiten. Die Fotos werden nur gelesen.",
     "stages": {
       "features": "Merkmalspunkte",
       "matching": "Zuordnung der Fotos",

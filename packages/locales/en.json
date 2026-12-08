@@ -197,7 +197,8 @@
       "noPhotos": "Not enough drone photos with a GPS position in this folder ({count}; at least 20 are needed).",
       "failed": "The 3-D reconstruction failed at the “{stage}” step (log: {log}).",
       "notRegistered": "The drone model does not line up with swisstopo's surface model (photos too far from the project location?).",
-      "busy": "A 3-D reconstruction is already running."
+      "busy": "A 3-D reconstruction is already running.",
+      "cancelled": "3-D reconstruction stopped. Importing the same folder again resumes where it stopped."
     }
   },
   "hud": {
@@ -1180,8 +1181,9 @@
     "import": "Import drone photos…",
     "reimport": "Import another flight…",
     "starting": "Preparing…",
+    "cancel": "Stop the reconstruction",
     "progress": "Step {step}/{steps}: {stage}…",
-    "long": "The reconstruction takes about an hour; you can keep working. The photos are only read.",
+    "long": "The reconstruction takes about 25 minutes for 130 photos; you can keep working. The photos are only read.",
     "stages": {
       "features": "feature points",
       "matching": "matching the photos",

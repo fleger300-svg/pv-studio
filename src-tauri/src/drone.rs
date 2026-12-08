@@ -33,8 +33,13 @@ const REACH_M: f64 = 10.0;
 const MIN_PHOTOS: usize = 20;
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+/// The running reconstruction's last progress (`None` when none runs).
+static LAST: std::sync::Mutex<Option<DroneProgress>> = std::sync::Mutex::new(None);
+/// Set to stop the running reconstruction (the tool at work is stopped).
+static CANCEL: AtomicBool = AtomicBool::new(false);
 
-/// Progress of a reconstruction: stage `step` of `steps` started.
+/// Progress of a reconstruction: stage `step` of `steps` started; stage `done` when it is
+/// over (finished, failed or stopped).
 #[derive(Debug, Clone, Serialize, Type, Event)]
 #[serde(rename_all = "camelCase")]
 #[tauri_specta(event_name = "drone:progress")]
@@ -43,6 +48,22 @@ pub struct DroneProgress {
     pub stage: String,
     pub step: u32,
     pub steps: u32,
+}
+
+/// Tells the front end (and [`drone_status`]) how the reconstruction is going.
+fn announce(app: &AppHandle, p: DroneProgress) {
+    if let Ok(mut last) = LAST.lock() {
+        *last = (p.stage != "done").then(|| p.clone());
+    }
+    let _ = p.emit(app);
+}
+
+/// The running reconstruction's last progress, `None` when none runs (a panel opened
+/// while one runs).
+#[tauri::command]
+#[specta::specta]
+pub fn drone_status() -> Option<DroneProgress> {
+    LAST.lock().ok().and_then(|l| l.clone())
 }
 
 fn tools_dir() -> PathBuf {
@@ -124,15 +145,22 @@ fn run(mut p: Process, log: &Path, stage: &str) -> Result<(), CommandError> {
     }
     let out = std::fs::File::create(log).map_err(network)?;
     let err = out.try_clone().map_err(network)?;
-    let status = p
+    let mut child = p
         .stdout(out)
         .stderr(err)
-        .status()
+        .spawn()
         .map_err(|_| failed(stage, log))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(failed(stage, log))
+    loop {
+        if CANCEL.load(Ordering::SeqCst) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(CommandError::new(keys::DRONE_CANCELLED));
+        }
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(_)) | Err(_) => return Err(failed(stage, log)),
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(200)),
+        }
     }
 }
 
@@ -171,12 +199,14 @@ fn reconstruct(
     let max = MAX_IMAGE_PX.to_string();
     let dense = ws.join("dense");
     let progress = |step: u32, stage: &str| {
-        let _ = DroneProgress {
-            stage: stage.into(),
-            step,
-            steps,
-        }
-        .emit(app);
+        announce(
+            app,
+            DroneProgress {
+                stage: stage.into(),
+                step,
+                steps,
+            },
+        );
     };
     let done = |p: &str| ws.join(p).exists();
 
@@ -409,6 +439,16 @@ fn workspace(app: &AppHandle, id: &str) -> Result<PathBuf, CommandError> {
         .join(id))
 }
 
+/// Stops the running reconstruction (the next import of the same folder resumes where it
+/// stopped). Nothing happens when none runs.
+#[tauri::command]
+#[specta::specta]
+pub fn drone_cancel() {
+    if RUNNING.load(Ordering::SeqCst) {
+        CANCEL.store(true, Ordering::SeqCst);
+    }
+}
+
 /// The orthophoto of the project's drone survey (true orthophoto: every point seen from
 /// straight above, 10 cm a pixel, transparent where the drone saw nothing), for the plan;
 /// `None` without a drone survey or a location.
@@ -493,7 +533,17 @@ pub async fn drone_import(
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err(CommandError::new(keys::DRONE_BUSY));
     }
+    CANCEL.store(false, Ordering::SeqCst);
     let result = import(&app, &state, folder).await;
+    // Over, whatever the outcome.
+    announce(
+        &app,
+        DroneProgress {
+            stage: "done".into(),
+            step: 0,
+            steps: 0,
+        },
+    );
     RUNNING.store(false, Ordering::SeqCst);
     result.map(Some)
 }
@@ -584,12 +634,14 @@ async fn import(
     }
 
     // Registration on swisstopo.
-    let _ = DroneProgress {
-        stage: "register".into(),
-        step: 8,
-        steps,
-    }
-    .emit(app);
+    announce(
+        app,
+        DroneProgress {
+            stage: "register".into(),
+            step: 8,
+            steps,
+        },
+    );
     let cloud = {
         let path = ws.join("dense").join("scene_dense.ply");
         tauri::async_runtime::spawn_blocking(move || {
