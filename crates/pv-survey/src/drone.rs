@@ -306,6 +306,52 @@ pub fn register(
     })
 }
 
+/// Cell size of the drone's surface model [m].
+pub const FINE_CELL_M: f64 = 0.1;
+
+/// The registered `cloud` (metres east / north / up from `origin`) as a fine surface model
+/// over `half_m` around the origin: LV95, altitudes [m], the median height of the points
+/// of each `cell` (NaN without point).
+#[must_use]
+pub fn surface(
+    cloud: &Cloud,
+    origin: [f64; 3],
+    reg: &Registration,
+    half_m: f64,
+    cell: f64,
+) -> Grid {
+    let (e0, n0) = (origin[0] + reg.shift_east_m, origin[1] + reg.shift_north_m);
+    let mut grid = Grid::new(e0 - half_m, n0 - half_m, e0 + half_m, n0 + half_m, cell);
+    let (cols, rows) = (grid.cols, grid.rows);
+    let [a, b, c] = reg.level;
+    // (cell, altitude) sorted: each cell's points in a run, by height.
+    let mut keyed: Vec<(u32, f32)> = cloud
+        .xyz
+        .iter()
+        .filter_map(|p| {
+            let (x, y) = (f64::from(p[0]), f64::from(p[1]));
+            let col = ((x + half_m) / cell).floor();
+            let row = ((half_m - y) / cell).floor();
+            if col < 0.0 || row < 0.0 || col >= cols as f64 || row >= rows as f64 {
+                return None;
+            }
+            let alt = origin[2] + f64::from(p[2]) + a * x + b * y + c;
+            Some(((row as usize * cols + col as usize) as u32, alt as f32))
+        })
+        .collect();
+    keyed.sort_unstable_by(|p, q| p.0.cmp(&q.0).then(p.1.total_cmp(&q.1)));
+    let mut i = 0;
+    while i < keyed.len() {
+        let mut j = i;
+        while j < keyed.len() && keyed[j].0 == keyed[i].0 {
+            j += 1;
+        }
+        grid.alt[keyed[i].0 as usize] = keyed[(i + j) / 2].1;
+        i = j;
+    }
+    grid
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,5 +450,32 @@ mod tests {
         assert!((s.lon_deg - (6.0 + 40.0 / 60.0 + 18.0 / 3600.0)).abs() < 1e-9);
         assert!((s.altitude_m - 417.81).abs() < 1e-9);
         assert!(shot(b"no exif here").is_none());
+    }
+
+    #[test]
+    fn rasterises_the_registered_cloud() {
+        let cloud = Cloud {
+            xyz: vec![
+                [0.05, 0.05, 1.0],
+                [0.06, 0.04, 2.0],
+                [0.07, 0.03, 9.0],
+                [1.05, -0.95, 3.0],
+            ],
+            rgb: Vec::new(),
+        };
+        let reg = Registration {
+            shift_east_m: 10.0,
+            shift_north_m: -5.0,
+            level: [0.0, 0.0, 0.5],
+            spread_m: 0.0,
+            cells: 0,
+        };
+        let g = surface(&cloud, [2_600_000.0, 1_200_000.0, 400.0], &reg, 2.0, 0.1);
+        assert_eq!((g.cols, g.rows), (40, 40));
+        assert!((g.west - 2_600_008.0).abs() < 1e-9 && (g.north - 1_199_997.0).abs() < 1e-9);
+        // Median of the three points in the cell north-east of the origin.
+        assert!((g.alt[19 * 40 + 20] - 402.5).abs() < 1e-4);
+        assert!((g.alt[29 * 40 + 30] - 403.5).abs() < 1e-4);
+        assert_eq!(g.alt.iter().filter(|v| v.is_finite()).count(), 2);
     }
 }

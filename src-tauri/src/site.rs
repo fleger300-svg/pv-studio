@@ -637,11 +637,35 @@ pub async fn site_add_surveyed_building(
     let (dsm, _) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, window).await?;
     let (dtm, _) = fetch_grid(&app, &client, pv_survey::stac::TERRAIN, window).await?;
     let name = loc.label.split(',').next().unwrap_or("").trim().to_owned();
-    let (building, roof_faces) = pv_survey::roofs::building(&faces, &dsm, &dtm, &loc, &name)
-        .map_err(|e| match e {
-            pv_survey::SurveyError::NoBuilding => CommandError::new(keys::SITE_NO_ROOF),
-            other => survey_error(other),
-        })?;
+    // With a drone survey, the faces are measured on its fine surface model: exact planes,
+    // ridges and hips where the planes meet, eaves and verges where the roof ends.
+    let drone = state.with(|store| Ok(store.project().site.drone.clone()))?;
+    let measured = match drone {
+        Some(survey) => {
+            let app = app.clone();
+            let (faces, dtm, loc, name) = (faces.clone(), dtm.clone(), loc.clone(), name.clone());
+            tauri::async_runtime::spawn_blocking(move || {
+                let fine = crate::drone::fine_surface(&app, &survey)?;
+                let refined = pv_survey::refine::refine(&faces, &fine);
+                if !refined.iter().any(|r| r.measured) {
+                    return None;
+                }
+                let faces: Vec<_> = refined.into_iter().map(|r| r.face).collect();
+                pv_survey::roofs::building(&faces, &fine, &dtm, &loc, &name).ok()
+            })
+            .await
+            .map_err(network)?
+        }
+        None => None,
+    };
+    let (building, roof_faces) = match measured {
+        Some(b) => Ok(b),
+        None => pv_survey::roofs::building(&faces, &dsm, &dtm, &loc, &name),
+    }
+    .map_err(|e| match e {
+        pv_survey::SurveyError::NoBuilding => CommandError::new(keys::SITE_NO_ROOF),
+        other => survey_error(other),
+    })?;
     let mut commands = vec![Command::UpsertBuilding {
         building: Box::new(building),
         at: None,

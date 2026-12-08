@@ -11,6 +11,7 @@ pub mod cog;
 pub mod drone;
 pub mod outline;
 pub mod ply;
+pub mod refine;
 pub mod register;
 pub mod roofs;
 pub mod stac;

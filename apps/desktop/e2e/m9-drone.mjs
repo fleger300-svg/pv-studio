@@ -1,6 +1,8 @@
 // M9 drone photogrammetry in the running app (French UI): a project located at the drone
 // flight's address imports the folder of drone photos (COLMAP + OpenMVS, then registration
-// on swissSURFACE3D), and the textured model shows in the 3-D view. Screenshots.
+// on swissSURFACE3D), and the textured model shows in the 3-D view. The building at the
+// address, surveyed again, has its faces measured on the drone's surface model (compared
+// with the swisstopo-only faces). Screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m9-drone.mjs <output directory> <photo folder> "<address>"
@@ -45,6 +47,41 @@ check(
   `registered: shift ${d.shiftEastM.toFixed(2)} / ${d.shiftNorthM.toFixed(2)} m, level ${d.level[2].toFixed(2)} m, typical gap ${(100 * d.spreadM).toFixed(0)} cm`,
 );
 
+// The building again, now measured on the drone's surface model.
+const faceRows = (sum, buildingId) =>
+  sum.roofFaces
+    .map((f) => f.face)
+    .filter((f) => f.buildingId === buildingId)
+    .sort((a, b) => a.azimuthDeg - b.azimuthDeg);
+const before = faceRows(s, s.buildings[0].id);
+await invoke(page, 'apply_command', { cmd: { type: 'RemoveBuilding', id: s.buildings[0].id } });
+const t1 = Date.now();
+await invoke(page, 'site_add_surveyed_building', { at: null });
+await hook(() => window.__pv.project.getState().reload());
+const s2 = await summary(page);
+const after = faceRows(s2, s2.buildings[0].id);
+check(
+  after.length === before.length,
+  `building measured on the drone model in ${((Date.now() - t1) / 1000).toFixed(1)} s: ${after.length} faces`,
+);
+const area = (f) => f.outline?.vertices_uv ?? f.outline?.verticesUv;
+const polyArea = (uv) =>
+  Math.abs(
+    uv.reduce(
+      (a, p, i) => a + p[0] * uv[(i + 1) % uv.length][1] - uv[(i + 1) % uv.length][0] * p[1],
+      0,
+    ) / 2,
+  );
+for (let i = 0; i < after.length; i++) {
+  const [a, b] = [before[i], after[i]];
+  check(
+    Math.abs(a.tiltDeg - b.tiltDeg) < 8,
+    `  ${b.name}: tilt ${a.tiltDeg.toFixed(1)}° → ${b.tiltDeg.toFixed(1)}°, azimuth ${a.azimuthDeg.toFixed(0)}° → ${b.azimuthDeg.toFixed(1)}°, area ${polyArea(area(a)).toFixed(1)} → ${polyArea(area(b)).toFixed(1)} m²`,
+  );
+}
+const b2 = s2.buildings[0];
+check(true, `eave ${b2.eaveHeightM.toFixed(2)} m, ridge ${b2.ridgeHeightM.toFixed(2)} m`);
+
 await page.getByRole('button', { name: '1. Bâtiment' }).click();
 await page.getByText('Modèle 3D du drone').first().waitFor();
 check(true, 'site panel shows the drone model');
@@ -67,4 +104,29 @@ await waitFor(
 check(true, 'textured model loaded in the 3-D view');
 await page.waitForTimeout(2000);
 await page.screenshot({ path: path.join(out, 'm9-drone-3d.png') });
+// Close on the roof: the measured faces' outlines over the photographed one.
+const look = async (name, [dx, dy, dz]) => {
+  await hook(
+    ([b, d]) => {
+      const st = window.__pv.three();
+      const [x, y] = b.origin;
+      const z = b.origin[2] + b.ridgeHeightM - 2;
+      st.camera.position.set(x + d[0], y + d[1], z + d[2]);
+      st.controls.target.set(x, y, z);
+      st.controls.update();
+      st.invalidate();
+    },
+    [b2, [dx, dy, dz]],
+  );
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(out, name) });
+};
+await look('m9-drone-roof.png', [10, -22, 18]);
+await look('m9-drone-top.png', [0, -0.5, 35]);
+// The measured faces alone (drone model hidden).
+const droneToggle = page.getByRole('switch', { name: 'Modèle 3D du drone' });
+await droneToggle.click();
+await page.waitForTimeout(1500);
+await page.screenshot({ path: path.join(out, 'm9-drone-faces.png') });
+await droneToggle.click();
 await browser.close();

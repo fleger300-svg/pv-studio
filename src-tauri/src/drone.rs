@@ -350,6 +350,40 @@ fn reconstruct(
     Ok(())
 }
 
+/// The drone's fine surface model in a workspace ([`pv_survey::Grid::to_bytes`]).
+const FINE_FILE: &str = "surface.bin";
+
+/// The fine surface model of the project's drone survey (LV95, altitudes), written at the
+/// import; made again from the dense cloud for an import that predates it.
+pub(crate) fn fine_surface(app: &AppHandle, survey: &DroneSurvey) -> Option<pv_survey::Grid> {
+    let ws = workspace(app, &survey.id).ok()?;
+    let path = ws.join(FINE_FILE);
+    if let Some(g) = std::fs::read(&path)
+        .ok()
+        .and_then(|b| pv_survey::Grid::from_bytes(&b).ok())
+    {
+        return Some(g);
+    }
+    let cloud =
+        pv_survey::ply::read(&std::fs::read(ws.join("dense").join("scene_dense.ply")).ok()?)
+            .ok()?;
+    let reg = pv_survey::drone::Registration {
+        shift_east_m: survey.shift_east_m,
+        shift_north_m: survey.shift_north_m,
+        level: survey.level,
+        spread_m: survey.spread_m,
+        cells: 0,
+    };
+    let origin = [
+        survey.origin_east_m,
+        survey.origin_north_m,
+        survey.origin_altitude_m,
+    ];
+    let g = pv_survey::drone::surface(&cloud, origin, &reg, HALF_M, pv_survey::drone::FINE_CELL_M);
+    let _ = std::fs::write(&path, g.to_bytes());
+    Some(g)
+}
+
 fn workspace(app: &AppHandle, id: &str) -> Result<PathBuf, CommandError> {
     Ok(app
         .path()
@@ -499,8 +533,14 @@ async fn import(
     let r = HALF_M + REACH_M;
     let window = [origin[0] - r, origin[1] - r, origin[0] + r, origin[1] + r];
     let (grid, _) = fetch_grid(app, &client()?, pv_survey::stac::SURFACE, window).await?;
+    let fine = ws.join(FINE_FILE);
     let reg = tauri::async_runtime::spawn_blocking(move || {
-        pv_survey::drone::register(&cloud, &grid, origin, HALF_M, REACH_M)
+        let reg = pv_survey::drone::register(&cloud, &grid, origin, HALF_M, REACH_M)?;
+        // The fine surface model the roof faces are measured on.
+        let surface =
+            pv_survey::drone::surface(&cloud, origin, &reg, HALF_M, pv_survey::drone::FINE_CELL_M);
+        let _ = std::fs::write(&fine, surface.to_bytes());
+        Some(reg)
     })
     .await
     .map_err(network)?

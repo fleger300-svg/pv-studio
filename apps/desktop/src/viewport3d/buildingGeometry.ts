@@ -80,6 +80,31 @@ export function roofsGeometry(summary: ProjectSummary): BufferGeometry | null {
   return parts.length ? mergeGeometries(parts) : null;
 }
 
+/**
+ * The roof faces' outlines as line segments, `lift` metres above the faces (along their
+ * normal): drawn over a photographed model, where the faces themselves would mingle
+ * with its surface.
+ */
+export function roofEdgesGeometry(summary: ProjectSummary, lift: number): BufferGeometry | null {
+  const points: number[] = [];
+  const p = new Vector3();
+  const q = new Vector3();
+  for (const { face, frame } of summary.roofFaces) {
+    const m = roofMatrix(frame);
+    const outline = faceOutline(face);
+    outline.forEach(([u, v], i) => {
+      const [u2, v2] = outline[(i + 1) % outline.length] ?? [u, v];
+      p.set(u, v, lift).applyMatrix4(m);
+      q.set(u2, v2, lift).applyMatrix4(m);
+      points.push(p.x, p.y, p.z, q.x, q.y, q.z);
+    });
+  }
+  if (!points.length) return null;
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(points, 3));
+  return g;
+}
+
 /** Thickness drawn for obstacles without height (areas kept free), m. */
 const FLAT_OBSTACLE_M = 0.02;
 

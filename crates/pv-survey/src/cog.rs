@@ -358,6 +358,73 @@ impl Grid {
         }
     }
 
+    /// The grid as bytes: `west`, `north`, `cell` (f64), `cols`, `rows` (u32), then the
+    /// altitudes (f32), little-endian.
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut b = Vec::with_capacity(32 + self.alt.len() * 4);
+        for v in [self.west, self.north, self.cell] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in [self.cols, self.rows] {
+            b.extend_from_slice(&(v as u32).to_le_bytes());
+        }
+        for a in &self.alt {
+            b.extend_from_slice(&a.to_le_bytes());
+        }
+        b
+    }
+
+    /// A grid written by [`Grid::to_bytes`].
+    ///
+    /// # Errors
+    /// [`SurveyError::Truncated`] when the bytes are too short, [`SurveyError::Format`]
+    /// when the header is not a grid's.
+    pub fn from_bytes(b: &[u8]) -> Result<Self, SurveyError> {
+        let f = |i: usize| -> Result<f64, SurveyError> {
+            let s = b.get(i..i + 8).ok_or(SurveyError::Truncated(32))?;
+            Ok(f64::from_le_bytes(s.try_into().unwrap_or([0; 8])))
+        };
+        let u = |i: usize| -> Result<usize, SurveyError> {
+            let s = b.get(i..i + 4).ok_or(SurveyError::Truncated(32))?;
+            Ok(u32::from_le_bytes(s.try_into().unwrap_or([0; 4])) as usize)
+        };
+        let (west, north, cell, cols, rows) = (f(0)?, f(8)?, f(16)?, u(24)?, u(28)?);
+        if !(west.is_finite() && north.is_finite() && cell > 0.0) || cols == 0 || rows == 0 {
+            return Err(SurveyError::Format("grid header"));
+        }
+        let need = 32 + cols * rows * 4;
+        if b.len() < need {
+            return Err(SurveyError::Truncated(need));
+        }
+        let alt = b[32..need]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c))
+            .collect();
+        Ok(Self {
+            west,
+            north,
+            cell,
+            cols,
+            rows,
+            alt,
+        })
+    }
+
+    /// Altitude of the cell holding LV95 `(east, north)`, if known.
+    #[must_use]
+    pub fn at(&self, east: f64, north: f64) -> Option<f64> {
+        let c = ((east - self.west) / self.cell).floor();
+        let r = ((self.north - north) / self.cell).floor();
+        if c < 0.0 || r < 0.0 || c >= self.cols as f64 || r >= self.rows as f64 {
+            return None;
+        }
+        let v = self.alt[r as usize * self.cols + c as usize];
+        v.is_finite().then(|| f64::from(v))
+    }
+
     /// Share of the cells with a value.
     #[must_use]
     pub fn coverage(&self) -> f64 {
@@ -502,5 +569,21 @@ mod tests {
         };
         let v = cog.decode_tile(&diff).unwrap();
         assert!((v[0] - 1.5).abs() < 1e-9 && v[1].is_nan());
+    }
+
+    #[test]
+    fn grid_round_trips_through_bytes() {
+        let mut g = Grid::new(2_600_000.0, 1_199_990.0, 2_600_004.0, 1_200_000.0, 0.5);
+        g.alt[3] = 412.25;
+        let back = Grid::from_bytes(&g.to_bytes()).unwrap();
+        assert_eq!(
+            (back.cols, back.rows, back.west, back.north),
+            (8, 20, g.west, g.north)
+        );
+        assert_eq!(back.alt[3], 412.25);
+        assert!(back.alt[4].is_nan());
+        assert_eq!(back.at(2_600_001.6, 1_199_999.9), Some(412.25));
+        assert_eq!(back.at(2_599_999.0, 1_199_999.9), None);
+        assert!(Grid::from_bytes(&g.to_bytes()[..40]).is_err());
     }
 }

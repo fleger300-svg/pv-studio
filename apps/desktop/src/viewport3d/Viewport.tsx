@@ -300,7 +300,7 @@ function Scene({ summary, modules }: SceneProps) {
       </mesh>
       {/* Just above the plain ground; the drawn terrain, if any, covers it. */}
       {photo && <OrthoGround photo={photo} z={floor + 0.02} />}
-      <Buildings summary={summary} />
+      <Buildings summary={summary} overlay={drone != null} />
       <InverterMarkers summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} photo={photo} />}
