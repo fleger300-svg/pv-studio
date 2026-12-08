@@ -8,7 +8,7 @@ use crate::component::{resolve_mounting, ComponentSnapshot, ComponentSpec};
 use crate::geometry::{Quat, RoofFrame, Vec3};
 use crate::ids::ComponentId;
 use crate::ids::{ArrayId, BuildingId, ModuleId, ProjectId, RoofFaceId};
-use crate::layout::{ArrayLayoutParams, RoofOutlineSpec, SupportGridSpec};
+use crate::layout::{ArrayLayoutParams, RoofOutlineSpec, SupportGridKind, SupportGridSpec};
 use crate::mounting::MountingSystem;
 use crate::pricing::Pricing;
 use crate::roof::RoofSpec;
@@ -90,6 +90,42 @@ pub struct RoofFace {
     /// Seams / rafters of the covering (decide the fixation positions).
     #[specta(optional)]
     pub support_grid: Option<SupportGridSpec>,
+    /// Roof covering, chosen by hand (surveys and imports do not know it).
+    #[specta(optional)]
+    #[serde(default)]
+    pub covering: Option<RoofCovering>,
+}
+
+/// Roof covering of a face: decides the kind of fixation (hooks on rafters through tiles,
+/// clamps on standing seams, ballast on flat roofs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum RoofCovering {
+    /// Clay or concrete tiles.
+    Tiles,
+    /// Natural or fibre-cement slates (flat « Eternit » slates).
+    Slates,
+    /// Corrugated fibre-cement sheets (« Eternit » ondulé).
+    CorrugatedFibreCement,
+    /// Trapezoidal steel sheets.
+    TrapezoidalSheet,
+    /// Standing-seam metal roof.
+    StandingSeam,
+    /// Flat roof: waterproofing membrane, gravel or green roof.
+    FlatMembrane,
+    Other,
+}
+
+impl RoofCovering {
+    /// The support grid the fixations go to, `None` on a flat roof (ballasted).
+    #[must_use]
+    pub fn support_kind(self) -> Option<SupportGridKind> {
+        match self {
+            Self::StandingSeam => Some(SupportGridKind::StandingSeam),
+            Self::FlatMembrane => None,
+            _ => Some(SupportGridKind::Rafters),
+        }
+    }
 }
 
 impl RoofFace {
@@ -578,6 +614,7 @@ pub(crate) mod fixtures {
             height_m: 6.0,
             outline: None,
             support_grid: None,
+            covering: None,
         };
         let pitch_u = 1.134 + 0.02;
         let pitch_v = 1.762 + 0.02;

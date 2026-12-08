@@ -207,6 +207,7 @@ pub fn plan_roof_with(
                 face.id = prev.id;
                 face.name.clone_from(&prev.name);
                 face.support_grid.clone_from(&prev.support_grid);
+                face.covering = prev.covering;
                 carry_obstacles(&shifted[o], &mut face);
                 if &face != prev {
                     commands.push(Command::UpsertRoofFace {

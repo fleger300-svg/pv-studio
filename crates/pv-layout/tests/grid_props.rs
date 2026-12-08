@@ -172,6 +172,7 @@ fn face(tilt: f64) -> RoofFace {
         height_m: 7.0,
         outline: None,
         support_grid: None,
+        covering: None,
     }
 }
 

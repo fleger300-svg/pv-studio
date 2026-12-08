@@ -362,8 +362,13 @@
     "covering": "Couverture",
     "coverings": {
       "none": "Non précisée",
-      "standingSeam": "Joint debout",
-      "rafters": "Chevrons / pannes"
+      "tiles": "Tuiles",
+      "slates": "Ardoises (naturelles ou fibre-ciment)",
+      "corrugatedFibreCement": "Fibre-ciment ondulé (Eternit)",
+      "trapezoidalSheet": "Tôle trapézoïdale",
+      "standingSeam": "Tôle à joint debout",
+      "flatMembrane": "Toit plat (étanchéité, gravier)",
+      "other": "Autre"
     },
     "spacing": "Entraxe",
     "gridOrigin": "Position du premier"

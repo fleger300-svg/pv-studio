@@ -43,6 +43,7 @@ pub fn fixture_project() -> Project {
         height_m: 4.6,
         outline: None,
         support_grid: None,
+        covering: None,
     };
     let flat = RoofFace {
         id: RoofFaceId::new(),
@@ -55,6 +56,7 @@ pub fn fixture_project() -> Project {
         height_m: 6.0,
         outline: None,
         support_grid: None,
+        covering: None,
     };
     let coplanar = PanelArray {
         id: ArrayId::new(),

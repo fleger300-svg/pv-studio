@@ -51,8 +51,8 @@ pub use mounting::{
 };
 pub use pricing::{ManufacturerDiscount, Pricing};
 pub use project::{
-    ArrayGrid, Building, ModuleInstance, ModuleState, Orientation, PanelArray, Project, RoofFace,
-    RoofKind, MODULES_PER_STRING, MODULE_MOUNT_GAP_M, MODULE_THICKNESS_M,
+    ArrayGrid, Building, ModuleInstance, ModuleState, Orientation, PanelArray, Project,
+    RoofCovering, RoofFace, RoofKind, MODULES_PER_STRING, MODULE_MOUNT_GAP_M, MODULE_THICKNESS_M,
 };
 pub use roof::{rectangle_footprint, EdgeRoof, RoofSpec};
 pub use site::{ConsequenceClass, ServiceLifeModel, SiteParams, SnowExposure, TerrainCategory};

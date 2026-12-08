@@ -181,6 +181,10 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN consumption_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v12: roof covering of a face (tiles, slates, sheets…), chosen by hand.
+    r#"
+    ALTER TABLE roof_face ADD COLUMN covering_json TEXT;
+    "#,
 ];
 
 /// Latest schema version known to this build.

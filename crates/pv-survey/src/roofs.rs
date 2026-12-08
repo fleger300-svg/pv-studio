@@ -365,6 +365,7 @@ pub fn building(
                 obstacles: Vec::new(),
             }),
             support_grid: None,
+            covering: None,
         });
     }
     if out_faces.is_empty() {

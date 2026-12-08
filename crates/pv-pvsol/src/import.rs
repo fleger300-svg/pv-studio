@@ -404,6 +404,7 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
                 height_m: g.height_m,
                 outline: None,
                 support_grid: None,
+                covering: None,
             }),
             at: None,
         });
@@ -1153,6 +1154,7 @@ fn plan_rows(file: &PvsolFile, rf: &RowFormation) -> Option<RowPlan> {
             height_m: hi[1] - lo[1] + 2.0 * FACE_MARGIN_M,
             outline: None,
             support_grid: None,
+            covering: None,
         },
         halves,
     })

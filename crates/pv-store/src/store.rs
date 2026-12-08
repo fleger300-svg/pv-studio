@@ -561,18 +561,20 @@ fn upsert_building(
 
 fn upsert_face(tx: &Transaction<'_>, ord: usize, f: &RoofFace) -> Result<(), StoreError> {
     tx.prepare_cached(
-        "INSERT INTO roof_face (id, building_id, ord, name, origin_x, origin_y, origin_z, tilt_deg, azimuth_deg, width_m, height_m, outline_json, support_grid_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+        "INSERT INTO roof_face (id, building_id, ord, name, origin_x, origin_y, origin_z, tilt_deg, azimuth_deg, width_m, height_m, outline_json, support_grid_json, covering_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
          ON CONFLICT(id) DO UPDATE SET building_id = excluded.building_id, ord = excluded.ord, name = excluded.name,
              origin_x = excluded.origin_x, origin_y = excluded.origin_y, origin_z = excluded.origin_z,
              tilt_deg = excluded.tilt_deg, azimuth_deg = excluded.azimuth_deg, width_m = excluded.width_m,
-             height_m = excluded.height_m, outline_json = excluded.outline_json, support_grid_json = excluded.support_grid_json",
+             height_m = excluded.height_m, outline_json = excluded.outline_json, support_grid_json = excluded.support_grid_json,
+             covering_json = excluded.covering_json",
     )?
     .execute(params![
         f.id.0.to_string(), f.building_id.0.to_string(), ord as i64, f.name,
         f.origin[0], f.origin[1], f.origin[2], f.tilt_deg, f.azimuth_deg, f.width_m, f.height_m,
         f.outline.as_ref().map(serde_json::to_string).transpose()?,
         f.support_grid.as_ref().map(serde_json::to_string).transpose()?,
+        f.covering.as_ref().map(serde_json::to_string).transpose()?,
     ])?;
     Ok(())
 }
@@ -719,7 +721,7 @@ fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem
 
     let roof_faces = conn
         .prepare(
-            "SELECT id, building_id, name, origin_x, origin_y, origin_z, tilt_deg, azimuth_deg, width_m, height_m, outline_json, support_grid_json
+            "SELECT id, building_id, name, origin_x, origin_y, origin_z, tilt_deg, azimuth_deg, width_m, height_m, outline_json, support_grid_json, covering_json
              FROM roof_face ORDER BY ord",
         )?
         .query_map([], |r| {
@@ -734,6 +736,7 @@ fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem
                 height_m: r.get(9)?,
                 outline: json_col(r, 10)?,
                 support_grid: json_col(r, 11)?,
+                covering: json_col(r, 12)?,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -987,6 +990,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN wiring_json;
                ALTER TABLE project DROP COLUMN site_json;
                ALTER TABLE project DROP COLUMN consumption_json;
+               ALTER TABLE roof_face DROP COLUMN covering_json;
                PRAGMA user_version = 7;"#,
         )
         .expect("downgrade to v7");
@@ -1034,6 +1038,7 @@ mod tests {
                    ALTER TABLE project DROP COLUMN wiring_json;
                ALTER TABLE project DROP COLUMN site_json;
                ALTER TABLE project DROP COLUMN consumption_json;
+               ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 3;"#,
             )
             .expect("downgrade to v3");
@@ -1126,6 +1131,7 @@ mod tests {
                    ALTER TABLE project DROP COLUMN wiring_json;
                ALTER TABLE project DROP COLUMN site_json;
                ALTER TABLE project DROP COLUMN consumption_json;
+               ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 4;"#,
             )
             .expect("downgrade to v4");
@@ -1172,6 +1178,7 @@ mod tests {
             origin_m: 0.12,
             spacing_m: 0.6,
         });
+        p.roof_faces[0].covering = Some(pv_model::RoofCovering::StandingSeam);
         let a = &mut p.arrays[0];
         a.layout.boundary_uv = vec![[0.5, 0.5], [9.0, 0.5], [9.0, 4.0], [0.5, 4.0]];
         a.layout.module_gap_u_m = 0.01;
@@ -1236,6 +1243,7 @@ mod tests {
                    ALTER TABLE project DROP COLUMN wiring_json;
                ALTER TABLE project DROP COLUMN site_json;
                ALTER TABLE project DROP COLUMN consumption_json;
+               ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 1;"#,
             )
             .expect("downgrade to v1");

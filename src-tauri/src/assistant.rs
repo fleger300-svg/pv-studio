@@ -312,6 +312,7 @@ fn project_facts(p: &Project) -> Value {
             "name": f.name, "tiltDeg": f.tilt_deg, "azimuthDeg": f.azimuth_deg,
             "widthM": f.width_m, "heightM": f.height_m,
             "supportGrid": f.support_grid.map(|g| json!({"kind": g.kind, "spacingM": g.spacing_m})),
+            "covering": f.covering,
         })).collect::<Vec<_>>(),
         "fields": p.arrays.iter().map(|a| {
             let n = p.modules.iter().filter(|m| m.array_id == a.id && m.state == ModuleState::Active).count();

@@ -173,6 +173,7 @@ pub fn ref_a_roof1() -> Project {
             origin_m: 0.0,
             spacing_m: 0.6,
         }),
+        covering: None,
     };
     let mut arrays = Vec::new();
     let mut modules = Vec::new();
@@ -315,6 +316,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
             obstacles: vec![],
         }),
         support_grid: None,
+        covering: None,
     };
     let params = ArrayLayoutParams {
         boundary_uv: vec![[0.0, 0.0], [24.0, 0.0], [24.0, 12.0], [0.0, 12.0]],

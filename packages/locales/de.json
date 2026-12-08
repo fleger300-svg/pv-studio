@@ -362,8 +362,13 @@
     "covering": "Eindeckung",
     "coverings": {
       "none": "Nicht angegeben",
+      "tiles": "Ziegel",
+      "slates": "Schiefer (Natur- oder Faserzement)",
+      "corrugatedFibreCement": "Faserzement-Wellplatten (Eternit)",
+      "trapezoidalSheet": "Trapezblech",
       "standingSeam": "Stehfalz",
-      "rafters": "Sparren / Pfetten"
+      "flatMembrane": "Flachdach (Abdichtung, Kies)",
+      "other": "Andere"
     },
     "spacing": "Abstand",
     "gridOrigin": "Lage des ersten"

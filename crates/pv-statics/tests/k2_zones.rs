@@ -94,6 +94,7 @@ fn roof_1_field_centres() -> (RoofOutline, Vec<(u32, Vec<Vec2>)>, f64) {
         height_m: 6.80,
         outline: Some(spec.clone()),
         support_grid: None,
+        covering: None,
     };
     let mut fields = Vec::new();
     for pf in &rf.fields {

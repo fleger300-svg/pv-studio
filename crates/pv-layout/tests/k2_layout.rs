@@ -112,6 +112,7 @@ fn face(width: f64, height: f64, outline: Option<RoofOutlineSpec>) -> RoofFace {
         height_m: height,
         outline,
         support_grid: None,
+        covering: None,
     }
 }
 

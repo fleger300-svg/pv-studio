@@ -1,7 +1,7 @@
 // E3.3 (building and roof panels) in the running app (French UI): every field is one
 // undoable command; invalid entries are refused in the field; the roof type, pitches,
 // half-hip, overhang and per-edge settings regenerate the roof; the roof step renames a
-// face, sets its covering and adds an obstacle drawn on the plan.
+// face, sets its covering (tiles, then standing seam) and adds an obstacle drawn on the plan.
 //
 //   node apps/desktop/e2e/e3-3-panneaux.mjs <output directory>
 import path from 'node:path';
@@ -140,10 +140,28 @@ await page.locator('.face-list__item').first().click();
 await fill('Nom du pan', 'Sud');
 await waitFor(page, async () => (await faces()).some((f) => f.name === 'Sud'), 'rename');
 commands += 1;
+// Tiles: hooks on the rafters (0.8 m apart by default).
+await page.getByLabel('Couverture').selectOption('tiles');
+await waitFor(
+  page,
+  async () =>
+    (await faces()).some(
+      (f) =>
+        f.covering === 'tiles' &&
+        f.supportGrid?.kind === 'rafters' &&
+        f.supportGrid.spacingM === 0.8,
+    ),
+  'tiles',
+);
+check(true, 'tiles → rafters every 0.8 m');
+commands += 1;
 await page.getByLabel('Couverture').selectOption('standingSeam');
 await waitFor(
   page,
-  async () => (await faces()).some((f) => f.supportGrid?.kind === 'standingSeam'),
+  async () =>
+    (await faces()).some(
+      (f) => f.covering === 'standingSeam' && f.supportGrid?.kind === 'standingSeam',
+    ),
   'covering',
 );
 commands += 1;

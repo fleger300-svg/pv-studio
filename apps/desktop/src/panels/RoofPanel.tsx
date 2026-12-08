@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select, Stat } from '@pv/ui';
-import type { ObstacleKind, RoofFace, RoofObstacle, SupportGridKind } from '../bindings';
+import type {
+  ObstacleKind,
+  RoofCovering,
+  RoofFace,
+  RoofObstacle,
+  SupportGridKind,
+} from '../bindings';
 import { commitFace } from '../editor2d/buildingCommands';
 import {
   boxOf,
@@ -22,8 +28,27 @@ const OBSTACLE_KINDS: readonly ObstacleKind[] = [
   'dormer',
   'keepOut',
 ];
-type Covering = 'none' | SupportGridKind;
-const COVERINGS: readonly Covering[] = ['none', 'standingSeam', 'rafters'];
+type Covering = 'none' | RoofCovering;
+const COVERINGS: readonly Covering[] = [
+  'none',
+  'tiles',
+  'slates',
+  'corrugatedFibreCement',
+  'trapezoidalSheet',
+  'standingSeam',
+  'flatMembrane',
+  'other',
+];
+/** What the fixations go to under each covering (`null`: none, ballasted flat roof). */
+const SUPPORT: Record<RoofCovering, SupportGridKind | null> = {
+  tiles: 'rafters',
+  slates: 'rafters',
+  corrugatedFibreCement: 'rafters',
+  trapezoidalSheet: 'rafters',
+  standingSeam: 'standingSeam',
+  flatMembrane: null,
+  other: 'rafters',
+};
 /** Typical spacing of seams / rafters when a covering is chosen, m. */
 const DEFAULT_SPACING: Record<SupportGridKind, number> = { standingSeam: 0.5, rafters: 0.8 };
 
@@ -90,7 +115,9 @@ function FaceForm({ face }: { face: RoofFace }) {
   const outline = outlineOf(face);
   const area = Math.abs(signedArea(outline.verticesUv.map(([u, v]) => [u, v] as const)));
   const grid = face.supportGrid ?? null;
-  const covering: Covering = grid?.kind ?? 'none';
+  // Faces from before the covering list: a seam grid reads as a standing-seam roof.
+  const covering: Covering =
+    face.covering ?? (grid?.kind === 'standingSeam' ? 'standingSeam' : grid ? 'other' : 'none');
   const obstacles = outline.obstacles;
 
   const setObstacles = (next: RoofObstacle[]) => commitFace(withObstacles(face, next));
@@ -114,15 +141,17 @@ function FaceForm({ face }: { face: RoofFace }) {
         value={covering}
         options={COVERINGS.map((c) => ({ value: c, label: t(`roof.coverings.${c}`) }))}
         onChange={(c) => {
+          const kind = c === 'none' ? null : SUPPORT[c];
           void commitFace({
             ...face,
+            covering: c === 'none' ? null : c,
             supportGrid:
-              c === 'none'
+              kind === null
                 ? null
                 : {
-                    kind: c,
+                    kind,
                     originM: grid?.originM ?? 0,
-                    spacingM: grid?.spacingM ?? DEFAULT_SPACING[c],
+                    spacingM: grid?.kind === kind ? grid.spacingM : DEFAULT_SPACING[kind],
                   },
           });
         }}

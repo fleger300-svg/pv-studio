@@ -3400,6 +3400,24 @@ export type RevisionInfo = {
 	note: string,
 };
 
+/**
+ *  Roof covering of a face: decides the kind of fixation (hooks on rafters through tiles,
+ *  clamps on standing seams, ballast on flat roofs).
+ */
+export type RoofCovering = 
+/**  Clay or concrete tiles. */
+"tiles" | 
+/**  Natural or fibre-cement slates (flat « Eternit » slates). */
+"slates" | 
+/**  Corrugated fibre-cement sheets (« Eternit » ondulé). */
+"corrugatedFibreCement" | 
+/**  Trapezoidal steel sheets. */
+"trapezoidalSheet" | 
+/**  Standing-seam metal roof. */
+"standingSeam" | 
+/**  Flat roof: waterproofing membrane, gravel or green roof. */
+"flatMembrane" | "other";
+
 /**  Kind of a roof edge (setbacks and wind zones depend on it). */
 export type RoofEdgeKind = 
 /**  Lower horizontal edge (gutter). */
@@ -3459,6 +3477,8 @@ export type RoofFace_Deserialize = {
 	outline?: RoofOutlineSpec_Deserialize | null,
 	/**  Seams / rafters of the covering (decide the fixation positions). */
 	supportGrid?: SupportGridSpec | null,
+	/**  Roof covering, chosen by hand (surveys and imports do not know it). */
+	covering?: RoofCovering | null,
 };
 
 /**  Rectangular planar roof face. */
@@ -3483,6 +3503,8 @@ export type RoofFace_Serialize = {
 	outline?: RoofOutlineSpec_Serialize | null,
 	/**  Seams / rafters of the covering (decide the fixation positions). */
 	supportGrid?: SupportGridSpec | null,
+	/**  Roof covering, chosen by hand (surveys and imports do not know it). */
+	covering?: RoofCovering | null,
 };
 
 /**  A roof specification as the form shows it. */

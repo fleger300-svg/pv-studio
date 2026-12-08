@@ -22,6 +22,7 @@ fn face() -> RoofFace {
         height_m: 12.0,
         outline: None,
         support_grid: None,
+        covering: None,
     }
 }
 

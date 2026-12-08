@@ -76,6 +76,7 @@ fn face(width: f64, height: f64) -> RoofFace {
         height_m: height,
         outline: None,
         support_grid: None,
+        covering: None,
     }
 }
 

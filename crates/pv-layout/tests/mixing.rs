@@ -58,6 +58,7 @@ fn face(b: &Building) -> RoofFace {
             origin_m: 0.15,
             spacing_m: 0.6,
         }),
+        covering: None,
     }
 }
 
@@ -331,6 +332,7 @@ fn east_west_and_tilted_rows_on_one_flat_roof() {
         height_m: 12.0,
         outline: None,
         support_grid: None,
+        covering: None,
     };
     let ew_layout = ArrayLayoutParams {
         boundary_uv: vec![[0.0, 0.0], [14.0, 0.0], [14.0, 12.0], [0.0, 12.0]],

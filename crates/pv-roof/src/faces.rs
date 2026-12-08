@@ -101,6 +101,7 @@ pub fn roof_face(
             obstacles: Vec::new(),
         }),
         support_grid: None,
+        covering: None,
     }
 }
 

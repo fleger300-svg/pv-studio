@@ -91,6 +91,7 @@ impl Builder {
             height_m: shape.height_m,
             outline: None,
             support_grid,
+            covering: None,
         });
         id
     }

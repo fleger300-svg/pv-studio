@@ -362,8 +362,13 @@
     "covering": "Covering",
     "coverings": {
       "none": "Not specified",
+      "tiles": "Tiles",
+      "slates": "Slates (natural or fibre cement)",
+      "corrugatedFibreCement": "Corrugated fibre cement",
+      "trapezoidalSheet": "Trapezoidal sheet",
       "standingSeam": "Standing seam",
-      "rafters": "Rafters / purlins"
+      "flatMembrane": "Flat roof (membrane, gravel)",
+      "other": "Other"
     },
     "spacing": "Spacing",
     "gridOrigin": "Position of the first one"
