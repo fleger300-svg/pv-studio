@@ -293,18 +293,21 @@
       "label": "Planwerkzeuge",
       "select": "Bearbeiten",
       "rect": "Rechteck",
-      "polygon": "Polygon"
+      "polygon": "Polygon",
+      "survey": "Gebäude erfassen (swisstopo)"
     },
     "hints": {
       "selectNone": "Klicken Sie auf ein Gebäude, um es zu bearbeiten, oder zeichnen Sie eines mit dem Rechteck (R) oder dem Polygon (P).",
       "select": "Ziehen Sie einen Eckpunkt, das « + » einer Kante, um einen hinzuzufügen, oder das Gebäude, um es zu verschieben. Entf entfernt den gewählten Eckpunkt; Doppelklick auf ein Mass, um es einzugeben. Alt: ohne Fangen.",
       "rect": "Ziehen Sie, um ein Rechteck zu zeichnen. Alt: ohne Fangen.",
-      "polygon": "Klicken Sie, um die Eckpunkte zu setzen; schliessen Sie am ersten Eckpunkt, per Doppelklick oder mit Enter. Rücktaste entfernt den letzten, Esc bricht ab."
+      "polygon": "Klicken Sie, um die Eckpunkte zu setzen; schliessen Sie am ersten Eckpunkt, per Doppelklick oder mit Enter. Rücktaste entfernt den letzten, Esc bricht ab.",
+      "survey": "Klicken Sie auf ein Gebäude im Luftbild: Es wird mit seinen Dachflächen aus dem Solarkataster und dem Oberflächenmodell von swisstopo erstellt."
     },
     "errors": {
       "selfIntersecting": "Der Umriss schneidet sich selbst."
     },
-    "edgeLength": "Kantenlänge (m)"
+    "edgeLength": "Kantenlänge (m)",
+    "surveying": "Gebäude wird erfasst…"
   },
   "building": {
     "defaultName": "Gebäude {n}",

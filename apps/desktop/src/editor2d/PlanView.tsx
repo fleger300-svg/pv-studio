@@ -9,9 +9,9 @@ import type {
   RoofEdgeKind,
   RoofPreview,
 } from '../bindings';
-import { toCommandError } from '../commands/runCommand';
+import { runApplied, toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
-import { IconFit, IconPhoto, IconPolygon, IconRect, IconSelect } from '../shell/icons';
+import { IconFit, IconPhoto, IconPin, IconPolygon, IconRect, IconSelect } from '../shell/icons';
 import { usePlanStore } from '../store/plan';
 import { useSelectionStore } from '../store/selection';
 import { useUiStore } from '../store/ui';
@@ -200,6 +200,8 @@ const TOOLS: readonly { id: ToolId; icon: () => React.JSX.Element; shortcut: str
   { id: 'rect', icon: IconRect, shortcut: 'r' },
   { id: 'polygon', icon: IconPolygon, shortcut: 'p' },
 ];
+/** Located projects only: the building under a click, from swisstopo. */
+const SURVEY_TOOL = { id: 'survey' as const, icon: IconPin, shortcut: 'b' };
 
 interface PreviewState {
   draft: Draft;
@@ -303,6 +305,37 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
     [summary, tr],
   );
 
+  // The survey tool: one building at a time, then back to editing it (selected once the
+  // project has reloaded with it).
+  const [surveying, setSurveying] = useState(false);
+  const surveyBusy = useRef(false);
+  const surveyedFrom = useRef<Set<string> | null>(null);
+  const survey = useCallback(
+    (p: Point | undefined) => {
+      if (!p || surveyBusy.current) return;
+      surveyBusy.current = true;
+      setSurveying(true);
+      surveyedFrom.current = new Set(summary.buildings.map((b) => b.id));
+      void runApplied('apply', () => unwrap(api.siteAddSurveyedBuilding([p[0], p[1]])))
+        .then((r) => {
+          if (r) setTool('select');
+          else surveyedFrom.current = null;
+        })
+        .finally(() => {
+          surveyBusy.current = false;
+          setSurveying(false);
+        });
+    },
+    [summary, setTool],
+  );
+  useEffect(() => {
+    const before = surveyedFrom.current;
+    const added = before && summary.buildings.find((b) => !before.has(b.id));
+    if (!added) return;
+    surveyedFrom.current = null;
+    useSelectionStore.getState().selectBuilding(added.id);
+  }, [summary]);
+
   // ---- fit -------------------------------------------------------------------------------
   const fitted = useRef<{ project: string; request: number } | null>(null);
   useEffect(() => {
@@ -403,6 +436,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         const r = tool.current.down({ world: p, alt: e.altKey }, env());
         sync();
         commit(r.commit);
+        survey(r.pick);
         if (r.consumed) {
           gesture = { kind: 'tool' };
           return;
@@ -436,6 +470,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         const r = tool.current.up({ world: p, alt: e.altKey }, env());
         sync();
         commit(r.commit);
+        survey(r.pick);
         return;
       }
       if (g?.kind !== 'pan' || g.moved || g.button !== 0 || !p) return;
@@ -475,7 +510,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
       el.removeEventListener('dblclick', onDouble);
       el.removeEventListener('contextmenu', onContext);
     };
-  }, [faces, buildings, setTransform, env, commit]);
+  }, [faces, buildings, setTransform, env, commit, survey]);
 
   // Keys go to the tool first (Enter, Backspace, Delete, Escape), then the tool shortcuts.
   useEffect(() => {
@@ -484,7 +519,8 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
       setView(tool.current.view());
       commit(r.commit);
       if (r.consumed) return true;
-      const shortcut = TOOLS.find((x) => x.shortcut === key.toLowerCase());
+      const tools = location ? [...TOOLS, SURVEY_TOOL] : TOOLS;
+      const shortcut = tools.find((x) => x.shortcut === key.toLowerCase());
       if (shortcut) {
         setTool(shortcut.id);
         return true;
@@ -494,7 +530,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
     return () => {
       usePlanStore.getState().setKeyHandler(null);
     };
-  }, [env, commit, setTool]);
+  }, [env, commit, setTool, location]);
 
   // ---- drawing -----------------------------------------------------------------------------
   const t = transform;
@@ -736,7 +772,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         role="toolbar"
         aria-label={tr('plan.tools.label')}
       >
-        {TOOLS.map(({ id, icon: Icon, shortcut }) => (
+        {(location ? [...TOOLS, SURVEY_TOOL] : TOOLS).map(({ id, icon: Icon, shortcut }) => (
           <IconButton
             key={id}
             label={`${tr(`plan.tools.${id}`)} (${shortcut.toUpperCase()})`}
@@ -775,7 +811,7 @@ export function PlanView({ summary }: { summary: ProjectSummary }) {
         className={message ? 'plan-view__hint plan-view__hint--error' : 'plan-view__hint'}
         role="status"
       >
-        {message ?? tr(`plan.hints.${hintKey}`)}
+        {surveying ? tr('plan.surveying') : (message ?? tr(`plan.hints.${hintKey}`))}
       </p>
       {editing && (
         <input

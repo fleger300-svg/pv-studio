@@ -293,18 +293,21 @@
       "label": "Outils du plan",
       "select": "Édition",
       "rect": "Rectangle",
-      "polygon": "Polygone"
+      "polygon": "Polygone",
+      "survey": "Relever un bâtiment (swisstopo)"
     },
     "hints": {
       "selectNone": "Cliquez sur un bâtiment pour le modifier, ou tracez-en un au rectangle (R) ou au polygone (P).",
       "select": "Glissez un sommet, le « + » d’une arête pour en ajouter un, le bâtiment pour le déplacer. Suppr retire le sommet sélectionné ; double-cliquez une cote pour la saisir. Alt : sans aimantation.",
       "rect": "Faites glisser pour tracer un rectangle. Alt : sans aimantation.",
-      "polygon": "Cliquez pour placer les sommets ; fermez sur le premier sommet, par double-clic ou avec Entrée. Retour arrière retire le dernier, Échap abandonne."
+      "polygon": "Cliquez pour placer les sommets ; fermez sur le premier sommet, par double-clic ou avec Entrée. Retour arrière retire le dernier, Échap abandonne.",
+      "survey": "Cliquez sur un bâtiment de la photo aérienne : il est créé avec ses pans de toit d’après le cadastre solaire et le modèle de surface swisstopo."
     },
     "errors": {
       "selfIntersecting": "Le contour se croise lui-même."
     },
-    "edgeLength": "Longueur de l’arête (m)"
+    "edgeLength": "Longueur de l’arête (m)",
+    "surveying": "Relevé du bâtiment…"
   },
   "building": {
     "defaultName": "Bâtiment {n}",

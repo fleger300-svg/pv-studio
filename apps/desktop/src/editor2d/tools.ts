@@ -19,7 +19,7 @@ import type { Point } from './viewTransform';
  * and, at the end of a gesture, a commit out. The plan view feeds them and turns commits
  * into commands; nothing here talks to Rust.
  */
-export type ToolId = 'select' | 'rect' | 'polygon';
+export type ToolId = 'select' | 'rect' | 'polygon' | 'survey';
 
 /** The footprint being edited or drawn (world points). */
 export interface Draft {
@@ -64,6 +64,8 @@ export interface ToolResult {
   /** The tool used the event (the plan must not pan or select). */
   consumed: boolean;
   commit?: Draft;
+  /** A point picked on the plan (the survey tool: the building there is surveyed). */
+  pick?: Point;
 }
 
 export interface Tool {
@@ -465,8 +467,41 @@ export class SelectTool implements Tool {
   }
 }
 
+/** A click picks a point: the plan surveys the building there (swisstopo). */
+export class SurveyTool implements Tool {
+  readonly id = 'survey';
+  private state = emptyView();
+
+  view(): ToolView {
+    return this.state;
+  }
+
+  down(e: PointerInput): ToolResult {
+    this.state = { ...emptyView(), cursor: e.world };
+    return { consumed: true };
+  }
+
+  move(e: PointerInput): void {
+    this.state = { ...emptyView(), cursor: e.world };
+  }
+
+  up(e: PointerInput): ToolResult {
+    return { consumed: true, pick: e.world };
+  }
+
+  doubleClick(): ToolResult {
+    return { consumed: true };
+  }
+
+  key(): ToolResult {
+    return NOTHING;
+  }
+}
+
 export function createTool(id: ToolId): Tool {
   switch (id) {
+    case 'survey':
+      return new SurveyTool();
     case 'rect':
       return new RectTool();
     case 'polygon':

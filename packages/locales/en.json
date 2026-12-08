@@ -293,18 +293,21 @@
       "label": "Plan tools",
       "select": "Edit",
       "rect": "Rectangle",
-      "polygon": "Polygon"
+      "polygon": "Polygon",
+      "survey": "Survey a building (swisstopo)"
     },
     "hints": {
       "selectNone": "Click a building to edit it, or draw one with the rectangle (R) or the polygon (P).",
       "select": "Drag a vertex, the « + » of an edge to add one, the building to move it. Delete removes the selected vertex; double-click a dimension to type it. Alt: no snapping.",
       "rect": "Drag to draw a rectangle. Alt: no snapping.",
-      "polygon": "Click to place the vertices; close on the first vertex, by double-clicking or with Enter. Backspace removes the last one, Escape abandons."
+      "polygon": "Click to place the vertices; close on the first vertex, by double-clicking or with Enter. Backspace removes the last one, Escape abandons.",
+      "survey": "Click a building on the aerial photo: it is created with its roof faces from the solar cadastre and swisstopo's surface model."
     },
     "errors": {
       "selfIntersecting": "The outline crosses itself."
     },
-    "edgeLength": "Edge length (m)"
+    "edgeLength": "Edge length (m)",
+    "surveying": "Surveying the building…"
   },
   "building": {
     "defaultName": "Building {n}",

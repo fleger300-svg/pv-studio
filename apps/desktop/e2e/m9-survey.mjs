@@ -1,7 +1,8 @@
 // M9 3-D survey in the running app (French UI): the residential preset is located on a
 // public place (Bern federal square), its surroundings are surveyed from swisstopo's surface
 // model (swissSURFACE3D Raster) from the site panel: the project's own building is cut out,
-// the neighbours stand around it, the modules' shading grows; one undo step. Screenshots.
+// the neighbours stand around it, the modules' shading grows; one undo step. The building
+// at the address is surveyed from the panel, then by a click on the plan. Screenshots.
 //
 //   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; pnpm tauri dev
 //   node apps/desktop/e2e/m9-survey.mjs <output directory> [project.pvprj]
@@ -122,7 +123,10 @@ check(
   `eave ${nb.eaveHeightM.toFixed(1)} m, ridge ${nb.ridgeHeightM.toFixed(1)} m, foot ${nb.origin[2].toFixed(1)} m`,
 );
 for (const f of faces.slice(0, 6)) {
-  check(true, `  ${f.name}: tilt ${f.tiltDeg}°, azimuth ${f.azimuthDeg}°, ${f.widthM.toFixed(1)} × ${f.heightM.toFixed(1)} m`);
+  check(
+    true,
+    `  ${f.name}: tilt ${f.tiltDeg}°, azimuth ${f.azimuthDeg}°, ${f.widthM.toFixed(1)} × ${f.heightM.toFixed(1)} m`,
+  );
 }
 await page.screenshot({ path: path.join(out, 'm9-building-plan.png') });
 await page.getByRole('button', { name: '3. Calepinage' }).click();
@@ -135,6 +139,30 @@ await waitFor(
   'building undone',
 );
 check(true, 'one undo removes the building and its faces');
+
+// The same from the plan: the survey tool, a click on the address.
+await page.getByRole('button', { name: '1. Bâtiment' }).click();
+await page.getByRole('button', { name: /Relever un bâtiment/ }).click();
+await page.waitForTimeout(1000);
+const t = await hook(() => window.__pv.plan.getState().transform);
+const box = await page.locator('.plan-view').boundingBox();
+await page.mouse.click(box.x + t.x, box.y + t.y);
+await waitFor(
+  page,
+  async () => (await summary(page)).buildings.length === before.buildings.length + 1,
+  'building picked on the plan',
+  180000,
+);
+const picked = (await summary(page)).buildings.find(
+  (b) => !before.buildings.some((o) => o.id === b.id),
+);
+await page.waitForTimeout(500);
+check(
+  (await hook(() => window.__pv.selection.getState().buildingId)) === picked.id &&
+    (await hook(() => window.__pv.plan.getState().tool)) === 'select',
+  `picked on the plan: ${picked.name}, selected, back to editing`,
+);
+await invoke(page, 'undo');
 
 if (pvsol) {
   const target = path.join(out, `m9-${Date.now()}.pvproj`);

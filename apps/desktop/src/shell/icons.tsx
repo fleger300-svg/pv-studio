@@ -61,6 +61,12 @@ export const IconPhoto = () => (
     <circle cx="16" cy="9" r="1.5" />
   </svg>
 );
+export const IconPin = () => (
+  <svg {...base}>
+    <path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" />
+    <circle cx="12" cy="11" r="2" />
+  </svg>
+);
 export const IconRect = () => (
   <svg {...base}>
     <rect x="4" y="6" width="16" height="12" />
