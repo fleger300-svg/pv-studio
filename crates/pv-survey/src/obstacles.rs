@@ -3,9 +3,9 @@
 //!
 //! - what stands out of the face (chimneys, vents, dormers): cells more than
 //!   [`RAISED_M`] above its plane, grouped;
-//! - roof windows, almost flush with the face: cells whose colour differs from the
-//!   covering's, grouped, kept when the group is a rectangle of a roof window's size
-//!   lined up with the face.
+//! - roof windows, almost flush with the face: cells that are not the covering's colour
+//!   (on tiles: much less red, which holds in the shade too), smoothed, grouped, kept when
+//!   the group is a rectangle of a roof window's size lined up with the face.
 //!
 //! Each obstacle is the smallest rectangle around its group on the face.
 
@@ -26,8 +26,16 @@ const EDGE_M: f64 = 0.25;
 const MIN_AREA_M2: f64 = 0.04;
 /// Larger groups are not obstacles of the roof (a tree over it, a neighbour) [m²].
 const MAX_AREA_M2: f64 = 20.0;
-/// Colour gap from the covering that marks a window (RGB distance).
+/// Colour gap from the covering that marks a window (RGB distance), on coverings that are
+/// not red.
 const WINDOW_COLOUR_GAP: f64 = 70.0;
+/// A covering at least this red (median redness of the face) is told from windows by its
+/// redness.
+const RED_COVERING: f64 = 0.08;
+/// A cell less red than this share of the covering's redness is glass or frame.
+const WINDOW_RED_SHARE: f64 = 0.45;
+/// A window piece this close to an obstacle already found belongs to it [m].
+const WINDOW_MERGE_M: f64 = 0.3;
 /// Least share of its rectangle a window group fills (often a ring: the frame stands out
 /// of the covering more than the glass).
 const WINDOW_FILL: f64 = 0.35;
@@ -59,6 +67,31 @@ fn inside_by(poly: &[[f64; 2]], p: [f64; 2], margin: f64) -> bool {
         }
     }
     c
+}
+
+/// Inside `poly` or within `d` of its sides.
+fn near(poly: &[[f64; 2]], p: [f64; 2], d: f64) -> bool {
+    inside_by(poly, p, 0.0)
+        || !inside_by(poly, p, d) && {
+            let n = poly.len();
+            (0..n).any(|i| {
+                let (a, b) = (poly[i], poly[(i + 1) % n]);
+                let (ex, ey) = (b[0] - a[0], b[1] - a[1]);
+                let l2 = ex * ex + ey * ey;
+                let t = if l2 > 0.0 {
+                    (((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / l2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                (p[0] - a[0] - t * ex).hypot(p[1] - a[1] - t * ey) < d
+            })
+        }
+}
+
+/// How red a colour is: `(r - b) / (r + g + b)` (tiles ≈ 0.15–0.25, glass ≈ 0).
+fn redness(rgb: [u8; 3]) -> f64 {
+    let [r, g, b] = rgb.map(f64::from);
+    (r - b) / (r + g + b + 1.0)
 }
 
 /// One cell of the face: roof `(u, v)`, height above the plane, colour.
@@ -247,27 +280,59 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
         });
     }
 
-    // Roof windows: the covering's colour is the median of the flush cells.
+    // Roof windows. On a red covering (tiles) the redness `(r - b) / (r + g + b)` tells the
+    // covering from glass and frames, in the sun as in the shade (a shaded tile stays red, a
+    // window turns grey or blue); on other coverings, the RGB distance to the covering's
+    // median colour.
     let flush: Vec<&Cell> = cells.values().filter(|c| c.w.abs() < RAISED_M).collect();
-    let med = |k: usize| {
-        let mut v: Vec<u8> = flush.iter().map(|c| c.rgb[k]).collect();
-        v.sort_unstable();
-        f64::from(v.get(v.len() / 2).copied().unwrap_or(0))
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v.get(v.len() / 2).copied().unwrap_or(0.0)
     };
-    let covering = [med(0), med(1), med(2)];
-    let odd: std::collections::HashSet<usize> = cells
+    let red_ref = median(flush.iter().map(|c| redness(c.rgb)).collect());
+    let covering: [f64; 3] =
+        std::array::from_fn(|k| median(flush.iter().map(|c| f64::from(c.rgb[k])).collect()));
+    let tiled = red_ref >= RED_COVERING;
+    let raw: std::collections::HashSet<usize> = cells
         .iter()
         .filter(|(_, c)| {
-            c.w.abs() < RAISED_M && {
-                let d: f64 = (0..3)
-                    .map(|k| (f64::from(c.rgb[k]) - covering[k]).powi(2))
-                    .sum::<f64>()
-                    .sqrt();
-                d > WINDOW_COLOUR_GAP
-            }
+            c.w.abs() < RAISED_M
+                && if tiled {
+                    redness(c.rgb) < WINDOW_RED_SHARE * red_ref
+                } else {
+                    let d: f64 = (0..3)
+                        .map(|k| (f64::from(c.rgb[k]) - covering[k]).powi(2))
+                        .sum::<f64>()
+                        .sqrt();
+                    d > WINDOW_COLOUR_GAP
+                }
         })
         .map(|(&i, _)| i)
         .collect();
+    // Speckle of the photogrammetry: a cell is kept when most of its 3 × 3 block is marked
+    // (a median filter: straight window sides stay where they are).
+    let cols = grid.cols as i64;
+    let odd: std::collections::HashSet<usize> = cells
+        .keys()
+        .copied()
+        .filter(|&i| {
+            let (r, c) = ((i as i64) / cols, (i as i64) % cols);
+            let mut n = 0;
+            for dr in -1..=1 {
+                for dc in -1..=1 {
+                    let (rr, cc) = (r + dr, c + dc);
+                    if rr >= 0
+                        && (0..cols).contains(&cc)
+                        && raw.contains(&((rr * cols + cc) as usize))
+                    {
+                        n += 1;
+                    }
+                }
+            }
+            n >= 5
+        })
+        .collect();
+    let mut found: Vec<(f64, [[f64; 2]; 4], Vec2)> = Vec::new();
     for g in groups(&odd, grid.cols) {
         let area = g.len() as f64 * cell_area;
         if area < 0.15 {
@@ -290,11 +355,16 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
         {
             continue;
         }
-        // Not inside something already found.
         let c = pts.iter().fold(Vec2::new(0.0, 0.0), |s, p| s + *p) * (1.0 / pts.len() as f64);
+        found.push((area, footprint, c));
+    }
+    // The largest first; a piece next to a window (its frame, its flashing) or inside
+    // something already found is the same object.
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (_, footprint, c) in found {
         if out
             .iter()
-            .any(|o| inside_by(&o.footprint_uv, [c.u, c.v], 0.0))
+            .any(|o| near(&o.footprint_uv, [c.u, c.v], WINDOW_MERGE_M))
         {
             continue;
         }
@@ -328,10 +398,9 @@ mod tests {
     use super::*;
     use pv_model::{BuildingId, RoofEdgeKind, RoofFaceId, RoofOutlineSpec};
 
-    /// A south face at 30°, 10 × 6 m on the slope, red tiles, with a chimney (0.6 × 0.6 m,
-    /// 1.2 m high) and a roof window (0.8 × 1.2 m, dark, flush).
-    #[test]
-    fn finds_a_chimney_and_a_roof_window() {
+    /// A south face at 30°, 10 × 6 m on the slope, on a 10 cm surface painted by
+    /// `paint(u, v) -> (colour, height above the plane)`.
+    fn scene(paint: impl Fn(f64, f64) -> ([u8; 3], f64)) -> (RoofFace, Surface, GeoLocation) {
         let loc = GeoLocation {
             label: "x".into(),
             lat_deg: 46.5,
@@ -381,13 +450,29 @@ mod tests {
                     rgb[i] = [90, 140, 60];
                     continue;
                 }
-                let chimney = (2.0..2.6).contains(&u) && (3.0..3.6).contains(&v);
-                let window = (6.0..6.8).contains(&u) && (2.0..3.2).contains(&v);
-                grid.alt[i] = (500.0 + z + if chimney { 1.2 / t.cos() } else { 0.0 }) as f32;
-                rgb[i] = if window { [40, 50, 60] } else { [170, 80, 60] };
+                let (colour, h) = paint(u, v);
+                grid.alt[i] = (500.0 + z + h / t.cos()) as f32;
+                rgb[i] = colour;
             }
         }
-        let found = detect(&face, &Surface { grid, rgb }, &loc);
+        (face, Surface { grid, rgb }, loc)
+    }
+
+    const TILE: [u8; 3] = [170, 80, 60];
+
+    /// Red tiles with a chimney (0.6 × 0.6 m, 1.2 m high) and a roof window (0.8 × 1.2 m,
+    /// dark, flush).
+    #[test]
+    fn finds_a_chimney_and_a_roof_window() {
+        let (face, surface, loc) = scene(|u, v| {
+            let chimney = (2.0..2.6).contains(&u) && (3.0..3.6).contains(&v);
+            let window = (6.0..6.8).contains(&u) && (2.0..3.2).contains(&v);
+            (
+                if window { [40, 50, 60] } else { TILE },
+                if chimney { 1.2 } else { 0.0 },
+            )
+        });
+        let found = detect(&face, &surface, &loc);
         assert_eq!(found.len(), 2, "{found:?}");
         let chimney = found
             .iter()
@@ -416,5 +501,65 @@ mod tests {
             - vs.iter().copied().fold(f64::MAX, f64::min);
         assert!((span - 1.2).abs() < 0.2, "{span}");
         assert_eq!(chimney.name, "Chimney 1");
+    }
+
+    /// The left half of the face lies in a shadow (tiles darker, still red) with a window
+    /// in it (grey-blue, darker too); a square patch of shadow on the right (a chimney's
+    /// shadow) is not a window. Both windows are found, nothing else.
+    #[test]
+    fn finds_a_window_in_the_shade_but_not_a_shadow() {
+        let shade = |c: [u8; 3]| c.map(|x| x / 2);
+        let (face, surface, loc) = scene(|u, v| {
+            let window_shade = (2.0..2.8).contains(&u) && (2.0..3.2).contains(&v);
+            let window_sun = (7.0..7.8).contains(&u) && (2.0..3.2).contains(&v);
+            let shadow = (5.5..6.5).contains(&u) && (4.0..5.0).contains(&v);
+            let colour = if window_shade {
+                shade([90, 100, 120])
+            } else if window_sun {
+                [90, 100, 120]
+            } else if u < 5.0 || shadow {
+                shade(TILE)
+            } else {
+                TILE
+            };
+            (colour, 0.0)
+        });
+        let found = detect(&face, &surface, &loc);
+        let windows: Vec<_> = found
+            .iter()
+            .filter(|o| o.kind == ObstacleKind::Skylight)
+            .collect();
+        assert_eq!(windows.len(), 2, "{found:?}");
+        assert_eq!(found.len(), 2, "{found:?}");
+        let centre_u = |o: &RoofObstacle| {
+            o.footprint_uv.iter().map(|p| p[0]).sum::<f64>() / o.footprint_uv.len() as f64
+        };
+        let mut us: Vec<f64> = windows.iter().map(|o| centre_u(o)).collect();
+        us.sort_by(f64::total_cmp);
+        assert!(
+            (us[0] - 2.4).abs() < 0.15 && (us[1] - 7.4).abs() < 0.15,
+            "{us:?}"
+        );
+    }
+
+    /// A grey covering (fibre cement): windows are told by their colour gap; a window's
+    /// frame next to it is not a second window.
+    #[test]
+    fn finds_a_window_on_a_grey_covering() {
+        let (face, surface, loc) = scene(|u, v| {
+            let glass = (4.0..4.8).contains(&u) && (2.0..3.2).contains(&v);
+            let flashing = (4.85..5.05).contains(&u) && (2.0..3.2).contains(&v);
+            let colour = if glass {
+                [30, 35, 45]
+            } else if flashing {
+                [220, 220, 225]
+            } else {
+                [120, 120, 118]
+            };
+            (colour, 0.0)
+        });
+        let found = detect(&face, &surface, &loc);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, ObstacleKind::Skylight);
     }
 }

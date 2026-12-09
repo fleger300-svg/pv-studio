@@ -25,6 +25,14 @@ fn main() {
     };
     let g = &surface.grid;
     let mut img = surface.rgb.clone();
+    // `tint` as 4th argument: draws the redness (r - b) / (r + g + b) instead of the photo.
+    if args.get(4).is_some_and(|a| a == "tint") {
+        for px in &mut img {
+            let [r, g, b] = px.map(f64::from);
+            let t = ((r - b) / (r + g + b + 1.0) * 2.0 * 255.0).clamp(0.0, 255.0) as u8;
+            *px = [t, t, t];
+        }
+    }
     let mut line = |a: [f64; 3], b: [f64; 3], col: [u8; 3]| {
         let n = ((a[0] - b[0]).hypot(a[1] - b[1]) / (g.cell / 3.0))
             .ceil()
