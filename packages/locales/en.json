@@ -174,7 +174,9 @@
       "noBuilding": "Draw the project's building first: the surroundings are surveyed around it.",
       "noSurvey": "swisstopo has no surface model here (outside Switzerland?).",
       "noRoof": "No roof of the solar cadastre (Sonnendach) near the address: draw the building by hand.",
-      "notRegistered": "The PV*SOL scene does not line up with swisstopo's surface model (location too far off or surroundings too different): PV*SOL's surroundings are kept."
+      "notRegistered": "The PV*SOL scene does not line up with swisstopo's surface model (location too far off or surroundings too different): PV*SOL's surroundings are kept.",
+      "modelUnreadable": "The roof model does not read ({detail}): pick the survey's OBJ file (with its .mtl and texture next to it) or its .zip archive.",
+      "modelNotPlaced": "The roof model does not line up with swisstopo's surface model within 15 m of the address: check the project location."
     },
     "yield": {
       "noWeather": "No weather: locate the project and download the weather (Building step).",
@@ -863,7 +865,10 @@
     "fetchSurroundings": "Survey the surroundings",
     "refreshSurroundings": "Survey again",
     "surveyBuilding": "Create the building from swisstopo",
-    "surveyBuildingHint": "Roof faces from the solar cadastre (Sonnendach), heights from the surface model: check them on the photo and in 3-D."
+    "surveyBuildingHint": "Roof faces from the solar cadastre (Sonnendach), heights from the surface model: check them on the photo and in 3-D.",
+    "importModel": "Import a roof model (OBJ)",
+    "importModelHint": "3-D model from a survey (Airteam…): placed on swisstopo automatically, it replaces the building there with its exact faces and the obstacles seen on its texture.",
+    "modelPlaced": "Model placed: turn {turn}°, mean gap {gap} cm to swisstopo."
   },
   "production": {
     "title": "Production",

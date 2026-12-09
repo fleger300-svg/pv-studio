@@ -247,6 +247,13 @@ export const commands = {
 	 */
 	siteAddSurveyedBuilding: (at: [number, number] | null, droneOnly: boolean | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("site_add_surveyed_building", { at, droneOnly })),
 	/**
+	 *  Imports a survey provider's roof model (OBJ or a `.zip` holding it; a file dialog when
+	 *  `path` is `None`, `None` back when it is cancelled): placed on swisstopo's surface model
+	 *  within 15 m of the address, it replaces the project's buildings standing there by its
+	 *  own. One undo step.
+	 */
+	siteImportRoofModel: (path: string | null) => typedError<RoofModelImport_Serialize | null, CommandError>(__TAURI_INVOKE("site_import_roof_model", { path })),
+	/**
 	 *  Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
 	 *  dialog when `None`; only read), registers it on swisstopo's surface model and keeps it
 	 *  with the project. Long (about 25 minutes for 130 photos on a laptop without graphics
@@ -3798,6 +3805,31 @@ export type RoofKind =
 "hipped" | 
 /**  One sloped face. */
 "monopitch";
+
+/**  The imported model: the building added and how well the model lines up with swisstopo. */
+export type RoofModelImport = RoofModelImport_Serialize | RoofModelImport_Deserialize;
+
+/**  The imported model: the building added and how well the model lines up with swisstopo. */
+export type RoofModelImport_Deserialize = {
+	result: ApplyResult_Deserialize,
+	/**  Turn applied to the model (counter-clockwise) [°]. */
+	turnDeg: number,
+	/**  Mean gap between the model's roof and swisstopo's [m]. */
+	spreadM: number,
+	faces: number,
+	obstacles: number,
+};
+
+/**  The imported model: the building added and how well the model lines up with swisstopo. */
+export type RoofModelImport_Serialize = {
+	result: ApplyResult_Serialize,
+	/**  Turn applied to the model (counter-clockwise) [°]. */
+	turnDeg: number,
+	/**  Mean gap between the model's roof and swisstopo's [m]. */
+	spreadM: number,
+	faces: number,
+	obstacles: number,
+};
 
 export type RoofObstacle = RoofObstacle_Serialize | RoofObstacle_Deserialize;
 

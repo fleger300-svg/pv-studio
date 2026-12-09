@@ -93,6 +93,8 @@ pub mod keys {
     pub const SITE_NO_SURVEY: &str = "errors.site.noSurvey";
     pub const SITE_NO_ROOF: &str = "errors.site.noRoof";
     pub const SITE_NOT_REGISTERED: &str = "errors.site.notRegistered";
+    pub const SITE_MODEL_UNREADABLE: &str = "errors.site.modelUnreadable";
+    pub const SITE_MODEL_NOT_PLACED: &str = "errors.site.modelNotPlaced";
     /// Drone photogrammetry (pv-survey, external tools).
     pub const DRONE_NO_TOOLS: &str = "errors.drone.noTools";
     pub const DRONE_NO_PHOTOS: &str = "errors.drone.noPhotos";

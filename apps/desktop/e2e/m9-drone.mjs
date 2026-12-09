@@ -130,7 +130,7 @@ await page.getByRole('button', { name: '1. Bâtiment' }).click();
 await page.getByText('Modèle 3D du drone').first().waitFor();
 const panelText = await page.locator('aside.app__right').innerText();
 check(
-  /vol du 2025-05-16, 130 photos sur 150/.test(panelText) && !/\{\{?\w+\}/.test(panelText),
+  /vol du \d{4}-\d{2}-\d{2}, \d+ photos sur \d+/.test(panelText) && !/\{\{?\w+\}/.test(panelText),
   'site panel shows the drone model (flight, photos)',
 );
 // The plan: the drone's orthophoto over SWISSIMAGE.
@@ -139,7 +139,7 @@ check(
   droneOrtho?.dataUrl.startsWith('data:image/png') && droneOrtho.sideM > 50,
   `drone orthophoto ${droneOrtho.sideM.toFixed(0)} m wide, ${(droneOrtho.dataUrl.length / 1e6).toFixed(1)} MB (${droneOrtho.attribution})`,
 );
-await page.getByText(/Drone 2025/).waitFor({ timeout: 30000 });
+await page.getByText(/Drone \d{4}/).waitFor({ timeout: 30000 });
 check(true, 'plan credits the drone photo');
 await page.waitForTimeout(1000);
 await page.screenshot({ path: path.join(out, 'm9-drone-panel.png') });

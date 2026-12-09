@@ -174,7 +174,9 @@
       "noBuilding": "Dessinez d’abord le bâtiment du projet : l’environnement se relève autour de lui.",
       "noSurvey": "swisstopo n’a pas de modèle de surface ici (hors de Suisse ?).",
       "noRoof": "Aucun toit du cadastre solaire (Sonnendach) près de l’adresse : dessinez le bâtiment à la main.",
-      "notRegistered": "La scène PV*SOL ne se cale pas sur le modèle de surface swisstopo (localisation trop éloignée ou environnement trop différent) : l’environnement de PV*SOL est conservé."
+      "notRegistered": "La scène PV*SOL ne se cale pas sur le modèle de surface swisstopo (localisation trop éloignée ou environnement trop différent) : l’environnement de PV*SOL est conservé.",
+      "modelUnreadable": "Le modèle de toit ne se lit pas ({detail}) : choisissez le fichier OBJ du relevé (avec son .mtl et sa texture à côté) ou son archive .zip.",
+      "modelNotPlaced": "Le modèle de toit ne se cale pas sur le modèle de surface swisstopo à moins de 15 m de l’adresse : vérifiez la localisation du projet."
     },
     "yield": {
       "noWeather": "Pas de météo : localisez le projet et téléchargez la météo (étape Bâtiment).",
@@ -863,7 +865,10 @@
     "fetchSurroundings": "Relever l’environnement",
     "refreshSurroundings": "Relever à nouveau",
     "surveyBuilding": "Créer le bâtiment depuis swisstopo",
-    "surveyBuildingHint": "Pans du toit du cadastre solaire (Sonnendach), hauteurs du modèle de surface : à vérifier sur la photo et dans la 3D."
+    "surveyBuildingHint": "Pans du toit du cadastre solaire (Sonnendach), hauteurs du modèle de surface : à vérifier sur la photo et dans la 3D.",
+    "importModel": "Importer un modèle de toit (OBJ)",
+    "importModelHint": "Modèle 3D d’un relevé (Airteam…) : calé automatiquement sur swisstopo, il remplace le bâtiment à cet endroit avec ses pans exacts et les obstacles vus sur sa texture.",
+    "modelPlaced": "Modèle calé : rotation {turn} °, écart moyen {gap} cm avec swisstopo."
   },
   "production": {
     "title": "Production",

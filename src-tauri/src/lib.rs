@@ -13,6 +13,7 @@ mod library;
 mod production;
 mod pvsol;
 mod roof;
+mod roof_model;
 mod settings;
 mod site;
 mod state;
@@ -111,6 +112,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             site::site_fetch_horizon,
             site::site_fetch_surroundings,
             site::site_add_surveyed_building,
+            roof_model::site_import_roof_model,
             drone::drone_import,
             drone::drone_ortho,
             drone::drone_cancel,

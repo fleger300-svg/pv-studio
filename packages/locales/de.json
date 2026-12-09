@@ -174,7 +174,9 @@
       "noBuilding": "Zeichnen Sie zuerst das Gebäude des Projekts: die Umgebung wird darum herum erfasst.",
       "noSurvey": "swisstopo hat hier kein Oberflächenmodell (ausserhalb der Schweiz?).",
       "noRoof": "Kein Dach des Solarkatasters (Sonnendach) bei der Adresse: Gebäude von Hand zeichnen.",
-      "notRegistered": "Die PV*SOL-Szene lässt sich nicht auf das Oberflächenmodell von swisstopo ausrichten (Standort zu weit weg oder Umgebung zu verschieden): die Umgebung von PV*SOL bleibt."
+      "notRegistered": "Die PV*SOL-Szene lässt sich nicht auf das Oberflächenmodell von swisstopo ausrichten (Standort zu weit weg oder Umgebung zu verschieden): die Umgebung von PV*SOL bleibt.",
+      "modelUnreadable": "Das Dachmodell lässt sich nicht lesen ({detail}): OBJ-Datei der Vermessung (mit .mtl und Textur daneben) oder ihr .zip-Archiv wählen.",
+      "modelNotPlaced": "Das Dachmodell lässt sich nicht innerhalb von 15 m der Adresse auf das Oberflächenmodell von swisstopo einpassen: Projektstandort prüfen."
     },
     "yield": {
       "noWeather": "Keine Wetterdaten: Projekt lokalisieren und Wetterdaten herunterladen (Schritt Gebäude).",
@@ -863,7 +865,10 @@
     "fetchSurroundings": "Umgebung erfassen",
     "refreshSurroundings": "Erneut erfassen",
     "surveyBuilding": "Gebäude aus swisstopo erstellen",
-    "surveyBuildingHint": "Dachflächen aus dem Solarkataster (Sonnendach), Höhen aus dem Oberflächenmodell: auf dem Foto und in 3D prüfen."
+    "surveyBuildingHint": "Dachflächen aus dem Solarkataster (Sonnendach), Höhen aus dem Oberflächenmodell: auf dem Foto und in 3D prüfen.",
+    "importModel": "Dachmodell importieren (OBJ)",
+    "importModelHint": "3D-Modell einer Vermessung (Airteam…): automatisch auf swisstopo eingepasst, ersetzt es das Gebäude an dieser Stelle mit seinen genauen Dachflächen und den auf der Textur erkannten Hindernissen.",
+    "modelPlaced": "Modell eingepasst: Drehung {turn}°, mittlere Abweichung {gap} cm zu swisstopo."
   },
   "production": {
     "title": "Ertrag",

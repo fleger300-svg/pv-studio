@@ -18,6 +18,8 @@ use crate::drone::Surface;
 pub const RAISED_M: f64 = 0.15;
 /// Cells this far below the face's plane are cut into it [m].
 const SUNKEN_M: f64 = 0.4;
+/// A cut into the face is at least this wide (a roof terrace, a loggia) [m].
+const MIN_SUNKEN_WIDTH_M: f64 = 1.0;
 /// Least area of a cut into the face [m²].
 const MIN_SUNKEN_M2: f64 = 0.5;
 /// Cells this close to the face's edges are left out (gutters, ridge tiles) [m].
@@ -44,6 +46,14 @@ const WINDOW_SHORT_M: (f64, f64) = (0.35, 1.6);
 const WINDOW_LONG_M: (f64, f64) = (0.5, 2.0);
 /// Largest turn of a window from the face's axes [°].
 const WINDOW_TURN_DEG: f64 = 15.0;
+/// Least lead of green over red in the mean colour of foliage (blue-green conifers
+/// included); grey chimneys and vents stay under it.
+const FOLIAGE_GREEN_LEAD: f64 = 10.0;
+
+/// Whether the mean colour `[r, g, b]` of a raised piece is foliage's.
+fn is_foliage([r, g, b]: [f64; 3]) -> bool {
+    g - r >= FOLIAGE_GREEN_LEAD && g >= b
+}
 
 fn inside_by(poly: &[[f64; 2]], p: [f64; 2], margin: f64) -> bool {
     let n = poly.len();
@@ -227,6 +237,12 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
         if !(MIN_AREA_M2..=MAX_AREA_M2).contains(&area) {
             continue;
         }
+        // A tree over the roof (its shade is the surroundings' business).
+        let n = g.len() as f64;
+        let mean = [0, 1, 2].map(|k| g.iter().map(|i| f64::from(cells[i].rgb[k])).sum::<f64>() / n);
+        if is_foliage(mean) {
+            continue;
+        }
         let pts: Vec<Vec2> = g
             .iter()
             .map(|i| Vec2::new(cells[i].uv[0], cells[i].uv[1]))
@@ -268,9 +284,13 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
             .iter()
             .map(|i| Vec2::new(cells[i].uv[0], cells[i].uv[1]))
             .collect();
-        let Some((footprint, ..)) = rectangle(&pts, half) else {
+        let Some((footprint, a, b, _)) = rectangle(&pts, half) else {
             continue;
         };
+        // A narrow strip is the face's edge dropping away (eave, gutter), not a terrace.
+        if a.min(b) < MIN_SUNKEN_WIDTH_M {
+            continue;
+        }
         out.push(RoofObstacle {
             name: String::new(),
             kind: ObstacleKind::KeepOut,
@@ -459,6 +479,26 @@ mod tests {
     }
 
     const TILE: [u8; 3] = [170, 80, 60];
+
+    /// A conifer leaning over the tiles (2 × 2 m, 3 m above them) is no obstacle; a grey
+    /// chimney beside it is.
+    #[test]
+    fn a_tree_over_the_roof_is_no_obstacle() {
+        let (face, surface, loc) = scene(|u, v| {
+            let tree = (5.0..7.0).contains(&u) && (2.0..4.0).contains(&v);
+            let chimney = (2.0..2.6).contains(&u) && (3.0..3.6).contains(&v);
+            if tree {
+                ([60, 100, 70], 3.0)
+            } else if chimney {
+                ([120, 120, 120], 1.2)
+            } else {
+                (TILE, 0.0)
+            }
+        });
+        let found = detect(&face, &surface, &loc);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, ObstacleKind::Chimney);
+    }
 
     /// Red tiles with a chimney (0.6 × 0.6 m, 1.2 m high) and a roof window (0.8 × 1.2 m,
     /// dark, flush).

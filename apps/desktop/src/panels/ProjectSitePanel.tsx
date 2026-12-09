@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Stat } from '@pv/ui';
-import { events, type DroneProgress, type Place } from '../bindings';
+import { events, type DroneProgress, type Place, type RoofModelImport } from '../bindings';
 import { runApplied, toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
@@ -44,6 +44,7 @@ export function ProjectSitePanel() {
   const [text, setText] = useState('');
   const [places, setPlaces] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
+  const [placed, setPlaced] = useState<RoofModelImport | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -127,6 +128,25 @@ export function ProjectSitePanel() {
     }
   };
 
+  const importModel = async () => {
+    setBusy(true);
+    try {
+      const r = await unwrap(api.siteImportRoofModel(null));
+      if (r) {
+        useProjectStore.getState().setCounters({
+          canUndo: r.result.canUndo,
+          canRedo: r.result.canRedo,
+          activeModuleCount: r.result.activeModuleCount,
+        });
+        setPlaced(r);
+      }
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Panel title={t('location.title')}>
       <input
@@ -173,6 +193,17 @@ export function ProjectSitePanel() {
             {busy ? t('location.loading') : t('location.surveyBuilding')}
           </Button>
           <p className="panel-hint">{t('location.surveyBuildingHint')}</p>
+          <Button variant="secondary" disabled={busy} onClick={() => void importModel()}>
+            {busy ? t('location.loading') : t('location.importModel')}
+          </Button>
+          <p className="panel-hint">
+            {placed
+              ? t('location.modelPlaced', {
+                  turn: fmt(placed.turnDeg),
+                  gap: fmt(placed.spreadM * 100, 0),
+                })
+              : t('location.importModelHint')}
+          </p>
         </>
       )}
       {weather ? (
