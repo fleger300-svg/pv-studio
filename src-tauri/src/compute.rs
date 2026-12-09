@@ -137,6 +137,20 @@ pub async fn get_statics_snapshot(
     })
 }
 
+/// Health of the open project: what is missing or wrong, step by step (statics from the
+/// cache, as last computed).
+#[tauri::command]
+#[specta::specta]
+pub async fn project_health(
+    state: State<'_, AppState>,
+) -> Result<pv_pipeline::ProjectHealth, CommandError> {
+    let fields: Vec<_> = {
+        let c = state.results.read().unwrap_or_else(PoisonError::into_inner);
+        c.fields.values().cloned().collect()
+    };
+    state.with(|store| Ok(pv_pipeline::health(store.project(), &fields)))
+}
+
 /// Latest bill of materials of the open project (from the cache; `None` before the first
 /// pass).
 #[tauri::command]

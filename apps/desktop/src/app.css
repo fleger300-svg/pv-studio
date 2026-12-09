@@ -8,7 +8,7 @@ body,
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: 200px 1fr 280px;
+  grid-template-columns: 230px 1fr 280px;
   grid-template-rows: auto 1fr;
   grid-template-areas:
     'top top top'
@@ -224,15 +224,6 @@ body,
   text-align: center;
   color: var(--color-text-muted);
   pointer-events: none;
-}
-.viewport-empty {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 /* Viewport overlays */
@@ -1282,4 +1273,172 @@ body,
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+}
+
+/* Workflow step marks and project health */
+.workflow__step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.health-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.health-mark--done {
+  color: #fff;
+  background: #2e7d32;
+}
+.health-mark--todo {
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+.health-mark--warning {
+  color: #1a1a1a;
+  background: #f2b01e;
+}
+.health-mark--error {
+  color: #fff;
+  background: #c62828;
+}
+.health {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-height: 0;
+}
+.health__summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.health__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.health__item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.health__item:hover {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+/* Home screen (no project open) */
+.home {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 48px max(24px, calc(50% - 320px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.home__title {
+  font-size: 26px;
+  margin: 0;
+}
+.home__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.home__error {
+  margin: 0;
+  color: var(--color-accent-hover);
+}
+.home__subtitle {
+  font-size: 16px;
+  margin: var(--space-lg) 0 0;
+}
+.home__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.home__recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.home__recent-item {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.home__recent-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home__recent-open:hover {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+.home__recent-name {
+  font-weight: 600;
+}
+.home__recent-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home__recent-forget {
+  flex: none;
+  width: 36px;
+  border: none;
+  border-left: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+.app__left {
+  min-height: 0;
+  overflow-y: auto;
 }

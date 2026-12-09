@@ -293,6 +293,11 @@ export const commands = {
 	/**  Latest statics results of the open project (no computation: read from the cache). */
 	getStaticsSnapshot: () => typedError<StaticsSnapshot_Serialize, CommandError>(__TAURI_INVOKE("get_statics_snapshot")),
 	/**
+	 *  Health of the open project: what is missing or wrong, step by step (statics from the
+	 *  cache, as last computed).
+	 */
+	projectHealth: () => typedError<ProjectHealth_Serialize, CommandError>(__TAURI_INVOKE("project_health")),
+	/**
 	 *  Latest bill of materials of the open project (from the cache; `None` before the first
 	 *  pass).
 	 */
@@ -2230,6 +2235,29 @@ export type GeoLocation = {
 	altitudeM: number,
 };
 
+/**
+ *  One finding: i18n key (`health.*`, or the `wiring.issues.*` / `errors.*` key of the
+ *  check that raised it) and its parameters.
+ */
+export type HealthItem = {
+	step: HealthStep,
+	level: HealthLevel,
+	key: string,
+	params: { [key in string]: ErrorParam },
+};
+
+/**  How far a finding stops the project. */
+export type HealthLevel = 
+/**  Not done yet. */
+"todo" | 
+/**  Done, but to check. */
+"warning" | 
+/**  Wrong: results cannot be trusted. */
+"error";
+
+/**  A step of the workflow (the front end's `Step`). */
+export type HealthStep = "building" | "roof" | "layout" | "connection" | "consumption";
+
 /**  The far horizon (relief) seen from the project: elevation by compass azimuth. */
 export type Horizon = {
 	/**  Where the profile comes from, shown in reports. */
@@ -3210,6 +3238,25 @@ export type Pricing = {
 	discounts: ManufacturerDiscount[],
 };
 
+/**  The project's health. */
+export type ProjectHealth = ProjectHealth_Serialize | ProjectHealth_Deserialize;
+
+/**  The project's health. */
+export type ProjectHealth_Deserialize = {
+	/**  Every step, in workflow order. */
+	steps: StepHealth_Deserialize[],
+	/**  Findings, in workflow order, the most serious first within a step. */
+	items: HealthItem[],
+};
+
+/**  The project's health. */
+export type ProjectHealth_Serialize = {
+	/**  Every step, in workflow order. */
+	steps: StepHealth_Serialize[],
+	/**  Findings, in workflow order, the most serious first within a step. */
+	items: HealthItem[],
+};
+
 /**  Identifies a project. */
 export type ProjectId = string;
 
@@ -3969,6 +4016,21 @@ export type StaticsSnapshot_Serialize = {
 	busy: boolean,
 	seq: number,
 	fields: FieldReport_Serialize[],
+};
+
+/**  State of a step: `None` when nothing is left to do there. */
+export type StepHealth = StepHealth_Serialize | StepHealth_Deserialize;
+
+/**  State of a step: `None` when nothing is left to do there. */
+export type StepHealth_Deserialize = {
+	step: HealthStep,
+	worst?: HealthLevel | null,
+};
+
+/**  State of a step: `None` when nothing is left to do there. */
+export type StepHealth_Serialize = {
+	step: HealthStep,
+	worst?: HealthLevel | null,
 };
 
 export type StressPreset = 

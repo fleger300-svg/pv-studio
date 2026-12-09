@@ -33,7 +33,7 @@ Rules:
 - Answer in the user's language (given with each question), briefly and precisely, with units.
 - Every figure about the project comes from a tool result. Never invent or estimate a project \
 value: call the tool that computes it (get_project, get_statics, get_bill_of_materials, \
-check_wiring, simulate_yield). If no tool gives it, say so.
+check_wiring, get_project_health, simulate_yield). If no tool gives it, say so.
 - General technical knowledge (standards, good practice) is fine, flagged as general.
 - Questions about a component (module, inverter, mounting system): read its datasheet values \
 with get_component rather than answering from general knowledge.
@@ -78,6 +78,11 @@ pub fn tools() -> Value {
         {
             "name": "check_wiring",
             "description": "Electrical checks of inverters and strings (voltages at design temperatures, MPP range, currents, DC/AC ratio) with every finding.",
+            "input_schema": empty
+        },
+        {
+            "name": "get_project_health",
+            "description": "What is missing or wrong in the project, step by step (building and site, roof, layout, connection, consumption): each finding with its level (todo, warning, error) and i18n key with parameters. Call it for « what is left to do? » or « is the project complete? ».",
             "input_schema": empty
         },
         {

@@ -21,7 +21,8 @@
     "roof": "Toiture",
     "layout": "Calepinage",
     "connection": "Raccordement",
-    "consumption": "Consommation"
+    "consumption": "Consommation",
+    "shortcut": "Alt+{key}"
   },
   "project": {
     "title": "Projets de test de charge",
@@ -73,7 +74,6 @@
   },
   "viewport": {
     "label": "Vue 3D",
-    "empty": "Créez ou ouvrez un projet pour l'afficher en 3D.",
     "emptySite": "Site vide : tracez un bâtiment sur le plan."
   },
   "errors": {
@@ -1198,5 +1198,39 @@
       "texture": "texture",
       "register": "calage sur swisstopo"
     }
+  },
+  "health": {
+    "title": "Santé du projet",
+    "allGood": "Tout est en ordre.",
+    "progress": "{done} étape(s) sur {total} sans remarque.",
+    "levels": {
+      "done": "Terminé",
+      "todo": "À faire",
+      "warning": "À vérifier",
+      "error": "À corriger"
+    },
+    "noLocation": "Localiser le projet (adresse)",
+    "noWeather": "Charger la météo du site",
+    "noBuilding": "Tracer ou relever un bâtiment",
+    "noSiteData": "Données SIA (neige, vent) manquantes pour « {building} »",
+    "noRoofFace": "Définir les pans de toit",
+    "noCovering": "Choisir la couverture du pan « {face} »",
+    "noModules": "Poser des modules",
+    "noModuleType": "Choisir le module du champ sur « {face} »",
+    "noMounting": "Choisir le système de fixation du champ sur « {face} »",
+    "staticsExceeded": "Statique dépassée sur « {face} » ({percent} %)",
+    "staticsFailed": "Statique non calculée sur « {face} »",
+    "noInverter": "Choisir un onduleur",
+    "unassignedModules": "{count} module(s) sans string",
+    "moreWiringIssues": "et {count} autre(s) remarque(s) au raccordement",
+    "noLoadProfile": "Ajouter le profil de consommation"
+  },
+  "home": {
+    "title": "Bienvenue dans PV Studio",
+    "lead": "Créez un projet, ouvrez un fichier .pvproj ou importez un projet PV*SOL.",
+    "recent": "Projets récents",
+    "noRecent": "Aucun projet ouvert récemment.",
+    "openedAt": "Ouvert le {date}",
+    "forget": "Retirer « {name} » de la liste"
   }
 }

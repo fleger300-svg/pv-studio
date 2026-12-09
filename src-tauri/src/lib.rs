@@ -120,6 +120,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             wiring::cabling_report,
             wiring::wiring_auto,
             compute::get_statics_snapshot,
+            compute::project_health,
             compute::get_bom,
             compute::freeze_bom,
             compute::list_bom_snapshots,

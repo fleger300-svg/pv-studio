@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { TopBar } from './shell/TopBar';
 import { WorkflowSteps } from './shell/WorkflowSteps';
 import { ProjectPicker } from './shell/ProjectPicker';
+import { HealthPanel } from './shell/HealthPanel';
+import { HomeView } from './shell/HomeView';
+import { useHealthSync } from './store/health';
 import { SidePanel } from './shell/SidePanel';
 import { Splitter } from './shell/Splitter';
 import { Toolbar } from './shell/Toolbar';
@@ -34,6 +37,7 @@ export function App() {
   const libraryOpen = useLibraryStore((s) => s.open);
   const settingsOpen = useSettingsStore((s) => s.open);
   useShortcuts();
+  useHealthSync();
   useHudShortcut();
   useStaticsSync();
   const split = isPlanStep(step);
@@ -42,6 +46,7 @@ export function App() {
       <TopBar projectName={summary?.name ?? null} />
       <aside className="app__left">
         <WorkflowSteps />
+        <HealthPanel />
         <ProjectPicker />
       </aside>
       <main
@@ -70,7 +75,7 @@ export function App() {
               </section>
             </>
           ) : (
-            <p className="viewport-empty">{t('viewport.empty')}</p>
+            <HomeView />
           )}
         </ErrorBoundary>
         <UpdateProposals />

@@ -381,6 +381,13 @@ fn run_tool(
             Ok((to_value(&c.bom), false))
         }
         "check_wiring" => state.with(|s| Ok((to_value(&pv_electrical::check(s.project())), false))),
+        "get_project_health" => {
+            let fields: Vec<_> = {
+                let c = state.results.read().unwrap_or_else(PoisonError::into_inner);
+                c.fields.values().cloned().collect()
+            };
+            state.with(|s| Ok((to_value(&pv_pipeline::health(s.project(), &fields)), false)))
+        }
         "simulate_yield" => state.with(|s| {
             let r = pv_solar::simulate(s.project(), &pv_solar::SimulationAssumptions::default());
             Ok((

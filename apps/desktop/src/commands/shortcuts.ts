@@ -3,7 +3,8 @@ import { usePerfStore } from '../perf/perfStore';
 import { usePlanStore } from '../store/plan';
 import { useSelectionStore } from '../store/selection';
 import { useViewStore } from '../store/view';
-import { useWorkflowStore } from '../store/workflow';
+import { STEPS, useWorkflowStore } from '../store/workflow';
+import { useProjectStore } from '../store/project';
 import { runCommand } from './runCommand';
 
 /** Whether keyboard focus is in a text field (its own keys win). */
@@ -24,7 +25,7 @@ export function redo(): Promise<unknown> {
 }
 
 /**
- * Application shortcuts: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y everywhere; Delete and
+ * Application shortcuts: Alt+1 … Alt+5 open the workflow steps; Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y everywhere; Delete and
  * Escape act on what the current step edits (modules in the layout, the selected building
  * on the plan).
  */
@@ -37,8 +38,17 @@ export function useShortcuts(): void {
       const layout = useWorkflowStore.getState().step === 'layout';
       const editor = useViewStore.getState().editor;
       // The plan's tools first (closing a polygon, removing a vertex, tool shortcuts…).
-      if (!layout && !mod && usePlanStore.getState().keyHandler?.(e.key)) {
+      if (!layout && !mod && !e.altKey && usePlanStore.getState().keyHandler?.(e.key)) {
         e.preventDefault();
+        return;
+      }
+      // Alt+1 … Alt+5: workflow steps.
+      if (e.altKey && !mod && /^[1-9]$/.test(e.key)) {
+        const target = STEPS[Number(e.key) - 1];
+        if (target && useProjectStore.getState().summary) {
+          e.preventDefault();
+          useWorkflowStore.getState().setStep(target);
+        }
         return;
       }
       if (mod && key === 'z') {

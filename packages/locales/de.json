@@ -21,7 +21,8 @@
     "roof": "Dach",
     "layout": "Belegung",
     "connection": "Anschluss",
-    "consumption": "Verbrauch"
+    "consumption": "Verbrauch",
+    "shortcut": "Alt+{key}"
   },
   "project": {
     "title": "Lasttest-Projekte",
@@ -73,7 +74,6 @@
   },
   "viewport": {
     "label": "3D-Ansicht",
-    "empty": "Erstellen oder öffnen Sie ein Projekt, um es in 3D anzuzeigen.",
     "emptySite": "Leeres Grundstück: Zeichnen Sie ein Gebäude im Plan."
   },
   "errors": {
@@ -1198,5 +1198,39 @@
       "texture": "Textur",
       "register": "Einpassung auf swisstopo"
     }
+  },
+  "health": {
+    "title": "Projektstatus",
+    "allGood": "Alles in Ordnung.",
+    "progress": "{done} von {total} Schritten ohne Hinweis.",
+    "levels": {
+      "done": "Erledigt",
+      "todo": "Offen",
+      "warning": "Zu prüfen",
+      "error": "Zu korrigieren"
+    },
+    "noLocation": "Projekt lokalisieren (Adresse)",
+    "noWeather": "Wetterdaten des Standorts laden",
+    "noBuilding": "Gebäude zeichnen oder vermessen",
+    "noSiteData": "SIA-Daten (Schnee, Wind) fehlen für «{building}»",
+    "noRoofFace": "Dachflächen festlegen",
+    "noCovering": "Dacheindeckung der Fläche «{face}» wählen",
+    "noModules": "Module belegen",
+    "noModuleType": "Modul des Feldes auf «{face}» wählen",
+    "noMounting": "Montagesystem des Feldes auf «{face}» wählen",
+    "staticsExceeded": "Statik überschritten auf «{face}» ({percent} %)",
+    "staticsFailed": "Statik nicht berechnet auf «{face}»",
+    "noInverter": "Wechselrichter wählen",
+    "unassignedModules": "{count} Modul(e) ohne String",
+    "moreWiringIssues": "und {count} weitere Hinweis(e) zum Anschluss",
+    "noLoadProfile": "Lastprofil hinzufügen"
+  },
+  "home": {
+    "title": "Willkommen bei PV Studio",
+    "lead": "Erstellen Sie ein Projekt, öffnen Sie eine .pvproj-Datei oder importieren Sie ein PV*SOL-Projekt.",
+    "recent": "Zuletzt geöffnete Projekte",
+    "noRecent": "Kein kürzlich geöffnetes Projekt.",
+    "openedAt": "Geöffnet am {date}",
+    "forget": "«{name}» aus der Liste entfernen"
   }
 }

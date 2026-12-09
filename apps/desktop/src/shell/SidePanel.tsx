@@ -24,6 +24,9 @@ import { ErrorBoundary } from './ErrorBoundary';
  */
 export function SidePanel() {
   const step = useWorkflowStore((s) => s.step);
+  const open = useProjectStore((s) => s.summary !== null);
+  // Home screen: nothing to edit yet.
+  if (!open) return <aside className="app__right" />;
   if (step === 'building') {
     return (
       <aside className="app__right">

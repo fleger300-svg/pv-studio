@@ -8,6 +8,7 @@ import type {
 } from '../bindings';
 import { api, BackendError, unwrap } from '../ipc';
 import { decodeModuleBuffer, type ModuleData } from '../viewport3d/moduleBuffer';
+import { useRecentStore } from './recent';
 import { useSelectionStore } from './selection';
 import { initialStep, useWorkflowStore } from './workflow';
 
@@ -83,6 +84,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     const { canUndo, canRedo, activeModuleCount } = summary;
     useSelectionStore.getState().clear();
     useWorkflowStore.getState().setStep(initialStep(summary.arrays.length));
+    // Real project files go to the home screen's list (not the synthetic stress projects).
+    if (preset === null && summary.path) useRecentStore.getState().add(summary.path, summary.name);
     set({
       summary,
       modules,
@@ -182,3 +185,5 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
   };
 });
+
+if (import.meta.env.DEV && typeof window !== 'undefined') window.__pvProject = useProjectStore;

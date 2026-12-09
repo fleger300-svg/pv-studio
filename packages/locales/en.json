@@ -21,7 +21,8 @@
     "roof": "Roof",
     "layout": "Layout",
     "connection": "Connection",
-    "consumption": "Consumption"
+    "consumption": "Consumption",
+    "shortcut": "Alt+{key}"
   },
   "project": {
     "title": "Stress projects",
@@ -73,7 +74,6 @@
   },
   "viewport": {
     "label": "3D viewport",
-    "empty": "Create or open a project to display it in 3D.",
     "emptySite": "Empty site: draw a building on the plan."
   },
   "errors": {
@@ -1198,5 +1198,39 @@
       "texture": "texture",
       "register": "registration on swisstopo"
     }
+  },
+  "health": {
+    "title": "Project health",
+    "allGood": "Everything is in order.",
+    "progress": "{done} of {total} steps without remarks.",
+    "levels": {
+      "done": "Done",
+      "todo": "To do",
+      "warning": "To check",
+      "error": "To fix"
+    },
+    "noLocation": "Locate the project (address)",
+    "noWeather": "Load the site's weather",
+    "noBuilding": "Draw or survey a building",
+    "noSiteData": "SIA data (snow, wind) missing for “{building}”",
+    "noRoofFace": "Define the roof faces",
+    "noCovering": "Choose the covering of face “{face}”",
+    "noModules": "Lay out modules",
+    "noModuleType": "Choose the module of the field on “{face}”",
+    "noMounting": "Choose the mounting system of the field on “{face}”",
+    "staticsExceeded": "Statics exceeded on “{face}” ({percent} %)",
+    "staticsFailed": "Statics not computed on “{face}”",
+    "noInverter": "Choose an inverter",
+    "unassignedModules": "{count} module(s) without a string",
+    "moreWiringIssues": "and {count} more connection remark(s)",
+    "noLoadProfile": "Add the load profile"
+  },
+  "home": {
+    "title": "Welcome to PV Studio",
+    "lead": "Create a project, open a .pvproj file or import a PV*SOL project.",
+    "recent": "Recent projects",
+    "noRecent": "No project opened recently.",
+    "openedAt": "Opened {date}",
+    "forget": "Remove “{name}” from the list"
   }
 }

@@ -32,6 +32,7 @@
 pub mod batch;
 pub mod convert;
 pub mod error;
+pub mod health;
 pub mod inputs;
 pub mod nodes;
 pub mod report;
@@ -41,6 +42,7 @@ pub mod worker;
 use pv_graph::{Graph, GraphError};
 
 pub use batch::{apply_batch, batch_for_changes, batch_for_project, InputBatch};
+pub use health::{health, HealthItem, HealthLevel, HealthStep, ProjectHealth, StepHealth};
 pub use nodes::summary::{FieldStatics, FieldStaticsResult, ZoneDecision};
 pub use report::{BomOutcome, BomReport, FieldOutcome, FieldReport};
 pub use sync::{sync_changes, sync_project, SyncReport};

@@ -17,5 +17,7 @@ declare global {
       workflow: typeof useWorkflowStore;
       plan: typeof usePlanStore;
     };
+    /** Dev-only automation handle on the project store, set from the start (home screen). */
+    __pvProject?: typeof useProjectStore;
   }
 }
