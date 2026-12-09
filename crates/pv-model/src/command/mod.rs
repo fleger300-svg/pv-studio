@@ -115,6 +115,8 @@ pub mod keys {
     pub const QUOTE_INVALID: &str = "errors.quote.invalid";
     pub const QUOTE_NO_CATALOG: &str = "errors.quote.noCatalog";
     pub const QUOTE_WORKBOOK: &str = "errors.quote.workbook";
+    /// Quick design (fields typed in by hand).
+    pub const QUICK_INVALID: &str = "errors.quick.invalid";
     /// API key (pv-secrets).
     pub const SECRETS_FORMAT: &str = "errors.secrets.format";
     pub const SECRETS_UNAVAILABLE: &str = "errors.secrets.unavailable";
@@ -202,6 +204,7 @@ pub mod keys {
         QUOTE_INVALID,
         QUOTE_NO_CATALOG,
         QUOTE_WORKBOOK,
+        QUICK_INVALID,
     ];
 }
 
@@ -315,6 +318,10 @@ pub enum Command {
     SetQuote {
         quote: Box<crate::quote::QuoteSettings>,
     },
+    /// Replaces the PV fields typed in by hand.
+    SetQuick {
+        quick: Box<crate::quick::QuickDesign>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -342,6 +349,9 @@ pub struct ChangeSet {
     /// The quote settings changed.
     #[serde(default)]
     pub quote: bool,
+    /// The quick design (fields typed in by hand) changed.
+    #[serde(default)]
+    pub quick: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -398,6 +408,7 @@ impl ChangeSet {
         self.site |= other.site;
         self.consumption |= other.consumption;
         self.quote |= other.quote;
+        self.quick |= other.quick;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -419,6 +430,7 @@ impl ChangeSet {
             && !self.site
             && !self.consumption
             && !self.quote
+            && !self.quick
             && self.modules_only()
     }
 }
@@ -517,6 +529,9 @@ impl Command {
             Command::SetQuote { .. } => Command::SetQuote {
                 quote: Box::new(project.quote.clone()),
             },
+            Command::SetQuick { .. } => Command::SetQuick {
+                quick: Box::new(project.quick.clone()),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -590,6 +605,17 @@ impl Command {
                     &mut project.consumption.price_curve,
                     next,
                 ))
+            }
+            Command::SetQuick { quick } => {
+                crate::quick::validate_quick(quick)?;
+                let changed = project.quick != **quick;
+                if changed {
+                    project.quick = (**quick).clone();
+                }
+                Ok(ChangeSet {
+                    quick: changed,
+                    ..ChangeSet::default()
+                })
             }
             Command::SetQuote { quote } => {
                 crate::quote::validate_quote(quote)?;

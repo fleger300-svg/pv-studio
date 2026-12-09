@@ -127,6 +127,9 @@ pub struct YieldReport {
     pub monthly_ac_kwh: Vec<f64>,
     pub balance: EnergyBalance,
     pub assumptions: SimulationAssumptions,
+    /// Simulated from the PV fields typed in by hand (no 3-D layout yet): no near shading,
+    /// generic modules and inverter.
+    pub quick: bool,
     /// AC energy of every hour of the year [kWh] (for the consumption study; not sent to
     /// the front end).
     #[serde(skip)]
@@ -145,7 +148,8 @@ pub enum NotSimulated {
 const OPTIMIZER_EFFICIENCY: f64 = 0.99;
 
 struct Group {
-    array: pv_model::ArrayId,
+    /// The 3-D array; `None` for a field typed in by hand (no near shading).
+    array: Option<pv_model::ArrayId>,
     tilt_deg: f64,
     azimuth_deg: f64,
     u: f64,
@@ -368,6 +372,13 @@ fn orientation(project: &Project, arr: &pv_model::PanelArray) -> Option<(f64, f6
     Some((tilt, azimuth, flat))
 }
 
+/// Unit normal of a plane tilted `tilt_deg` towards compass `azimuth_deg` (x east, y north,
+/// z up).
+fn normal_of(tilt_deg: f64, azimuth_deg: f64) -> [f64; 3] {
+    let (t, az) = (tilt_deg.to_radians(), azimuth_deg.to_radians());
+    [t.sin() * az.sin(), t.sin() * az.cos(), t.cos()]
+}
+
 /// Diffuse horizontal irradiance of hour `h` [W/m²]: measured, else split from `ghi` (Erbs).
 fn diffuse_horizontal(
     w: &pv_model::WeatherYear,
@@ -500,7 +511,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 .entry((arr.id, inv, opt.map(f64::to_bits)))
                 .or_insert_with(|| {
                     groups.push(Group {
-                        array: arr.id,
+                        array: Some(arr.id),
                         tilt_deg: tilt,
                         azimuth_deg: azimuth,
                         u: if flat { a.u_free } else { a.u_roof },
@@ -518,6 +529,32 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 });
             groups[k].modules += 1.0;
             group_of.insert(r, k);
+        }
+    }
+    // No module laid out in 3-D: the fields typed in by hand, as 1 kWp "modules" on one
+    // generic inverter (efficiency and clipping typed in too).
+    let quick = groups.is_empty() && !project.quick.arrays.is_empty();
+    let (mut generic_eta, mut generic_ac_max) = (a.default_inverter_efficiency, f64::INFINITY);
+    if quick {
+        let q = &project.quick;
+        generic_eta = q.inverter_efficiency_pct / 100.0;
+        generic_ac_max = q.inverter_ac_kw.map_or(f64::INFINITY, |kw| kw * 1000.0);
+        for f in &q.arrays {
+            groups.push(Group {
+                array: None,
+                tilt_deg: f.tilt_deg,
+                azimuth_deg: f.azimuth_deg.rem_euclid(360.0),
+                u: if f.free_standing { a.u_free } else { a.u_roof },
+                modules: f.peak_kw,
+                pmax_w: 1000.0,
+                gamma: q.temp_coeff_pct_per_k / 100.0,
+                inverter: None,
+                optimizer_eta: None,
+                vmpp_v: 1.0,
+                voc_v: 1.0,
+                isc_per_impp: 1.0,
+                beta_voc: 0.0,
+            });
         }
     }
     let peak_w: f64 = groups.iter().map(|g| g.modules * g.pmax_w).sum();
@@ -565,6 +602,14 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         trackers[t].counts.push(counts);
         trackers[t].modules.push(modules);
     }
+    // Share of the sky diffuse each group sees over the far horizon.
+    let horizon_views: Vec<f64> = groups
+        .iter()
+        .map(|g| match g.array {
+            Some(arr) => shade.horizon_view(arr),
+            None => shade.horizon_view_around(normal_of(g.tilt_deg, g.azimuth_deg)),
+        })
+        .collect();
     let mut hour_of_group = vec![GroupHour::default(); groups.len()];
     let mut points: Vec<parallel::StringPoint> = Vec::new();
     let mut b = EnergyBalance::default();
@@ -599,12 +644,13 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             poa_weighted += gpoa * p_stc;
             let nominal = p_stc * gpoa / 1000.0;
             let elevation = 90.0 - sun.zenith_deg;
-            let s_beam = if elevation > 0.0 {
-                shade.beam_shade(g.array, shade::bin_of(sun.azimuth_deg, elevation), month)
-            } else {
-                0.0
+            let s_beam = match g.array {
+                Some(arr) if elevation > 0.0 => {
+                    shade.beam_shade(arr, shade::bin_of(sun.azimuth_deg, elevation), month)
+                }
+                _ => 0.0,
             };
-            let d_view = shade.diffuse_factor(g.array);
+            let d_view = g.array.map_or(1.0, |arr| shade.diffuse_factor(arr));
             // Far horizon first (on the irradiance), then the near shading.
             let behind = elevation > 0.0 && shade.below_horizon(sun.azimuth_deg, elevation);
             // The circumsolar diffuse comes from around the sun: shaded like the beam.
@@ -614,7 +660,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             } else {
                 (poa.beam, poa.circumsolar)
             };
-            let h_iso = iso * shade.horizon_view(g.array);
+            let h_iso = iso * horizon_views[k];
             let after_horizon = p_stc * (h_beam + h_circ + h_iso + poa.ground) / 1000.0;
             // Incidence angle modifier.
             let theta = incidence_deg(&sun, g.tilt_deg, g.azimuth_deg).to_radians();
@@ -738,7 +784,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             b.dc_cable_kwh += before_cables - dc;
             let (eta, ac_max, ac_cable) = inv
                 .and_then(|i| inverters.get(&i))
-                .map_or((a.default_inverter_efficiency, f64::INFINITY, None), |i| {
+                .map_or((generic_eta, generic_ac_max, None), |i| {
                     (i.efficiency, i.ac_max_w, i.ac_cable)
                 });
             let ac_raw = dc * eta;
@@ -792,6 +838,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         monthly_ac_kwh: monthly,
         balance: b,
         assumptions: *a,
+        quick,
         hourly_ac_kwh: hourly,
     })
 }

@@ -207,6 +207,9 @@
       "invalid": "Ungültiger Wert in der Kalkulation: {field}.",
       "noCatalog": "Noch keine Preisdatei importiert: importieren Sie sie in der Ansicht Kalkulation.",
       "workbook": "Diese Datei ist keine Preisdatei ({detail})."
+    },
+    "quick": {
+      "invalid": "Ungültiger Wert in der Schnellsimulation: {field}."
     }
   },
   "hud": {
@@ -916,7 +919,8 @@
       "10": "N",
       "11": "D"
     },
-    "showShading": "Verschattung pro Modul anzeigen"
+    "showShading": "Verschattung pro Modul anzeigen",
+    "quickNote": "Wetter: {source}. Schnellschätzung ohne 3D: von Hand eingegebene Felder, Fernhorizont inbegriffen, ohne Nahverschattung und ohne realen Wechselrichter."
   },
   "assistant": {
     "title": "Assistent",
@@ -1432,5 +1436,34 @@
     "hide": "entfernen",
     "restore": "wiederherstellen",
     "reset": "zurücksetzen"
+  },
+  "quick": {
+    "title": "Schnellsimulation (ohne 3D)",
+    "hint": "Für eine erste Schätzung vor der Belegung: PV-Felder eingeben (Leistung, Neigung, Ausrichtung). Adresse und Wetter oben sind nötig.",
+    "laidOut": "Module sind in 3D belegt: der Ertrag wird mit ihnen berechnet, diese Felder werden nicht mehr verwendet.",
+    "field": "Feld {n}",
+    "name": "Name",
+    "peak": "Leistung",
+    "tilt": "Neigung",
+    "orientation": "Ausrichtung",
+    "azimuth": "Azimut (180 = Süd)",
+    "presets": {
+      "S": "Süd",
+      "SE": "Südost",
+      "SW": "Südwest",
+      "E": "Ost",
+      "W": "West",
+      "custom": "Andere"
+    },
+    "freeStanding": "In Reihen (Flachdach, Boden): besser belüftet",
+    "remove": "Feld entfernen",
+    "add": "Feld hinzufügen",
+    "addEastWest": "Ost-West hinzufügen",
+    "total": "Gesamtleistung",
+    "tempCoeff": "Temperaturkoeffizient",
+    "inverterEfficiency": "Wirkungsgrad Wechselrichter",
+    "inverterAc": "AC-Leistung Wechselrichter",
+    "noClipping": "ohne Begrenzung",
+    "dcAcRatio": "DC/AC-Verhältnis: {ratio}."
   }
 }

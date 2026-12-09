@@ -234,6 +234,7 @@ pub fn ref_a_roof1() -> Project {
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
         quote: pv_model::QuoteSettings::default(),
+        quick: pv_model::QuickDesign::default(),
     }
 }
 
@@ -379,6 +380,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
         quote: pv_model::QuoteSettings::default(),
+        quick: pv_model::QuickDesign::default(),
     };
     for i in 0..2 {
         adopt_legacy_mounting(&mut p, i, &mounting).unwrap();

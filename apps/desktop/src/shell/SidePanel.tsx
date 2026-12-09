@@ -15,6 +15,7 @@ import { ArraysPanel } from '../panels/ArraysPanel';
 import { ConnectionPanel } from '../panels/ConnectionPanel';
 import { ConsumptionPanel } from '../panels/ConsumptionPanel';
 import { ProductionPanel } from '../panels/ProductionPanel';
+import { QuickPanel } from '../panels/QuickPanel';
 import { useWorkflowStore } from '../store/workflow';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -25,6 +26,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 export function SidePanel() {
   const step = useWorkflowStore((s) => s.step);
   const open = useProjectStore((s) => s.summary !== null);
+  // Fields typed in by hand and nothing laid out in 3-D: the estimate is shown right here.
+  const quickOnly = useProjectStore(
+    (s) => (s.summary?.quick.arrays?.length ?? 0) > 0 && s.summary?.activeModuleCount === 0,
+  );
   // Home screen: nothing to edit yet.
   if (!open) return <aside className="app__right" />;
   if (step === 'building') {
@@ -32,6 +37,8 @@ export function SidePanel() {
       <aside className="app__right">
         <ErrorBoundary>
           <ProjectSitePanel />
+          <QuickPanel />
+          {quickOnly && <ProductionPanel />}
           <BuildingPanel />
         </ErrorBoundary>
       </aside>

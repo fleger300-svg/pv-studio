@@ -190,6 +190,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN quote_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v14: PV fields typed in by hand (quick estimate without 3-D), replaced as a whole by
+    // `SetQuick`.
+    r#"
+    ALTER TABLE project ADD COLUMN quick_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

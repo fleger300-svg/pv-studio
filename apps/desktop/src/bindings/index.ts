@@ -1273,6 +1273,8 @@ export type ChangeSet_Deserialize = {
 	consumption?: boolean,
 	/**  The quote settings changed. */
 	quote?: boolean,
+	/**  The quick design (fields typed in by hand) changed. */
+	quick?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1302,6 +1304,8 @@ export type ChangeSet_Serialize = {
 	consumption: boolean,
 	/**  The quote settings changed. */
 	quote: boolean,
+	/**  The quick design (fields typed in by hand) changed. */
+	quick: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1399,6 +1403,8 @@ export type Command_Deserialize =
 { type: "SetPriceCurve"; curve?: PriceCurve_Deserialize | null } | 
 /**  Replaces the quote settings. */
 { type: "SetQuote"; quote: QuoteSettings_Deserialize } | 
+/**  Replaces the PV fields typed in by hand. */
+{ type: "SetQuick"; quick: QuickDesign_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1462,6 +1468,8 @@ export type Command_Serialize =
 { type: "SetPriceCurve"; curve: PriceCurve_Serialize | null } | 
 /**  Replaces the quote settings. */
 { type: "SetQuote"; quote: QuoteSettings_Serialize } | 
+/**  Replaces the PV fields typed in by hand. */
+{ type: "SetQuick"; quick: QuickDesign_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -3770,6 +3778,8 @@ export type ProjectSummary_Deserialize = {
 	consumption: ConsumptionSummary_Deserialize,
 	/**  Quote settings (the front end edits a copy and sends it back with `SetQuote`). */
 	quote: QuoteSettings_Deserialize,
+	/**  PV fields typed in by hand (sent back with `SetQuick`). */
+	quick: QuickDesign_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -3809,6 +3819,8 @@ export type ProjectSummary_Serialize = {
 	consumption: ConsumptionSummary_Serialize,
 	/**  Quote settings (the front end edits a copy and sends it back with `SetQuote`). */
 	quote: QuoteSettings_Serialize,
+	/**  PV fields typed in by hand (sent back with `SetQuick`). */
+	quick: QuickDesign_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -3973,6 +3985,66 @@ export type PvsolImport_Serialize = {
 	notes: ImportNote[],
 	/**  `None` when PV*SOL has no results or the project cannot be simulated. */
 	comparison?: Comparison | null,
+};
+
+/**  One PV field typed in by hand. */
+export type QuickArray = QuickArray_Serialize | QuickArray_Deserialize;
+
+/**  One PV field typed in by hand. */
+export type QuickArray_Deserialize = {
+	name: string,
+	/**  Peak power [kWp]. */
+	peakKw: number,
+	/**  Tilt from horizontal [°]. */
+	tiltDeg: number,
+	/**  Compass azimuth the modules face [°] (180 = south). */
+	azimuthDeg: number,
+	/**
+	 *  Free-standing rows (flat roof, ground): better ventilated than modules on a pitched
+	 *  roof.
+	 */
+	freeStanding?: boolean,
+};
+
+/**  One PV field typed in by hand. */
+export type QuickArray_Serialize = {
+	name: string,
+	/**  Peak power [kWp]. */
+	peakKw: number,
+	/**  Tilt from horizontal [°]. */
+	tiltDeg: number,
+	/**  Compass azimuth the modules face [°] (180 = south). */
+	azimuthDeg: number,
+	/**
+	 *  Free-standing rows (flat roof, ground): better ventilated than modules on a pitched
+	 *  roof.
+	 */
+	freeStanding: boolean,
+};
+
+/**  The PV fields typed in by hand and the few figures the estimate needs. */
+export type QuickDesign = QuickDesign_Serialize | QuickDesign_Deserialize;
+
+/**  The PV fields typed in by hand and the few figures the estimate needs. */
+export type QuickDesign_Deserialize = {
+	arrays?: QuickArray_Deserialize[],
+	/**  Temperature coefficient of the module power [%/K] (negative). */
+	tempCoeffPctPerK?: number,
+	/**  Inverter (European) efficiency [%]. */
+	inverterEfficiencyPct?: number,
+	/**  Total inverter AC power [kW]; `None`: no clipping. */
+	inverterAcKw?: number | null,
+};
+
+/**  The PV fields typed in by hand and the few figures the estimate needs. */
+export type QuickDesign_Serialize = {
+	arrays: QuickArray_Serialize[],
+	/**  Temperature coefficient of the module power [%/K] (negative). */
+	tempCoeffPctPerK: number,
+	/**  Inverter (European) efficiency [%]. */
+	inverterEfficiencyPct: number,
+	/**  Total inverter AC power [kW]; `None`: no clipping. */
+	inverterAcKw?: number | null,
 };
 
 /**  The quote of a project. */
@@ -5372,6 +5444,11 @@ export type YieldReport = {
 	monthlyAcKwh: number[],
 	balance: EnergyBalance,
 	assumptions: SimulationAssumptions,
+	/**
+	 *  Simulated from the PV fields typed in by hand (no 3-D layout yet): no near shading,
+	 *  generic modules and inverter.
+	 */
+	quick: boolean,
 };
 
 /**  Decision of one zone of a cross-rail field. */

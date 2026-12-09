@@ -91,6 +91,7 @@ export function flatRoofFixture(): { summary: ProjectSummary; data: ModuleData }
     },
     canRedo: false,
     quote: {},
+    quick: {},
   };
   const count = 6;
   const positions = new Float32Array(count * 3);

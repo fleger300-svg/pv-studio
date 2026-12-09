@@ -141,5 +141,6 @@ pub fn fixture_project() -> Project {
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
         quote: pv_model::QuoteSettings::default(),
+        quick: pv_model::QuickDesign::default(),
     }
 }

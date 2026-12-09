@@ -157,6 +157,7 @@ fn project(b: Building, f: RoofFace, arrays: Vec<PanelArray>, layouts: &[ArrayLa
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
         quote: pv_model::QuoteSettings::default(),
+        quick: pv_model::QuickDesign::default(),
     }
 }
 

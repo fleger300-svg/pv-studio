@@ -656,3 +656,84 @@ fn the_surroundings_are_drawn_without_the_own_building() {
     assert_eq!((small.cols, small.rows, small.cell_m), (20, 20, 4.0));
     assert_eq!(small.heights_cm[0], Some(300));
 }
+
+/// The fields of `p` typed in by hand: one per array, at its peak power and orientation.
+fn quick_of(p: &Project) -> pv_model::QuickDesign {
+    let r = simulate(p, &SimulationAssumptions::default()).unwrap();
+    let face = &p.roof_faces[0];
+    let gamma = p
+        .components
+        .iter()
+        .find_map(|c| match &c.component.spec {
+            ComponentSpec::Module(m) => m.electrical.map(|e| e.temp_coeff_pmax_pct_per_k),
+            _ => None,
+        })
+        .unwrap();
+    pv_model::QuickDesign {
+        arrays: vec![pv_model::QuickArray {
+            name: "Roof".into(),
+            peak_kw: r.peak_power_kwp,
+            tilt_deg: face.tilt_deg + p.arrays[0].tilt_on_roof_deg,
+            azimuth_deg: face.azimuth_deg + p.arrays[0].azimuth_offset_deg,
+            free_standing: false,
+        }],
+        temp_coeff_pct_per_k: gamma,
+        inverter_efficiency_pct: SimulationAssumptions::default().default_inverter_efficiency
+            * 100.0,
+        inverter_ac_kw: None,
+    }
+}
+
+#[test]
+fn a_field_typed_in_by_hand_yields_like_the_same_modules_in_3d() {
+    let p = located(ref_a_roof1());
+    let full = simulate(&p, &SimulationAssumptions::default()).unwrap();
+    assert!(!full.quick);
+    let mut q = located(Project::empty("quick"));
+    Command::SetQuick {
+        quick: Box::new(quick_of(&p)),
+    }
+    .apply(&mut q)
+    .unwrap();
+    let r = simulate(&q, &SimulationAssumptions::default()).unwrap();
+    assert!(r.quick);
+    assert!((r.peak_power_kwp - full.peak_power_kwp).abs() < 1e-9);
+    // Same chain without the near shading of the 3-D scene (none on this roof).
+    let gap = r.ac_energy_kwh / full.ac_energy_kwh - 1.0;
+    assert!(
+        gap.abs() < 0.01,
+        "quick {} vs 3-D {} kWh",
+        r.ac_energy_kwh,
+        full.ac_energy_kwh
+    );
+    assert!(balance_closes(&r));
+    assert_eq!(r.hourly_ac_kwh.len(), HOURS_PER_YEAR);
+
+    // The far horizon and the inverter clipping apply too.
+    let mut hilly = q.clone();
+    hilly.site.horizon = Some(pv_model::Horizon {
+        source: "test".into(),
+        points: vec![[0.0, 20.0], [180.0, 20.0]],
+    });
+    let h = simulate(&hilly, &SimulationAssumptions::default()).unwrap();
+    assert!(h.balance.horizon_kwh > 0.05 * h.balance.nominal_kwh);
+    assert!(balance_closes(&h));
+    let mut small = quick_of(&p);
+    small.inverter_ac_kw = Some(0.5 * r.peak_power_kwp);
+    let mut clipped = q.clone();
+    clipped.quick = small;
+    let c = simulate(&clipped, &SimulationAssumptions::default()).unwrap();
+    assert!(c.balance.clipping_kwh > 0.0 && c.ac_energy_kwh < r.ac_energy_kwh);
+}
+
+#[test]
+fn modules_laid_out_in_3d_take_over_from_the_fields_typed_in_by_hand() {
+    let mut p = located(ref_a_roof1());
+    let full = simulate(&p, &SimulationAssumptions::default()).unwrap();
+    let mut quick = quick_of(&p);
+    quick.arrays[0].peak_kw *= 3.0;
+    p.quick = quick;
+    let r = simulate(&p, &SimulationAssumptions::default()).unwrap();
+    assert!(!r.quick);
+    assert!((r.ac_energy_kwh - full.ac_energy_kwh).abs() < 1e-9);
+}

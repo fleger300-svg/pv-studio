@@ -346,6 +346,9 @@ pub struct Project {
     /// Quote settings (site figures, options, corrections); prices stay outside.
     #[serde(default)]
     pub quote: crate::quote::QuoteSettings,
+    /// PV fields typed in by hand, for an estimate before any 3-D layout.
+    #[serde(default)]
+    pub quick: crate::quick::QuickDesign,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -390,6 +393,7 @@ impl Project {
             site: crate::weather::ProjectSite::default(),
             consumption: crate::consumption::Consumption::default(),
             quote: crate::quote::QuoteSettings::default(),
+            quick: crate::quick::QuickDesign::default(),
         }
     }
 
@@ -675,6 +679,7 @@ pub(crate) mod fixtures {
             site: crate::weather::ProjectSite::default(),
             consumption: crate::consumption::Consumption::default(),
             quote: crate::quote::QuoteSettings::default(),
+            quick: crate::quick::QuickDesign::default(),
         }
     }
 }

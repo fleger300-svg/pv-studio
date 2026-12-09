@@ -207,6 +207,9 @@
       "invalid": "Valeur du chiffrage invalide : {field}.",
       "noCatalog": "Aucun fichier de prix importé : importez-le dans la vue Chiffrage.",
       "workbook": "Ce fichier n’est pas un fichier de prix ({detail})."
+    },
+    "quick": {
+      "invalid": "Valeur invalide de la simulation rapide : {field}."
     }
   },
   "hud": {
@@ -916,7 +919,8 @@
       "10": "N",
       "11": "D"
     },
-    "showShading": "Voir l’ombrage par module"
+    "showShading": "Voir l’ombrage par module",
+    "quickNote": "Météo : {source}. Estimation rapide sans 3D : champs saisis à la main, horizon lointain compris, sans ombrage proche ni onduleur réel."
   },
   "assistant": {
     "title": "Assistant",
@@ -1432,5 +1436,34 @@
     "hide": "retirer",
     "restore": "remettre",
     "reset": "rétablir"
+  },
+  "quick": {
+    "title": "Simulation rapide (sans 3D)",
+    "hint": "Pour une première estimation avant le calepinage : saisissez les champs PV (puissance, inclinaison, orientation). Il faut l’adresse et la météo ci-dessus.",
+    "laidOut": "Des modules sont posés en 3D : la production se calcule sur eux, ces champs ne servent plus.",
+    "field": "Champ {n}",
+    "name": "Nom",
+    "peak": "Puissance",
+    "tilt": "Inclinaison",
+    "orientation": "Orientation",
+    "azimuth": "Azimut (180 = sud)",
+    "presets": {
+      "S": "Sud",
+      "SE": "Sud-est",
+      "SW": "Sud-ouest",
+      "E": "Est",
+      "W": "Ouest",
+      "custom": "Autre"
+    },
+    "freeStanding": "En rangées (toit plat, sol) : mieux ventilé",
+    "remove": "Retirer ce champ",
+    "add": "Ajouter un champ",
+    "addEastWest": "Ajouter est-ouest",
+    "total": "Puissance totale",
+    "tempCoeff": "Coefficient de température",
+    "inverterEfficiency": "Rendement onduleur",
+    "inverterAc": "Puissance AC onduleurs",
+    "noClipping": "sans écrêtage",
+    "dcAcRatio": "Rapport DC/AC : {ratio}."
   }
 }

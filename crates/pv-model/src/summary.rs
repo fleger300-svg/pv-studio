@@ -109,6 +109,8 @@ pub struct ProjectSummary {
     pub consumption: crate::consumption::ConsumptionSummary,
     /// Quote settings (the front end edits a copy and sends it back with `SetQuote`).
     pub quote: crate::quote::QuoteSettings,
+    /// PV fields typed in by hand (sent back with `SetQuick`).
+    pub quick: crate::quick::QuickDesign,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -193,6 +195,7 @@ impl ProjectSummary {
             objects: project.site.objects.clone(),
             consumption: (&project.consumption).into(),
             quote: project.quote.clone(),
+            quick: project.quick.clone(),
             can_undo,
             can_redo,
         }

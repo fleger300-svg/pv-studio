@@ -68,6 +68,7 @@ impl Builder {
                 site: crate::weather::ProjectSite::default(),
                 consumption: crate::consumption::Consumption::default(),
                 quote: crate::quote::QuoteSettings::default(),
+                quick: crate::quick::QuickDesign::default(),
             },
         }
     }

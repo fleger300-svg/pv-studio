@@ -207,6 +207,9 @@
       "invalid": "Invalid quote value: {field}.",
       "noCatalog": "No pricing workbook imported yet: import it in the Quote view.",
       "workbook": "This file is not a pricing workbook ({detail})."
+    },
+    "quick": {
+      "invalid": "Invalid value in the quick simulation: {field}."
     }
   },
   "hud": {
@@ -916,7 +919,8 @@
       "10": "N",
       "11": "D"
     },
-    "showShading": "Show the shading per module"
+    "showShading": "Show the shading per module",
+    "quickNote": "Weather: {source}. Quick estimate without 3-D: fields typed in by hand, far horizon included, no near shading and no actual inverter."
   },
   "assistant": {
     "title": "Assistant",
@@ -1432,5 +1436,34 @@
     "hide": "remove",
     "restore": "restore",
     "reset": "reset"
+  },
+  "quick": {
+    "title": "Quick simulation (no 3-D)",
+    "hint": "For a first estimate before the layout: type in the PV fields (power, tilt, orientation). The address and weather above are needed.",
+    "laidOut": "Modules are laid out in 3-D: the yield is computed on them, these fields are no longer used.",
+    "field": "Field {n}",
+    "name": "Name",
+    "peak": "Power",
+    "tilt": "Tilt",
+    "orientation": "Orientation",
+    "azimuth": "Azimuth (180 = south)",
+    "presets": {
+      "S": "South",
+      "SE": "South-east",
+      "SW": "South-west",
+      "E": "East",
+      "W": "West",
+      "custom": "Other"
+    },
+    "freeStanding": "In rows (flat roof, ground): better ventilated",
+    "remove": "Remove this field",
+    "add": "Add a field",
+    "addEastWest": "Add east-west",
+    "total": "Total power",
+    "tempCoeff": "Temperature coefficient",
+    "inverterEfficiency": "Inverter efficiency",
+    "inverterAc": "Inverter AC power",
+    "noClipping": "no clipping",
+    "dcAcRatio": "DC/AC ratio: {ratio}."
   }
 }

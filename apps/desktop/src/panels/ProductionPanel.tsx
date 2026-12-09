@@ -4,6 +4,7 @@ import { Button, Panel, Stat } from '@pv/ui';
 import type { YieldReport } from '../bindings';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
+import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { useViewStore } from '../store/view';
 
@@ -28,6 +29,7 @@ export function ProductionPanel() {
   const { t, i18n } = useTranslation();
   const [report, setReport] = useState<YieldReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const quickOnly = useProjectStore((s) => s.summary?.activeModuleCount === 0);
   const fmt = (v: number, digits = 0) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
   const run = async () => {
@@ -47,14 +49,16 @@ export function ProductionPanel() {
       <Button disabled={busy} onClick={() => void run()}>
         {busy ? t('production.running') : report ? t('production.rerun') : t('production.run')}
       </Button>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          useViewStore.getState().setColorMode('shading');
-        }}
-      >
-        {t('production.showShading')}
-      </Button>
+      {!quickOnly && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            useViewStore.getState().setColorMode('shading');
+          }}
+        >
+          {t('production.showShading')}
+        </Button>
+      )}
       {report && (
         <>
           <div className="form-grid">
@@ -88,7 +92,11 @@ export function ProductionPanel() {
               ))}
             </tbody>
           </table>
-          <p className="panel-hint">{t('production.note', { source: report.weatherSource })}</p>
+          <p className="panel-hint">
+            {t(report.quick ? 'production.quickNote' : 'production.note', {
+              source: report.weatherSource,
+            })}
+          </p>
         </>
       )}
     </Panel>

@@ -19,6 +19,7 @@ pub mod layout;
 pub mod mounting;
 pub mod pricing;
 pub mod project;
+pub mod quick;
 pub mod quote;
 pub mod roof;
 pub mod site;
@@ -55,6 +56,7 @@ pub use project::{
     ArrayGrid, Building, ModuleInstance, ModuleState, Orientation, PanelArray, Project,
     RoofCovering, RoofFace, RoofKind, MODULES_PER_STRING, MODULE_MOUNT_GAP_M, MODULE_THICKNESS_M,
 };
+pub use quick::{QuickArray, QuickDesign};
 pub use quote::{AcBoard, ExtraLine, Lifting, LineOverride, QuoteSettings, StructurePricing};
 pub use roof::{rectangle_footprint, EdgeRoof, RoofSpec};
 pub use site::{ConsequenceClass, ServiceLifeModel, SiteParams, SnowExposure, TerrainCategory};
