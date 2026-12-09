@@ -75,6 +75,8 @@ pub struct PickedFile {
 pub enum FileKind {
     PriceList,
     Datasheet,
+    /// The pricing workbook of the quote (`.xlsm`).
+    PricingWorkbook,
 }
 
 /// Asks for a file (native dialog), or takes `path` (automation).
@@ -90,6 +92,7 @@ fn pick(
     let dialog = match kind {
         FileKind::PriceList => dialog.add_filter("Excel", &["xlsx"]),
         FileKind::Datasheet => dialog.add_filter("PDF", &["pdf"]),
+        FileKind::PricingWorkbook => dialog.add_filter("Excel", &["xlsm", "xlsx"]),
     };
     match dialog.blocking_pick_file() {
         Some(f) => Ok(Some(f.into_path().map_err(failure)?)),

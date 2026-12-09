@@ -107,6 +107,8 @@ pub struct ProjectSummary {
     pub objects: Vec<crate::weather::ShadingObject>,
     /// Consumption, battery and economics, without the hourly load values.
     pub consumption: crate::consumption::ConsumptionSummary,
+    /// Quote settings (the front end edits a copy and sends it back with `SetQuote`).
+    pub quote: crate::quote::QuoteSettings,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -190,6 +192,7 @@ impl ProjectSummary {
             drone: project.site.drone.clone(),
             objects: project.site.objects.clone(),
             consumption: (&project.consumption).into(),
+            quote: project.quote.clone(),
             can_undo,
             can_redo,
         }

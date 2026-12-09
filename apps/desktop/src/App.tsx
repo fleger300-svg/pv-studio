@@ -1,5 +1,6 @@
 import { AssistantPanel, useProposalSync } from './assistant/AssistantPanel';
 import { ReportView } from './report/ReportView';
+import { QuoteView } from './quote/QuoteView';
 import { useTranslation } from 'react-i18next';
 import { TopBar } from './shell/TopBar';
 import { WorkflowSteps } from './shell/WorkflowSteps';
@@ -90,6 +91,9 @@ export function App() {
             <SettingsView />
           </ErrorBoundary>
         )}
+        <ErrorBoundary>
+          <QuoteView />
+        </ErrorBoundary>
         <Toasts />
         <AssistantPanel />
         <ReportView />

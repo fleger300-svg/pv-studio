@@ -67,6 +67,7 @@ impl Builder {
                 wiring: crate::wiring::Wiring::default(),
                 site: crate::weather::ProjectSite::default(),
                 consumption: crate::consumption::Consumption::default(),
+                quote: crate::quote::QuoteSettings::default(),
             },
         }
     }

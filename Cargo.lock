@@ -2670,6 +2670,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pv-quote"
+version = "0.1.0"
+dependencies = [
+ "pv-bom",
+ "pv-model",
+ "serde",
+ "serde_json",
+ "specta",
+]
+
+[[package]]
 name = "pv-roof"
 version = "0.1.0"
 dependencies = [
@@ -2756,6 +2767,7 @@ dependencies = [
  "pv-model",
  "pv-pipeline",
  "pv-pvsol",
+ "pv-quote",
  "pv-roof",
  "pv-secrets",
  "pv-solar",

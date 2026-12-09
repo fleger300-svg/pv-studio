@@ -195,6 +195,17 @@ export const commands = {
 	 */
 	readPriceCurve: (path: string | null) => typedError<PriceCurve_Serialize | null, CommandError>(__TAURI_INVOKE("read_price_curve", { path })),
 	/**
+	 *  Imports the pricing workbook (sheets read by the front end) and keeps its catalog on this
+	 *  computer, replacing the previous one.
+	 */
+	quoteImportWorkbook: (fileName: string, sheets: ImportSheet[]) => typedError<CatalogStatus_Serialize, CommandError>(__TAURI_INVOKE("quote_import_workbook", { fileName, sheets })),
+	/**  The workbook in use, `None` before the first import. */
+	quoteCatalogStatus: () => typedError<CatalogStatus_Serialize | null, CommandError>(__TAURI_INVOKE("quote_catalog_status")),
+	/**  Products of one family, for the pickers. */
+	quoteProducts: (category: Category) => typedError<Product_Serialize[], CommandError>(__TAURI_INVOKE("quote_products", { category })),
+	/**  Computes the quote of the open project. */
+	quoteCompute: () => typedError<QuoteReport_Serialize, CommandError>(__TAURI_INVOKE("quote_compute")),
+	/**
 	 *  Shading of each module of the open project over its weather year (share of its
 	 *  irradiation lost to the horizon and to the near shading), for the 3-D view.
 	 */
@@ -350,6 +361,15 @@ export const events = {
 };
 
 /* Types */
+/**  AC board line of the workbook (row 56). */
+export type AcBoard = 
+/**  New board: 40 CHF per ampere of the main breaker. */
+"new" | 
+/**  Upgrade of the existing board: 10 CHF per ampere. */
+"upgrade" | 
+/**  No board line. */
+"none";
+
 /**  The AC line of one inverter. */
 export type AcLine = {
 	inverter: InverterId,
@@ -1175,6 +1195,48 @@ export type CashFlowYear_Serialize = {
 	cumulativeChf: number,
 };
 
+/**  What the import found, for the user. */
+export type CatalogImportReport = {
+	/**  Products per family. */
+	counts: Partial<{ [key in Category]: number }>,
+	/**  Families the workbook has no block for (older versions). */
+	missing: Category[],
+	/**  Constants left at their default value. */
+	defaults: string[],
+};
+
+/**  The imported workbook, without its prices. */
+export type CatalogStatus = CatalogStatus_Serialize | CatalogStatus_Deserialize;
+
+/**  The imported workbook, without its prices. */
+export type CatalogStatus_Deserialize = {
+	source: string,
+	version: string,
+	imported: string,
+	products: number,
+	/**  Cranes of the workbook, by name (the lifting choice). */
+	cranes: string[],
+	/**  Trench types of the workbook. */
+	trenches: string[],
+	report?: CatalogImportReport | null,
+};
+
+/**  The imported workbook, without its prices. */
+export type CatalogStatus_Serialize = {
+	source: string,
+	version: string,
+	imported: string,
+	products: number,
+	/**  Cranes of the workbook, by name (the lifting choice). */
+	cranes: string[],
+	/**  Trench types of the workbook. */
+	trenches: string[],
+	report?: CatalogImportReport | null,
+};
+
+/**  Product families of the workbook. */
+export type Category = "modules" | "fakeModules" | "inverters" | "optimizers" | "bess" | "bms" | "structures" | "ballast" | "dcCabinets" | "dcCables" | "dcConnectors" | "acCables" | "rotarySwitches" | "smartMeters" | "commDevices" | "trays" | "earthCables";
+
 /**  Who changed the library. */
 export type ChangeAuthor = "user" | "import" | "seed" | "copilot";
 
@@ -1195,6 +1257,8 @@ export type ChangeSet_Deserialize = {
 	site?: boolean,
 	/**  The consumption, battery or economics changed. */
 	consumption?: boolean,
+	/**  The quote settings changed. */
+	quote?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1222,6 +1286,8 @@ export type ChangeSet_Serialize = {
 	site: boolean,
 	/**  The consumption, battery or economics changed. */
 	consumption: boolean,
+	/**  The quote settings changed. */
+	quote: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1317,6 +1383,8 @@ export type Command_Deserialize =
 { type: "SetEconomics"; economics: Economics_Deserialize } | 
 /**  Sets (or removes) the imported hourly purchase prices. */
 { type: "SetPriceCurve"; curve?: PriceCurve_Deserialize | null } | 
+/**  Replaces the quote settings. */
+{ type: "SetQuote"; quote: QuoteSettings_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1378,6 +1446,8 @@ export type Command_Serialize =
 { type: "SetEconomics"; economics: Economics_Serialize } | 
 /**  Sets (or removes) the imported hourly purchase prices. */
 { type: "SetPriceCurve"; curve: PriceCurve_Serialize | null } | 
+/**  Replaces the quote settings. */
+{ type: "SetQuote"; quote: QuoteSettings_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -1708,6 +1778,35 @@ export type Descriptions_Serialize = {
 	fr?: string | null,
 	de?: string | null,
 	en?: string | null,
+};
+
+/**  A design item priced from the catalog (one module type, one inverter model…). */
+export type DesignItem = DesignItem_Serialize | DesignItem_Deserialize;
+
+/**  A design item priced from the catalog (one module type, one inverter model…). */
+export type DesignItem_Deserialize = {
+	/**  Pick id in [`QuoteSettings::picks`] (`module:<component id>`). */
+	pick: string,
+	/**  Name in the design (manufacturer and model). */
+	label: string,
+	quantity: number,
+	/**  Catalog key: the user's pick, else the closest product; `None` when nothing matches. */
+	key?: string | null,
+	/**  Whether the key was chosen by the user. */
+	picked: boolean,
+};
+
+/**  A design item priced from the catalog (one module type, one inverter model…). */
+export type DesignItem_Serialize = {
+	/**  Pick id in [`QuoteSettings::picks`] (`module:<component id>`). */
+	pick: string,
+	/**  Name in the design (manufacturer and model). */
+	label: string,
+	quantity: number,
+	/**  Catalog key: the user's pick, else the closest product; `None` when nothing matches. */
+	key?: string | null,
+	/**  Whether the key was chosen by the user. */
+	picked: boolean,
 };
 
 /**
@@ -2055,6 +2154,16 @@ export type ExpansionJointSpec = {
 	positionM: number,
 };
 
+/**  A line added by hand (the workbook's « Other » rows). */
+export type ExtraLine = {
+	/**  Section key (`pv`, `structure`, … `contingency`). */
+	section: string,
+	item: string,
+	unit: string,
+	quantity: number,
+	unitCost: number,
+};
+
 /**
  *  A component created from its datasheet by the copilot (unverified), with the points the
  *  user must check.
@@ -2181,7 +2290,9 @@ export type FieldStaticsResult_Serialize = {
 };
 
 /**  Kinds of files the library reads. */
-export type FileKind = "priceList" | "datasheet";
+export type FileKind = "priceList" | "datasheet" | 
+/**  The pricing workbook of the quote (`.xlsm`). */
+"pricingWorkbook";
 
 /**  Design resistance of one roof fixation [kN]. */
 export type FixationCapacity = {
@@ -2564,6 +2675,23 @@ export type InverterUnit_Serialize = {
 	acLengthM?: number,
 };
 
+/**  One inverter of the wiring, as the DC boxes need it. */
+export type InverterUse = {
+	/**  Pick id of its model ([`DesignItem::pick`]). */
+	pick: string,
+	name: string,
+	/**  AC power, kW. */
+	kw: number,
+	/**  Strings on it. */
+	strings: number,
+	/**  Trackers with at least one string. */
+	trackersUsed: number,
+	/**  Most strings on one tracker. */
+	maxStringsPerTracker: number,
+	/**  Surge protection type I+II built in (no DC box). */
+	spdType1: boolean,
+};
+
 /**  Calendar date, serialised as `YYYY-MM-DD` (so string order is date order). */
 export type IsoDate = string;
 
@@ -2617,6 +2745,44 @@ export type LibraryEntry_Deserialize = {
 export type LibraryEntry_Serialize = {
 	component: Component_Serialize,
 	archived: boolean,
+};
+
+/**  Lifting the panels to the roof. */
+export type Lifting = { kind: "none" } | 
+/**  A crane of the workbook's list (data_Various, Craning - database), by name. */
+{ kind: "crane"; name: string } | 
+/**  Drone: 200 panels per hour, 1'700 CHF per day, −10 % above 5 days. */
+{ kind: "drone" };
+
+/**  A line corrected by hand: each value given replaces the automatic one. */
+export type LineOverride = LineOverride_Serialize | LineOverride_Deserialize;
+
+/**  A line corrected by hand: each value given replaces the automatic one. */
+export type LineOverride_Deserialize = {
+	quantity?: number | null,
+	/**  Unit cost, CHF excl. VAT. */
+	unitCost?: number | null,
+	overheadPct?: number | null,
+	marginPct?: number | null,
+	/**  Catalog product chosen instead of the automatic one. */
+	product?: string | null,
+	/**  Line removed from the quote. */
+	hidden?: boolean,
+	comment?: string,
+};
+
+/**  A line corrected by hand: each value given replaces the automatic one. */
+export type LineOverride_Serialize = {
+	quantity?: number | null,
+	/**  Unit cost, CHF excl. VAT. */
+	unitCost?: number | null,
+	overheadPct?: number | null,
+	marginPct?: number | null,
+	/**  Catalog product chosen instead of the automatic one. */
+	product?: string | null,
+	/**  Line removed from the quote. */
+	hidden: boolean,
+	comment: string,
 };
 
 /**  The site's consumption over a year. */
@@ -3275,6 +3441,85 @@ export type Pricing = {
 	discounts: ManufacturerDiscount[],
 };
 
+/**  One product. Figures the workbook does not give are `None`. */
+export type Product = Product_Serialize | Product_Deserialize;
+
+/**  One product. Figures the workbook does not give are `None`. */
+export type Product_Deserialize = {
+	/**  The workbook's « Concatenate for list » text. */
+	key?: string,
+	oem?: string,
+	model?: string,
+	/**  CHF excl. VAT, per piece (per metre for cables and trays). */
+	price?: number,
+	supplier?: string,
+	note?: string,
+	/**  Module power, Wp. */
+	wp?: number | null,
+	/**  Inverter AC power, battery charge/discharge power, kW. */
+	kw?: number | null,
+	kwh?: number | null,
+	/**  Conductor section, mm² (DC cables, connectors, earth cables). */
+	mm2?: number | null,
+	/**  Multi-core section as written (`5G16`, `5x1G95`): AC cables. */
+	section?: string,
+	/**  Recommended AC cable of an inverter (`5G16`). */
+	cable?: string,
+	lengthMm?: number | null,
+	widthMm?: number | null,
+	heightMm?: number | null,
+	areaM2?: number | null,
+	weightKg?: number | null,
+	/**  Panels laid per day and person (structures). */
+	perDay?: number | null,
+	/**  Measurement range, A (smart meters). */
+	amps?: number | null,
+	/**  Hybrid inverter (battery port). */
+	hybrid?: boolean,
+	/**  Battery coupling (`AC`, `DC`, `AC/DC`) when the workbook gives it. */
+	coupling?: string,
+	/**  Indoor / outdoor. */
+	location?: string,
+};
+
+/**  One product. Figures the workbook does not give are `None`. */
+export type Product_Serialize = {
+	/**  The workbook's « Concatenate for list » text. */
+	key: string,
+	oem: string,
+	model: string,
+	/**  CHF excl. VAT, per piece (per metre for cables and trays). */
+	price: number,
+	supplier: string,
+	note: string,
+	/**  Module power, Wp. */
+	wp?: number | null,
+	/**  Inverter AC power, battery charge/discharge power, kW. */
+	kw?: number | null,
+	kwh?: number | null,
+	/**  Conductor section, mm² (DC cables, connectors, earth cables). */
+	mm2?: number | null,
+	/**  Multi-core section as written (`5G16`, `5x1G95`): AC cables. */
+	section: string,
+	/**  Recommended AC cable of an inverter (`5G16`). */
+	cable: string,
+	lengthMm?: number | null,
+	widthMm?: number | null,
+	heightMm?: number | null,
+	areaM2?: number | null,
+	weightKg?: number | null,
+	/**  Panels laid per day and person (structures). */
+	perDay?: number | null,
+	/**  Measurement range, A (smart meters). */
+	amps?: number | null,
+	/**  Hybrid inverter (battery port). */
+	hybrid: boolean,
+	/**  Battery coupling (`AC`, `DC`, `AC/DC`) when the workbook gives it. */
+	coupling: string,
+	/**  Indoor / outdoor. */
+	location: string,
+};
+
 /**  The project's health. */
 export type ProjectHealth = ProjectHealth_Serialize | ProjectHealth_Deserialize;
 
@@ -3381,6 +3626,8 @@ export type ProjectSummary_Deserialize = {
 	objects: ShadingObject_Deserialize[],
 	/**  Consumption, battery and economics, without the hourly load values. */
 	consumption: ConsumptionSummary_Deserialize,
+	/**  Quote settings (the front end edits a copy and sends it back with `SetQuote`). */
+	quote: QuoteSettings_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -3418,6 +3665,8 @@ export type ProjectSummary_Serialize = {
 	objects: ShadingObject_Serialize[],
 	/**  Consumption, battery and economics, without the hourly load values. */
 	consumption: ConsumptionSummary_Serialize,
+	/**  Quote settings (the front end edits a copy and sends it back with `SetQuote`). */
+	quote: QuoteSettings_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -3582,6 +3831,329 @@ export type PvsolImport_Serialize = {
 	notes: ImportNote[],
 	/**  `None` when PV*SOL has no results or the project cannot be simulated. */
 	comparison?: Comparison | null,
+};
+
+/**  The quote of a project. */
+export type Quote = Quote_Serialize | Quote_Deserialize;
+
+/**  What the quote reads from the design. */
+export type QuoteInput = QuoteInput_Serialize | QuoteInput_Deserialize;
+
+/**  What the quote reads from the design. */
+export type QuoteInput_Deserialize = {
+	modules: DesignItem_Deserialize[],
+	/**  Quantity = panels on that mounting system. */
+	structures: DesignItem_Deserialize[],
+	/**  Total of the bill of materials when every article has a price (CHF, after discount). */
+	structureBomChf?: number | null,
+	/**  Articles of the bill of materials without a price. */
+	structureBomUnpriced: number,
+	inverters: DesignItem_Deserialize[],
+	inverterUnits: InverterUse[],
+	optimizers: DesignItem_Deserialize[],
+	batteries: DesignItem_Deserialize[],
+	/**  Strings of the wiring (0: estimated, 15 modules each). */
+	strings: number,
+	/**  DC cable to order: (section mm², metres of conductor). */
+	dcCableM: ([number, number])[],
+	/**  AC cable to order: (cores, section mm², metres). */
+	acCableM: ([number, number, number])[],
+	/**  Longest PV → inverter route of the cabling, m. */
+	pvToInverterM?: number | null,
+	/**  Mean inverter → board length of the cabling, m. */
+	inverterToBoardM?: number | null,
+};
+
+/**  What the quote reads from the design. */
+export type QuoteInput_Serialize = {
+	modules: DesignItem_Serialize[],
+	/**  Quantity = panels on that mounting system. */
+	structures: DesignItem_Serialize[],
+	/**  Total of the bill of materials when every article has a price (CHF, after discount). */
+	structureBomChf?: number | null,
+	/**  Articles of the bill of materials without a price. */
+	structureBomUnpriced: number,
+	inverters: DesignItem_Serialize[],
+	inverterUnits: InverterUse[],
+	optimizers: DesignItem_Serialize[],
+	batteries: DesignItem_Serialize[],
+	/**  Strings of the wiring (0: estimated, 15 modules each). */
+	strings: number,
+	/**  DC cable to order: (section mm², metres of conductor). */
+	dcCableM: ([number, number])[],
+	/**  AC cable to order: (cores, section mm², metres). */
+	acCableM: ([number, number, number])[],
+	/**  Longest PV → inverter route of the cabling, m. */
+	pvToInverterM?: number | null,
+	/**  Mean inverter → board length of the cabling, m. */
+	inverterToBoardM?: number | null,
+};
+
+/**  One quote line. */
+export type QuoteLine = QuoteLine_Serialize | QuoteLine_Deserialize;
+
+/**  One quote line. */
+export type QuoteLine_Deserialize = {
+	id: string,
+	section: string,
+	item: string,
+	/**  Catalog product, when the line prices one. */
+	product?: string | null,
+	/**  Family of products the user may pick from. */
+	category?: Category | null,
+	supplier: string,
+	unit: string,
+	quantity: number,
+	unitCost: number,
+	cost: number,
+	overhead: number,
+	margin: number,
+	price: number,
+	overheadPct: number,
+	marginPct: number,
+	/**  How the automatic figures were found. */
+	note: string,
+	/**  The automatic quantity and unit cost (before the user's correction). */
+	autoQuantity: number,
+	autoUnitCost: number,
+	/**  Corrected by the user. */
+	corrected: boolean,
+	/**  Filled by hand only (no estimate). */
+	manualOnly: boolean,
+	/**  Removed by the user: shown, not counted. */
+	hidden: boolean,
+	comment: string,
+	/**  Index in [`QuoteSettings::extras`] for a line added by hand. */
+	extra?: number | null,
+};
+
+/**  One quote line. */
+export type QuoteLine_Serialize = {
+	id: string,
+	section: string,
+	item: string,
+	/**  Catalog product, when the line prices one. */
+	product?: string | null,
+	/**  Family of products the user may pick from. */
+	category?: Category | null,
+	supplier: string,
+	unit: string,
+	quantity: number,
+	unitCost: number,
+	cost: number,
+	overhead: number,
+	margin: number,
+	price: number,
+	overheadPct: number,
+	marginPct: number,
+	/**  How the automatic figures were found. */
+	note: string,
+	/**  The automatic quantity and unit cost (before the user's correction). */
+	autoQuantity: number,
+	autoUnitCost: number,
+	/**  Corrected by the user. */
+	corrected: boolean,
+	/**  Filled by hand only (no estimate). */
+	manualOnly: boolean,
+	/**  Removed by the user: shown, not counted. */
+	hidden: boolean,
+	comment: string,
+	/**  Index in [`QuoteSettings::extras`] for a line added by hand. */
+	extra?: number | null,
+};
+
+/**  The quote of the open project and what it read from the design. */
+export type QuoteReport = QuoteReport_Serialize | QuoteReport_Deserialize;
+
+/**  The quote of the open project and what it read from the design. */
+export type QuoteReport_Deserialize = {
+	quote: Quote_Deserialize,
+	input: QuoteInput_Deserialize,
+};
+
+/**  The quote of the open project and what it read from the design. */
+export type QuoteReport_Serialize = {
+	quote: Quote_Serialize,
+	input: QuoteInput_Serialize,
+};
+
+/**  Everything the quote needs beyond the design. */
+export type QuoteSettings = QuoteSettings_Serialize | QuoteSettings_Deserialize;
+
+/**  Everything the quote needs beyond the design. */
+export type QuoteSettings_Deserialize = {
+	/**  One-way travel time to the site, min. */
+	travelMin?: number,
+	/**  Building height, m. */
+	buildingHeightM?: number,
+	/**  PV area → inverters, m (`None`: from the cabling, else 50 m). */
+	pvToInverterM?: number | null,
+	/**  Inverters → main AC board, m (`None`: from the cabling, else 20 m). */
+	inverterToBoardM?: number | null,
+	/**  Edge to scaffold, m (0: no scaffolding). */
+	scaffoldM?: number,
+	scaffoldTowers?: number,
+	/**  Edge secured with a permanent life line, m. */
+	lifelineM?: number,
+	trenchM?: number,
+	/**  Trench type of the workbook's list (`1 x PE120`…). */
+	trenchKind?: string,
+	slabM2?: number,
+	/**  Core drillings for cable passage. */
+	holes?: number,
+	snowbarM?: number,
+	lifting?: Lifting,
+	structurePricing?: StructurePricing,
+	acBoard?: AcBoard,
+	/**  Premium stickers (× 5). */
+	premiumStickers?: boolean,
+	/**
+	 *  « Accessories others » at 1 % of the panels instead of 0.5 % of panels + structure +
+	 *  inverters.
+	 */
+	accessoriesOnePct?: boolean,
+	/**  Workforce (V) RCP line. */
+	rcp?: boolean,
+	acElectricians?: number,
+	/**  Panels laid per day and person (`None`: from the structure of the workbook). */
+	dcPanelsPerDay?: number | null,
+	sparePanels?: number,
+	overheadPct?: number | null,
+	marginPct?: number | null,
+	vatPct?: number | null,
+	minMarginPct?: number | null,
+	contingencyPct?: number,
+	insurance?: boolean,
+	insurancePrepaymentPct?: number,
+	insuranceCompletionPct?: number,
+	insuranceDefectsPct?: number,
+	/**
+	 *  Catalog product of a design item: `module:<component id>`, `inverter:<component id>`,
+	 *  `optimizer:<component id>`, `battery:<component id>`, `structure:<component id>` → key.
+	 */
+	picks?: { [key in string]: string },
+	/**  Corrections by line id. */
+	lines?: { [key in string]: LineOverride_Deserialize },
+	extras?: ExtraLine[],
+};
+
+/**  Everything the quote needs beyond the design. */
+export type QuoteSettings_Serialize = {
+	/**  One-way travel time to the site, min. */
+	travelMin: number,
+	/**  Building height, m. */
+	buildingHeightM: number,
+	/**  PV area → inverters, m (`None`: from the cabling, else 50 m). */
+	pvToInverterM?: number | null,
+	/**  Inverters → main AC board, m (`None`: from the cabling, else 20 m). */
+	inverterToBoardM?: number | null,
+	/**  Edge to scaffold, m (0: no scaffolding). */
+	scaffoldM: number,
+	scaffoldTowers: number,
+	/**  Edge secured with a permanent life line, m. */
+	lifelineM: number,
+	trenchM: number,
+	/**  Trench type of the workbook's list (`1 x PE120`…). */
+	trenchKind: string,
+	slabM2: number,
+	/**  Core drillings for cable passage. */
+	holes: number,
+	snowbarM: number,
+	lifting: Lifting,
+	structurePricing: StructurePricing,
+	acBoard: AcBoard,
+	/**  Premium stickers (× 5). */
+	premiumStickers: boolean,
+	/**
+	 *  « Accessories others » at 1 % of the panels instead of 0.5 % of panels + structure +
+	 *  inverters.
+	 */
+	accessoriesOnePct: boolean,
+	/**  Workforce (V) RCP line. */
+	rcp: boolean,
+	acElectricians: number,
+	/**  Panels laid per day and person (`None`: from the structure of the workbook). */
+	dcPanelsPerDay?: number | null,
+	sparePanels: number,
+	overheadPct?: number | null,
+	marginPct?: number | null,
+	vatPct?: number | null,
+	minMarginPct?: number | null,
+	contingencyPct: number,
+	insurance: boolean,
+	insurancePrepaymentPct: number,
+	insuranceCompletionPct: number,
+	insuranceDefectsPct: number,
+	/**
+	 *  Catalog product of a design item: `module:<component id>`, `inverter:<component id>`,
+	 *  `optimizer:<component id>`, `battery:<component id>`, `structure:<component id>` → key.
+	 */
+	picks: { [key in string]: string },
+	/**  Corrections by line id. */
+	lines: { [key in string]: LineOverride_Serialize },
+	extras: ExtraLine[],
+};
+
+/**  Something to check, as a translation key and its subject. */
+export type QuoteWarning = {
+	code: string,
+	subject: string,
+};
+
+/**  The quote of a project. */
+export type Quote_Deserialize = {
+	lines: QuoteLine_Deserialize[],
+	sections: SectionTotal[],
+	/**  Costs, excl. VAT. */
+	cost: number,
+	/**  Client price excl. VAT. */
+	price: number,
+	vatPct: number,
+	vat: number,
+	/**  Client price incl. VAT. */
+	total: number,
+	grossMarginPct: number,
+	minMarginPct: number,
+	materialCost: number,
+	installCost: number,
+	kwp: number,
+	acKw: number,
+	modules: number,
+	pricePerKwp?: number | null,
+	dcAcRatio?: number | null,
+	warnings: QuoteWarning[],
+	/**  Workbook the prices come from. */
+	catalogSource: string,
+	catalogVersion: string,
+	catalogImported: string,
+};
+
+/**  The quote of a project. */
+export type Quote_Serialize = {
+	lines: QuoteLine_Serialize[],
+	sections: SectionTotal[],
+	/**  Costs, excl. VAT. */
+	cost: number,
+	/**  Client price excl. VAT. */
+	price: number,
+	vatPct: number,
+	vat: number,
+	/**  Client price incl. VAT. */
+	total: number,
+	grossMarginPct: number,
+	minMarginPct: number,
+	materialCost: number,
+	installCost: number,
+	kwp: number,
+	acKw: number,
+	modules: number,
+	pricePerKwp?: number | null,
+	dcAcRatio?: number | null,
+	warnings: QuoteWarning[],
+	/**  Workbook the prices come from. */
+	catalogSource: string,
+	catalogVersion: string,
+	catalogImported: string,
 };
 
 /**
@@ -3970,6 +4542,16 @@ export type SearchQuery_Serialize = {
 	limit?: number | null,
 };
 
+/**  Totals of one section. */
+export type SectionTotal = {
+	key: string,
+	title: string,
+	cost: number,
+	overhead: number,
+	margin: number,
+	price: number,
+};
+
 /**  How the service life adjusts the characteristic loads. */
 export type ServiceLifeModel = 
 /**  SN EN 1991-1-3 annex D and SN EN 1991-1-4 §4.2 (c_prob). */
@@ -4202,6 +4784,15 @@ export type StringReport = {
 	imppA: number,
 	issues: Issue[],
 };
+
+/**  How the mounting structure is priced. */
+export type StructurePricing = 
+/**  The bill of materials when its articles have prices, else the workbook's price per panel. */
+"auto" | 
+/**  The bill of materials (K2 list prices less the project discount). */
+"bom" | 
+/**  The workbook's estimate per panel (data_PV Structure). */
+"perPanel";
 
 /**  Kind of support grid under the roof covering. */
 export type SupportGridKind = 

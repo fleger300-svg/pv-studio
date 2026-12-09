@@ -185,6 +185,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE roof_face ADD COLUMN covering_json TEXT;
     "#,
+    // v13: quote settings (site figures, options, corrections; never prices), replaced as a
+    // whole by `SetQuote`.
+    r#"
+    ALTER TABLE project ADD COLUMN quote_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

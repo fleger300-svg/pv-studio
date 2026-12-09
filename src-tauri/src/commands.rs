@@ -284,7 +284,8 @@ pub(crate) fn finish(
             || changes.components
             || changes.wiring
             || changes.site
-            || changes.consumption,
+            || changes.consumption
+            || changes.quote,
         can_undo,
         can_redo,
     };

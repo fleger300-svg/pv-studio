@@ -8,6 +8,7 @@ import { useUiStore } from '../store/ui';
 import { useStaticsStore } from '../store/statics';
 import { useAssistantStore } from '../assistant/AssistantPanel';
 import { useReportStore } from '../report/ReportView';
+import { useQuoteStore } from '../quote/QuoteView';
 
 interface TopBarProps {
   projectName: string | null;
@@ -24,6 +25,8 @@ export function TopBar({ projectName }: TopBarProps) {
   const settingsOpen = useSettingsStore((s) => s.open);
   const setSettingsOpen = useSettingsStore((s) => s.setOpen);
   const setReportOpen = useReportStore((s) => s.setOpen);
+  const quoteOpen = useQuoteStore((s) => s.open);
+  const setQuoteOpen = useQuoteStore((s) => s.setOpen);
   const assistantOpen = useAssistantStore((s) => s.open);
   const setAssistantOpen = useAssistantStore((s) => s.setOpen);
 
@@ -46,6 +49,16 @@ export function TopBar({ projectName }: TopBarProps) {
           }}
         >
           {t('report.open')}
+        </Button>
+        <Button
+          variant={quoteOpen ? 'primary' : 'secondary'}
+          aria-pressed={quoteOpen}
+          disabled={projectName === null}
+          onClick={() => {
+            setQuoteOpen(!quoteOpen);
+          }}
+        >
+          {t('quote.open')}
         </Button>
         <Button
           variant={assistantOpen ? 'primary' : 'secondary'}

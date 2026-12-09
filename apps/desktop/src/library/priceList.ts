@@ -5,7 +5,8 @@ import type { ImportCell, ImportSheet } from '../bindings';
 
 type ExcelJS = typeof ExcelJSNamespace;
 
-function cell(value: unknown): ImportCell {
+/** One cell value of ExcelJS as sent to Rust (formulas: their cached result). */
+export function toImportCell(value: unknown): ImportCell {
   if (value === null || value === undefined || value === '') return { kind: 'empty' };
   if (typeof value === 'number') return { kind: 'number', value };
   if (typeof value === 'string') return { kind: 'text', value };
@@ -18,7 +19,7 @@ function cell(value: unknown): ImportCell {
       text?: string;
     };
     // Formulas: their cached result.
-    if ('result' in v) return cell(v.result);
+    if ('result' in v) return toImportCell(v.result);
     if (v.richText) return { kind: 'text', value: v.richText.map((t) => t.text).join('') };
     if (typeof v.text === 'string') return { kind: 'text', value: v.text };
   }
@@ -33,7 +34,8 @@ export async function readPriceList(excel: ExcelJS, bytes: ArrayBuffer): Promise
     const rows: ImportCell[][] = [];
     ws.eachRow({ includeEmpty: false }, (row) => {
       const values = Array.isArray(row.values) ? row.values.slice(1) : [];
-      rows.push(values.map(cell));
+      // `Array.from` visits the holes of ExcelJS's sparse rows (`map` would leave them).
+      rows.push(Array.from(values, toImportCell));
     });
     return { name: ws.name, rows };
   });

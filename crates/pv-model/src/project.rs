@@ -343,6 +343,9 @@ pub struct Project {
     /// Consumption, storage and economics (M8).
     #[serde(default)]
     pub consumption: crate::consumption::Consumption,
+    /// Quote settings (site figures, options, corrections); prices stay outside.
+    #[serde(default)]
+    pub quote: crate::quote::QuoteSettings,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -386,6 +389,7 @@ impl Project {
             wiring: crate::wiring::Wiring::default(),
             site: crate::weather::ProjectSite::default(),
             consumption: crate::consumption::Consumption::default(),
+            quote: crate::quote::QuoteSettings::default(),
         }
     }
 
@@ -670,6 +674,7 @@ pub(crate) mod fixtures {
             wiring: crate::wiring::Wiring::default(),
             site: crate::weather::ProjectSite::default(),
             consumption: crate::consumption::Consumption::default(),
+            quote: crate::quote::QuoteSettings::default(),
         }
     }
 }

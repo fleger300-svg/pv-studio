@@ -12,6 +12,7 @@ mod layout;
 mod library;
 mod production;
 mod pvsol;
+mod quote;
 mod roof;
 mod roof_model;
 mod settings;
@@ -103,6 +104,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             consumption::battery_sizes,
             consumption::read_load_curve,
             consumption::read_price_curve,
+            quote::quote_import_workbook,
+            quote::quote_catalog_status,
+            quote::quote_products,
+            quote::quote_compute,
             production::module_shading,
             production::roof_shading,
             production::surroundings_view,

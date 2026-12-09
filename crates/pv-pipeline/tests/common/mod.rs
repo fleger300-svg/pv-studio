@@ -233,6 +233,7 @@ pub fn ref_a_roof1() -> Project {
         wiring: pv_model::Wiring::default(),
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
+        quote: pv_model::QuoteSettings::default(),
     }
 }
 
@@ -377,6 +378,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
         wiring: pv_model::Wiring::default(),
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
+        quote: pv_model::QuoteSettings::default(),
     };
     for i in 0..2 {
         adopt_legacy_mounting(&mut p, i, &mounting).unwrap();

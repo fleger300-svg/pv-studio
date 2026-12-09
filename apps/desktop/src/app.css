@@ -1476,3 +1476,119 @@ body,
   display: flex;
   gap: var(--space-sm);
 }
+
+/* Quote (« chiffrage ») */
+.quote__source {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.quote__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+}
+/* Side column next to the lines when there is room, else a band of panels above them. */
+.quote__side {
+  flex: 1 1 18rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  align-content: start;
+  align-items: start;
+  gap: var(--space-md);
+}
+.quote__main {
+  flex: 999 1 46rem;
+  min-width: 0;
+}
+.quote__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.quote__table th,
+.quote__table td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+.quote__table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.quote__table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  z-index: 1;
+}
+.quote__section th {
+  background: var(--color-surface);
+  font-family: var(--font-heading);
+}
+.quote__section th.num {
+  font-family: inherit;
+}
+.quote__table tfoot th {
+  font-weight: 700;
+  border-top: 2px solid var(--color-text);
+}
+.quote__note {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.quote__product {
+  max-width: 14rem;
+}
+.quote__line--hidden td {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.quote__line--corrected td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.quote__actions {
+  white-space: nowrap;
+}
+.quote__icon {
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  padding: 0 0.25rem;
+  font: inherit;
+}
+.quote__low {
+  color: #d32f2f;
+  font-weight: 700;
+}
+:root[data-theme='dark'] .quote__low {
+  color: #ff6b6b;
+}
+.quote__warnings {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.quote__match {
+  margin-bottom: var(--space-sm);
+}
+.quote__match-label {
+  display: block;
+  font-size: 0.85rem;
+}
+.quote__auto {
+  margin-left: 0.5rem;
+  color: var(--color-text-muted);
+}
+.quote__add {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}

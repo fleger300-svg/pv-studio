@@ -111,6 +111,10 @@ pub mod keys {
     pub const CONSUMPTION_NO_DATA: &str = "errors.consumption.noData";
     pub const CONSUMPTION_TOO_SHORT: &str = "errors.consumption.tooShort";
     pub const CONSUMPTION_NOT_BATTERY: &str = "errors.consumption.notBattery";
+    /// Quote (pv-quote).
+    pub const QUOTE_INVALID: &str = "errors.quote.invalid";
+    pub const QUOTE_NO_CATALOG: &str = "errors.quote.noCatalog";
+    pub const QUOTE_WORKBOOK: &str = "errors.quote.workbook";
     /// API key (pv-secrets).
     pub const SECRETS_FORMAT: &str = "errors.secrets.format";
     pub const SECRETS_UNAVAILABLE: &str = "errors.secrets.unavailable";
@@ -195,6 +199,9 @@ pub mod keys {
         CONSUMPTION_NO_DATA,
         CONSUMPTION_TOO_SHORT,
         CONSUMPTION_NOT_BATTERY,
+        QUOTE_INVALID,
+        QUOTE_NO_CATALOG,
+        QUOTE_WORKBOOK,
     ];
 }
 
@@ -304,6 +311,10 @@ pub enum Command {
     SetPriceCurve {
         curve: Option<Box<crate::consumption::PriceCurve>>,
     },
+    /// Replaces the quote settings.
+    SetQuote {
+        quote: Box<crate::quote::QuoteSettings>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -328,6 +339,9 @@ pub struct ChangeSet {
     /// The consumption, battery or economics changed.
     #[serde(default)]
     pub consumption: bool,
+    /// The quote settings changed.
+    #[serde(default)]
+    pub quote: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -383,6 +397,7 @@ impl ChangeSet {
         self.wiring |= other.wiring;
         self.site |= other.site;
         self.consumption |= other.consumption;
+        self.quote |= other.quote;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -403,6 +418,7 @@ impl ChangeSet {
             && !self.wiring
             && !self.site
             && !self.consumption
+            && !self.quote
             && self.modules_only()
     }
 }
@@ -498,6 +514,9 @@ impl Command {
             Command::SetPriceCurve { .. } => Command::SetPriceCurve {
                 curve: project.consumption.price_curve.clone().map(Box::new),
             },
+            Command::SetQuote { .. } => Command::SetQuote {
+                quote: Box::new(project.quote.clone()),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -571,6 +590,17 @@ impl Command {
                     &mut project.consumption.price_curve,
                     next,
                 ))
+            }
+            Command::SetQuote { quote } => {
+                crate::quote::validate_quote(quote)?;
+                let changed = project.quote != **quote;
+                if changed {
+                    project.quote = (**quote).clone();
+                }
+                Ok(ChangeSet {
+                    quote: changed,
+                    ..ChangeSet::default()
+                })
             }
             Command::SetSite { site } => {
                 site.validate()?;

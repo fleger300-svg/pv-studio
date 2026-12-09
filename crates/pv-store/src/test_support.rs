@@ -140,5 +140,6 @@ pub fn fixture_project() -> Project {
         wiring: pv_model::Wiring::default(),
         site: pv_model::ProjectSite::default(),
         consumption: pv_model::Consumption::default(),
+        quote: pv_model::QuoteSettings::default(),
     }
 }
