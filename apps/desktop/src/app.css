@@ -1442,3 +1442,37 @@ body,
   min-height: 0;
   overflow-y: auto;
 }
+
+/* Assistant's proposal */
+.proposal {
+  margin: 0 var(--space-md) var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.proposal__title {
+  margin: 0;
+  font-size: 14px;
+}
+.proposal__table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.proposal__table th,
+.proposal__table td {
+  padding: 2px 6px;
+  text-align: right;
+}
+.proposal__table th[scope='row'] {
+  text-align: left;
+  font-weight: normal;
+  color: var(--color-text-muted);
+}
+.proposal__actions {
+  display: flex;
+  gap: var(--space-sm);
+}

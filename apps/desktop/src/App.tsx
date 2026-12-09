@@ -1,4 +1,4 @@
-import { AssistantPanel } from './assistant/AssistantPanel';
+import { AssistantPanel, useProposalSync } from './assistant/AssistantPanel';
 import { ReportView } from './report/ReportView';
 import { useTranslation } from 'react-i18next';
 import { TopBar } from './shell/TopBar';
@@ -38,6 +38,7 @@ export function App() {
   const settingsOpen = useSettingsStore((s) => s.open);
   useShortcuts();
   useHealthSync();
+  useProposalSync();
   useHudShortcut();
   useStaticsSync();
   const split = isPlanStep(step);

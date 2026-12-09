@@ -246,6 +246,105 @@ impl ProjectStore {
         self.replay(seq, &json, 0)
     }
 
+    /// Sequence number of the latest journal entry (0 for an empty journal): a checkpoint
+    /// for [`Self::squash_since`] and [`Self::discard_since`].
+    ///
+    /// # Errors
+    /// Storage errors.
+    pub fn journal_head(&self) -> Result<i64, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT COALESCE(MAX(seq), 0) FROM command_log", [], |r| {
+                r.get(0)
+            })?)
+    }
+
+    /// How many done journal entries follow `seq`.
+    ///
+    /// # Errors
+    /// Storage errors.
+    pub fn entries_since_count(&self, seq: i64) -> Result<usize, StoreError> {
+        let n: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM command_log WHERE seq > ?1 AND undone = 0",
+            [seq],
+            |r| r.get(0),
+        )?;
+        Ok(usize::try_from(n).unwrap_or(0))
+    }
+
+    /// Done journal entries after `seq`, oldest first: (author, command, inverse).
+    fn entries_since(&self, seq: i64) -> Result<Vec<(String, String, String)>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT author, command, inverse FROM command_log
+             WHERE seq > ?1 AND undone = 0 ORDER BY seq ASC",
+        )?;
+        let rows = stmt.query_map([seq], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Merges the copilot's journal entries after `seq` into one entry (a proposal accepted:
+    /// one undo reverts it all). Returns how many entries were merged; nothing is merged
+    /// (0) when someone else acted after `seq`.
+    ///
+    /// # Errors
+    /// Storage errors.
+    pub fn squash_since(&mut self, seq: i64) -> Result<usize, StoreError> {
+        let entries = self.entries_since(seq)?;
+        if entries.iter().any(|(a, ..)| a != Author::Copilot.as_str()) {
+            return Ok(0);
+        }
+        if entries.len() < 2 {
+            return Ok(entries.len());
+        }
+        let mut commands = Vec::with_capacity(entries.len());
+        let mut inverses = Vec::with_capacity(entries.len());
+        for (_, c, i) in &entries {
+            commands.push(serde_json::from_str::<Command>(c)?);
+            inverses.push(serde_json::from_str::<Command>(i)?);
+        }
+        inverses.reverse();
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM command_log WHERE seq > ?1", [seq])?;
+        tx.execute(
+            "INSERT INTO command_log (author, command, inverse) VALUES (?1, ?2, ?3)",
+            params![
+                Author::Copilot.as_str(),
+                serde_json::to_string(&Command::Batch { commands })?,
+                serde_json::to_string(&Command::Batch { commands: inverses })?
+            ],
+        )?;
+        tx.commit()?;
+        Ok(entries.len())
+    }
+
+    /// Reverts and forgets every journal entry after `seq` (a proposal refused: nothing to
+    /// redo afterwards).
+    ///
+    /// # Errors
+    /// Storage errors; the model is left unchanged then.
+    pub fn discard_since(&mut self, seq: i64) -> Result<ChangeSet, StoreError> {
+        let entries = self.entries_since(seq)?;
+        let mut inverses = Vec::with_capacity(entries.len());
+        for (_, _, i) in entries.iter().rev() {
+            inverses.push(serde_json::from_str::<Command>(i)?);
+        }
+        let revert = Command::Batch { commands: inverses };
+        let rollback = revert.inverse(&self.project);
+        let changes = revert.apply(&mut self.project)?;
+        let result = (|| -> Result<(), StoreError> {
+            let tx = self.conn.transaction()?;
+            tx.execute("DELETE FROM command_log WHERE seq > ?1", [seq])?;
+            persist(&tx, &self.project, &changes)?;
+            tx.commit()?;
+            Ok(())
+        })();
+        if let Err(e) = result {
+            let _ = rollback.apply(&mut self.project);
+            return Err(e);
+        }
+        Ok(changes)
+    }
+
     fn replay(&mut self, seq: i64, json: &str, undone: i64) -> Result<ChangeSet, StoreError> {
         let cmd: Command = serde_json::from_str(json)?;
         let rollback = cmd.inverse(&self.project);
@@ -1439,5 +1538,79 @@ mod tests {
         assert_eq!(command, r#"{"type":"RemoveModules","ids":[1]}"#);
         assert_eq!(inverse, r#"{"type":"RestoreModules","ids":[1]}"#);
         assert_eq!(undone, 0);
+    }
+
+    /// A copilot proposal of three commands, accepted: one journal entry, one undo reverts
+    /// it all, one redo brings it back; the file reopens with it.
+    #[test]
+    fn accepted_proposal_is_one_undo_step() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let mut s = new_store(&dir);
+        s.apply(&Command::RemoveModules { ids: ids(&[0]) }, Author::User)
+            .expect("user");
+        let before = s.project().clone();
+        let checkpoint = s.journal_head().expect("head");
+        for i in [1, 3, 4] {
+            s.apply(&Command::RemoveModules { ids: ids(&[i]) }, Author::Copilot)
+                .expect("copilot");
+        }
+        let after = s.project().clone();
+        assert_eq!(s.squash_since(checkpoint).expect("squash"), 3);
+        assert_eq!(s.entries_since(checkpoint).expect("entries").len(), 1);
+        s.undo().expect("undo");
+        assert_eq!(s.project(), &before);
+        s.redo().expect("redo");
+        assert_eq!(s.project(), &after);
+        drop(s);
+        let mut s = ProjectStore::open(&dir.path().join("p.pvproj")).expect("reopen");
+        assert_eq!(s.project(), &after);
+        s.undo().expect("undo after reopen");
+        assert_eq!(s.project(), &before);
+    }
+
+    /// A refused proposal: the project is back as before and nothing is left to redo; the
+    /// user's own earlier command is still undoable.
+    #[test]
+    fn refused_proposal_is_reverted_and_forgotten() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let mut s = new_store(&dir);
+        s.apply(&Command::RemoveModules { ids: ids(&[0]) }, Author::User)
+            .expect("user");
+        let before = s.project().clone();
+        let checkpoint = s.journal_head().expect("head");
+        s.apply(&Command::RemoveModules { ids: ids(&[1]) }, Author::Copilot)
+            .expect("copilot");
+        s.apply(
+            &Command::MoveModules {
+                ids: ids(&[2]),
+                du: 0.01,
+                dv: 0.0,
+            },
+            Author::Copilot,
+        )
+        .expect("copilot move");
+        let changes = s.discard_since(checkpoint).expect("discard");
+        assert!(!changes.is_empty());
+        assert_eq!(s.project(), &before);
+        assert_eq!(s.history_state().expect("h"), (true, false));
+        drop(s);
+        let mut s = ProjectStore::open(&dir.path().join("p.pvproj")).expect("reopen");
+        assert_eq!(s.project(), &before);
+        s.undo().expect("the user's command");
+    }
+
+    /// The user acted during the proposal: nothing is merged.
+    #[test]
+    fn proposal_mixed_with_user_commands_is_not_merged() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let mut s = new_store(&dir);
+        let checkpoint = s.journal_head().expect("head");
+        assert_eq!(checkpoint, 0);
+        s.apply(&Command::RemoveModules { ids: ids(&[1]) }, Author::Copilot)
+            .expect("copilot");
+        s.apply(&Command::RemoveModules { ids: ids(&[3]) }, Author::User)
+            .expect("user");
+        assert_eq!(s.squash_since(checkpoint).expect("squash"), 0);
+        assert_eq!(s.entries_since(checkpoint).expect("entries").len(), 2);
     }
 }

@@ -18,6 +18,8 @@ export type ColorMode = 'default' | 'string' | 'shading';
 
 export const DEFAULT_CELL_COLOR = new Color('#1f3b73');
 export const SELECTED_COLOR = new Color(tokens.color.selection3d);
+/** Modules of fields proposed by the assistant, not accepted yet. */
+export const GHOST_COLOR = new Color('#b9d7ff');
 export const STRING_PALETTE: readonly Color[] = [
   '#2e86ab',
   '#a23b72',

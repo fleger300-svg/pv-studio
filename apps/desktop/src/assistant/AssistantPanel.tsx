@@ -4,7 +4,10 @@ import { create } from 'zustand';
 import { Button } from '@pv/ui';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
+import type { Proposal } from '../bindings';
 import { useEngineStore } from '../store/engine';
+import { useProjectStore } from '../store/project';
+import { ProposalCard } from './ProposalCard';
 import { useSettingsStore } from '../store/settings';
 import { useToastStore } from '../store/toast';
 
@@ -18,6 +21,9 @@ interface AssistantState {
   open: boolean;
   messages: Message[];
   costUsd: number;
+  /** Changes of the assistant waiting for a decision (ghosts in the 3-D view). */
+  proposal: Proposal | null;
+  setProposal: (p: Proposal | null) => void;
   setOpen: (open: boolean) => void;
   push: (m: Message, cost?: number) => void;
   reset: () => void;
@@ -28,6 +34,10 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   open: false,
   messages: [],
   costUsd: 0,
+  proposal: null,
+  setProposal: (proposal) => {
+    set({ proposal });
+  },
   setOpen: (open) => {
     set({ open });
   },
@@ -81,6 +91,7 @@ export function AssistantPanel() {
     try {
       const r = await unwrap(api.assistantAsk(question, i18n.language, engine));
       push({ role: 'assistant', text: r.text, actions: r.actions }, r.costUsd);
+      useAssistantStore.getState().setProposal(r.proposal ?? null);
     } catch (e) {
       useToastStore.getState().push(toCommandError(e));
     } finally {
@@ -137,6 +148,7 @@ export function AssistantPanel() {
         )}
         <div ref={end} />
       </div>
+      <ProposalCard />
       {!local && configured === false ? (
         <div className="assistant__nokey">
           <p className="panel-hint">{t(cloud ? 'assistant.noOllamaKey' : 'assistant.noKey')}</p>
@@ -183,4 +195,28 @@ export function AssistantPanel() {
       </p>
     </section>
   );
+}
+
+/**
+ * Keeps the pending proposal in step with Rust: a command of the user accepts it there
+ * (`settle`), a new project drops it.
+ */
+export function useProposalSync(): void {
+  const summary = useProjectStore((s) => s.summary);
+  const counters = useProjectStore((s) => s.counters);
+  useEffect(() => {
+    if (!summary) {
+      useAssistantStore.getState().setProposal(null);
+      return;
+    }
+    let live = true;
+    void unwrap(api.assistantProposal())
+      .then((p) => {
+        if (live) useAssistantStore.getState().setProposal(p ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [summary, counters]);
 }

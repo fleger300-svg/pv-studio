@@ -162,9 +162,15 @@ export const commands = {
 	/**  Redoes the last undone command. */
 	redo: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("redo")),
 	/**  Asks the assistant. Runs tools until it answers (at most `MAX_TOOL_ROUNDS` rounds). */
-	assistantAsk: (question: string, language: string, engine: Engine) => typedError<AssistantReply, CommandError>(__TAURI_INVOKE("assistant_ask", { question, language, engine })),
+	assistantAsk: (question: string, language: string, engine: Engine) => typedError<AssistantReply_Serialize, CommandError>(__TAURI_INVOKE("assistant_ask", { question, language, engine })),
 	/**  Starts a new conversation. */
 	assistantReset: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_reset")),
+	/**  The proposal waiting for a decision, if any (the panel shows it again when reopened). */
+	assistantProposal: () => typedError<Proposal_Serialize | null, CommandError>(__TAURI_INVOKE("assistant_proposal")),
+	/**  Accepts the pending proposal: its changes stay, as one undo step. */
+	assistantAccept: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_accept")),
+	/**  Refuses the pending proposal: its changes are reverted and forgotten. */
+	assistantReject: () => typedError<null, CommandError>(__TAURI_INVOKE("assistant_reject")),
 	/**  Models installed in the local Ollama, largest first (empty when Ollama does not run). */
 	assistantLocalModels: () => typedError<LocalModel[], CommandError>(__TAURI_INVOKE("assistant_local_models")),
 	/**  Models of the user's Ollama Cloud plan, largest first (empty without a key or a network). */
@@ -589,7 +595,10 @@ export type ArraySummary_Serialize = {
 };
 
 /**  One answer of the assistant. */
-export type AssistantReply = {
+export type AssistantReply = AssistantReply_Serialize | AssistantReply_Deserialize;
+
+/**  One answer of the assistant. */
+export type AssistantReply_Deserialize = {
 	text: string,
 	/**  Tools run for this answer, in order (`create_building`, …). */
 	actions: string[],
@@ -597,6 +606,27 @@ export type AssistantReply = {
 	changed: boolean,
 	usage: Usage,
 	costUsd: number,
+	/**
+	 *  The changes waiting for the user's decision (this answer's and any earlier ones not
+	 *  yet decided); `None` when nothing changed.
+	 */
+	proposal?: Proposal_Deserialize | null,
+};
+
+/**  One answer of the assistant. */
+export type AssistantReply_Serialize = {
+	text: string,
+	/**  Tools run for this answer, in order (`create_building`, …). */
+	actions: string[],
+	/**  Whether the project was changed (the interface reloads it). */
+	changed: boolean,
+	usage: Usage,
+	costUsd: number,
+	/**
+	 *  The changes waiting for the user's decision (this answer's and any earlier ones not
+	 *  yet decided); `None` when nothing changed.
+	 */
+	proposal?: Proposal_Serialize | null,
 };
 
 /**  Ballast data of an aerodynamic (east-west) system. */
@@ -3392,6 +3422,66 @@ export type Property = {
 
 /**  A printed characteristic: a number with its unit, or a text. */
 export type PropertyValue = { kind: "number"; value: number; unit: string } | { kind: "text"; value: string };
+
+/**
+ *  Changes of the assistant waiting for the user's decision: shown in the 3-D view (new
+ *  fields as ghosts) with the figures before and after; accepted, they become one undo
+ *  step; refused, they are reverted.
+ */
+export type Proposal = Proposal_Serialize | Proposal_Deserialize;
+
+/**  The project's key figures, before and after a proposal of the assistant. */
+export type ProposalFigures = ProposalFigures_Serialize | ProposalFigures_Deserialize;
+
+/**  The project's key figures, before and after a proposal of the assistant. */
+export type ProposalFigures_Deserialize = {
+	modules: number,
+	kwp: number,
+	fields: number,
+	inverters: number,
+	strings: number,
+	/**  Annual AC energy [kWh]; `None` without a weather year. */
+	yieldKwh?: number | null,
+};
+
+/**  The project's key figures, before and after a proposal of the assistant. */
+export type ProposalFigures_Serialize = {
+	modules: number,
+	kwp: number,
+	fields: number,
+	inverters: number,
+	strings: number,
+	/**  Annual AC energy [kWh]; `None` without a weather year. */
+	yieldKwh?: number | null,
+};
+
+/**
+ *  Changes of the assistant waiting for the user's decision: shown in the 3-D view (new
+ *  fields as ghosts) with the figures before and after; accepted, they become one undo
+ *  step; refused, they are reverted.
+ */
+export type Proposal_Deserialize = {
+	before: ProposalFigures_Deserialize,
+	after: ProposalFigures_Deserialize,
+	/**  Fields the proposal adds. */
+	newArrays: ArrayId[],
+	/**  Commands it is made of. */
+	commands: number,
+};
+
+/**
+ *  Changes of the assistant waiting for the user's decision: shown in the 3-D view (new
+ *  fields as ghosts) with the figures before and after; accepted, they become one undo
+ *  step; refused, they are reverted.
+ */
+export type Proposal_Serialize = {
+	before: ProposalFigures_Serialize,
+	after: ProposalFigures_Serialize,
+	/**  Fields the proposal adds. */
+	newArrays: ArrayId[],
+	/**  Commands it is made of. */
+	commands: number,
+};
 
 /**  How the purchase price varies over the year. */
 export type PurchaseTariff = 

@@ -16,6 +16,7 @@ import {
   STRING_PALETTE,
   type ColorMode,
   type PanelMeshes,
+  GHOST_COLOR,
 } from './PanelMeshes';
 import { vec3 } from './frames';
 
@@ -37,6 +38,8 @@ export class Editor {
   private drag: { ids: number[]; startU: number; startV: number; du: number; dv: number } | null =
     null;
   private colorMode: ColorMode = 'default';
+  /** Meshes (array indices) of the fields an assistant's proposal adds. */
+  private ghosts: ReadonlySet<number> = new Set();
   /** Real strings (module id → string ordinal); the fake strings when empty. */
   private strings: ReadonlyMap<number, number> = new Map();
   /** Shading colour of each module (shading colour mode); grey when not computed. */
@@ -99,6 +102,7 @@ export class Editor {
 
   readonly colorOf = (id: number) => {
     if (this.selection.has(id)) return SELECTED_COLOR;
+    if (this.ghosts.size > 0 && this.ghosts.has(this.panels.locate(id).mesh)) return GHOST_COLOR;
     if (this.colorMode === 'string') {
       const index = this.strings.size > 0 ? this.strings.get(id) : this.panels.stringIndex(id);
       if (index === undefined) return UNASSIGNED_COLOR;
@@ -126,6 +130,19 @@ export class Editor {
       this.panels.updateAllColors(this.colorOf);
       this.invalidate();
     }
+  }
+
+  /** Shows the fields `arrayIds` as ghosts (a proposal of the assistant, not accepted). */
+  setGhosts(arrayIds: readonly string[]): void {
+    const ids = new Set(arrayIds);
+    const next = new Set<number>();
+    this.summary.arrays.forEach((a, i) => {
+      if (ids.has(a.array.id)) next.add(i);
+    });
+    if (next.size === 0 && this.ghosts.size === 0) return;
+    this.ghosts = next;
+    this.panels.updateAllColors(this.colorOf);
+    this.invalidate();
   }
 
   setColorMode(mode: ColorMode): void {

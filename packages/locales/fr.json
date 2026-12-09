@@ -925,7 +925,24 @@
     "privacyLocal": "Le modèle tourne sur ce PC (Ollama) : rien ne quitte l’ordinateur. Chaque modification est annulable.",
     "cloud": "Ollama Cloud {model} (forfait)",
     "noOllamaKey": "Saisissez votre clé Ollama dans les paramètres pour utiliser ce modèle Ollama Cloud.",
-    "privacyCloud": "Chaque question est envoyée à Ollama Cloud avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable."
+    "privacyCloud": "Chaque question est envoyée à Ollama Cloud avec les valeurs calculées du projet (géométrie, résultats), jamais les prix. Chaque modification est annulable.",
+    "proposal": {
+      "title": "Proposition de l’assistant",
+      "commands": "{count, plural, one {# modification} other {# modifications}}",
+      "before": "Avant",
+      "after": "Après",
+      "rows": {
+        "modules": "Modules",
+        "kwp": "Puissance (kWc)",
+        "yield": "Production (kWh/an)",
+        "fields": "Champs",
+        "inverters": "Onduleurs",
+        "strings": "Strings"
+      },
+      "ghost": "En bleu clair dans la 3D : les champs ajoutés.",
+      "accept": "Accepter",
+      "reject": "Refuser"
+    }
   },
   "report": {
     "open": "Rapport",

@@ -925,7 +925,24 @@
     "privacyLocal": "The model runs on this PC (Ollama): nothing leaves the computer. Every change can be undone.",
     "cloud": "Ollama Cloud {model} (plan)",
     "noOllamaKey": "Enter your Ollama key in the settings to use this Ollama Cloud model.",
-    "privacyCloud": "Each question is sent to Ollama Cloud with the project’s computed values (geometry, results), never prices. Every change can be undone."
+    "privacyCloud": "Each question is sent to Ollama Cloud with the project’s computed values (geometry, results), never prices. Every change can be undone.",
+    "proposal": {
+      "title": "Assistant’s proposal",
+      "commands": "{count, plural, one {# change} other {# changes}}",
+      "before": "Before",
+      "after": "After",
+      "rows": {
+        "modules": "Modules",
+        "kwp": "Power (kWp)",
+        "yield": "Yield (kWh/yr)",
+        "fields": "Fields",
+        "inverters": "Inverters",
+        "strings": "Strings"
+      },
+      "ghost": "Light blue in the 3-D view: the fields added.",
+      "accept": "Accept",
+      "reject": "Refuse"
+    }
   },
   "report": {
     "open": "Report",

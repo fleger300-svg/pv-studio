@@ -311,6 +311,7 @@ pub async fn apply_command(
         let started = Instant::now();
         // Library components the command refers to are frozen in the same batch.
         let cmd = state.complete_command(store.project(), cmd)?;
+        crate::assistant::settle(store);
         let changes = store
             .apply(&cmd, Author::User)
             .map_err(CommandError::from)?;
@@ -324,6 +325,8 @@ pub async fn apply_command(
 pub async fn undo(app: AppHandle, state: State<'_, AppState>) -> Result<ApplyResult, CommandError> {
     state.with(|store| {
         let started = Instant::now();
+        // A proposal still waiting is accepted first: undo then reverts it all.
+        crate::assistant::settle(store);
         let changes = store.undo().map_err(CommandError::from)?;
         finish(&app, &state, store, changes, started)
     })
@@ -335,6 +338,7 @@ pub async fn undo(app: AppHandle, state: State<'_, AppState>) -> Result<ApplyRes
 pub async fn redo(app: AppHandle, state: State<'_, AppState>) -> Result<ApplyResult, CommandError> {
     state.with(|store| {
         let started = Instant::now();
+        crate::assistant::settle(store);
         let changes = store.redo().map_err(CommandError::from)?;
         finish(&app, &state, store, changes, started)
     })

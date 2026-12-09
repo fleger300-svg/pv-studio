@@ -1,6 +1,7 @@
 //! Project assistant: the agent loop (Messages API with tools) and the tools it runs on the
 //! open project. Reads come from the engines' results; writes go through the same commands
-//! as the interface (journalled with the author `copilot`, each one undoable).
+//! as the interface (journalled with the author `copilot`). The changes of an answer are a
+//! proposal: shown, then accepted (one undo step) or refused (reverted).
 //!
 //! Data sent to the API: the user's questions and the tool results (geometry, results,
 //! article numbers). Never prices, client names or the project file path.
@@ -15,8 +16,8 @@ use pv_library::SearchQuery;
 use pv_model::command::keys;
 use pv_model::component::{ComponentFamily, ComponentSpec};
 use pv_model::{
-    Building, BuildingId, Command, CommandError, ComponentId, InverterId, InverterUnit,
-    ModuleState, Orientation, Project, RoofKind,
+    ArrayId, Building, BuildingId, Command, CommandError, ComponentId, InverterId, InverterUnit,
+    ModuleState, Orientation, Project, ProjectId, RoofKind,
 };
 use pv_store::Author;
 use serde::Serialize;
@@ -32,6 +33,183 @@ fn conversation() -> &'static Mutex<Vec<Value>> {
     C.get_or_init(|| Mutex::new(Vec::new()))
 }
 
+/// The project's key figures, before and after a proposal of the assistant.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ProposalFigures {
+    pub modules: u32,
+    pub kwp: f64,
+    pub fields: u32,
+    pub inverters: u32,
+    pub strings: u32,
+    /// Annual AC energy [kWh]; `None` without a weather year.
+    #[specta(optional)]
+    pub yield_kwh: Option<f64>,
+}
+
+impl ProposalFigures {
+    fn of(p: &Project) -> Self {
+        let mut kwp = 0.0;
+        let mut modules = 0u32;
+        for a in &p.arrays {
+            let n = p
+                .modules
+                .iter()
+                .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
+                .count();
+            modules += n as u32;
+            let wp = a
+                .module
+                .and_then(|id| p.component(id))
+                .and_then(|s| match &s.component.spec {
+                    ComponentSpec::Module(m) => m.electrical.map(|e| e.pmax_w),
+                    _ => None,
+                })
+                .unwrap_or(0.0);
+            kwp += wp * n as f64 / 1000.0;
+        }
+        let yield_kwh = pv_solar::simulate(p, &pv_solar::SimulationAssumptions::default())
+            .ok()
+            .map(|r| r.ac_energy_kwh.round());
+        Self {
+            modules,
+            kwp: (kwp * 100.0).round() / 100.0,
+            fields: p.arrays.len() as u32,
+            inverters: p.wiring.inverters.len() as u32,
+            strings: p.wiring.strings.len() as u32,
+            yield_kwh,
+        }
+    }
+}
+
+/// Changes of the assistant waiting for the user's decision: shown in the 3-D view (new
+/// fields as ghosts) with the figures before and after; accepted, they become one undo
+/// step; refused, they are reverted.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Proposal {
+    pub before: ProposalFigures,
+    pub after: ProposalFigures,
+    /// Fields the proposal adds.
+    pub new_arrays: Vec<ArrayId>,
+    /// Commands it is made of.
+    pub commands: u32,
+}
+
+/// The pending proposal: the journal entry it starts after, the project it belongs to,
+/// what the project was before.
+///
+/// Lock order: never take the project (`AppState::with`) while holding this lock: the
+/// user's commands take this one inside the project's (`settle`).
+#[derive(Clone)]
+struct Pending {
+    checkpoint: i64,
+    project: ProjectId,
+    before: ProposalFigures,
+    arrays_before: Vec<ArrayId>,
+}
+
+fn pending() -> &'static Mutex<Option<Pending>> {
+    static P: OnceLock<Mutex<Option<Pending>>> = OnceLock::new();
+    P.get_or_init(|| Mutex::new(None))
+}
+
+/// A copy of the pending proposal (the lock is released at once).
+fn pending_copy() -> Option<Pending> {
+    pending()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
+
+/// The pending proposal as the interface shows it (`None`: none for the open project).
+fn current_proposal(state: &AppState) -> Result<Option<Proposal>, CommandError> {
+    let Some(p) = pending_copy() else {
+        return Ok(None);
+    };
+    let (project, commands) = state.with(|s| {
+        Ok((
+            s.project().clone(),
+            s.entries_since_count(p.checkpoint)
+                .map_err(CommandError::from)?,
+        ))
+    })?;
+    Ok((project.id == p.project && commands > 0).then(|| proposal_of(&p, &project, commands)))
+}
+
+/// Settles a pending proposal before another change: the user went on with it, so it is
+/// accepted (one undo step). Called by the user's commands, undo and redo.
+pub(crate) fn settle(store: &mut pv_store::ProjectStore) {
+    let taken = pending()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some(p) = taken {
+        if p.project == store.project().id {
+            let _ = store.squash_since(p.checkpoint);
+        }
+    }
+}
+
+/// The proposal waiting for a decision, if any (the panel shows it again when reopened).
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_proposal(
+    state: State<'_, AppState>,
+) -> Result<Option<Proposal>, CommandError> {
+    current_proposal(&state)
+}
+
+fn proposal_of(p: &Pending, project: &Project, commands: usize) -> Proposal {
+    Proposal {
+        before: p.before.clone(),
+        after: ProposalFigures::of(project),
+        new_arrays: project
+            .arrays
+            .iter()
+            .map(|a| a.id)
+            .filter(|id| !p.arrays_before.contains(id))
+            .collect(),
+        commands: commands as u32,
+    }
+}
+
+/// Accepts the pending proposal: its changes stay, as one undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_accept(state: State<'_, AppState>) -> Result<(), CommandError> {
+    state.with(|s| {
+        settle(s);
+        Ok(())
+    })
+}
+
+/// Refuses the pending proposal: its changes are reverted and forgotten.
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_reject(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let taken = pending()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    let Some(p) = taken else {
+        return Ok(());
+    };
+    state.with(|store| {
+        if p.project != store.project().id {
+            return Ok(());
+        }
+        let started = Instant::now();
+        let changes = store
+            .discard_since(p.checkpoint)
+            .map_err(CommandError::from)?;
+        crate::commands::finish(&app, &state, store, changes, started).map(|_| ())
+    })
+}
+
 /// One answer of the assistant.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -43,6 +221,10 @@ pub struct AssistantReply {
     pub changed: bool,
     pub usage: Usage,
     pub cost_usd: f64,
+    /// The changes waiting for the user's decision (this answer's and any earlier ones not
+    /// yet decided); `None` when nothing changed.
+    #[specta(optional)]
+    pub proposal: Option<Proposal>,
 }
 
 fn network(e: impl std::fmt::Display) -> CommandError {
@@ -82,6 +264,19 @@ pub async fn assistant_ask(
         ))
         .build()
         .map_err(network)?;
+    // Changes start a proposal (or extend the one still waiting): its checkpoint is the
+    // journal as it is now.
+    let held = pending_copy().map(|p| p.project);
+    let start = state.with(|s| {
+        Ok(if held == Some(s.project().id) {
+            None
+        } else {
+            Some((
+                s.journal_head().map_err(CommandError::from)?,
+                s.project().clone(),
+            ))
+        })
+    })?;
     let mut messages = conversation()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -138,7 +333,19 @@ pub async fn assistant_ask(
     *conversation()
         .lock()
         .unwrap_or_else(PoisonError::into_inner) = messages;
+    if changed {
+        if let Some((checkpoint, before)) = start {
+            *pending().lock().unwrap_or_else(PoisonError::into_inner) = Some(Pending {
+                checkpoint,
+                project: before.id,
+                arrays_before: before.arrays.iter().map(|a| a.id).collect(),
+                before: ProposalFigures::of(&before),
+            });
+        }
+    }
+    let proposal = current_proposal(&state)?;
     Ok(AssistantReply {
+        proposal,
         text,
         actions,
         changed,
@@ -290,11 +497,17 @@ fn project_facts(p: &Project) -> Value {
         id.and_then(|id| p.component(id))
             .map(|s| s.component.label.clone())
     };
+    let building_name = |id| {
+        p.buildings
+            .iter()
+            .find(|b| b.id == id)
+            .map_or("", |b| b.name.as_str())
+    };
     let face_name = |id| {
         p.roof_faces
             .iter()
             .find(|f| f.id == id)
-            .map(|f| f.name.clone())
+            .map(|f| format!("{}{FACE_SEP}{}", building_name(f.building_id), f.name))
     };
     json!({
         "location": p.site.location.as_ref().map(|l| json!({
@@ -309,7 +522,8 @@ fn project_facts(p: &Project) -> Value {
             "siaSiteDataSet": b.site.is_some(),
         })).collect::<Vec<_>>(),
         "roofFaces": p.roof_faces.iter().map(|f| json!({
-            "name": f.name, "tiltDeg": f.tilt_deg, "azimuthDeg": f.azimuth_deg,
+            "name": format!("{}{FACE_SEP}{}", building_name(f.building_id), f.name),
+            "tiltDeg": f.tilt_deg, "azimuthDeg": f.azimuth_deg,
             "widthM": f.width_m, "heightM": f.height_m,
             "supportGrid": f.support_grid.map(|g| json!({"kind": g.kind, "spacingM": g.spacing_m})),
             "covering": f.covering,
@@ -329,14 +543,34 @@ fn project_facts(p: &Project) -> Value {
     })
 }
 
-/// The roof face named `name` (exact, else the first containing it; case ignored).
+/// Between a building's name and its face's in the names the tools give (faces are named
+/// per building: every house has its « South »).
+const FACE_SEP: &str = " · ";
+
+/// The roof face named `name`: « Building · Face » as the tools give it, or a face name
+/// alone (exact, else the first containing it; case ignored).
 fn find_face(state: &AppState, name: &str) -> Result<pv_model::RoofFaceId, CommandError> {
-    let name = name.to_lowercase();
+    let name = name.trim().to_lowercase();
     state.with(|s| {
-        let faces = &s.project().roof_faces;
-        faces
-            .iter()
-            .find(|f| f.name.to_lowercase() == name)
+        let p = s.project();
+        let faces = &p.roof_faces;
+        let building_of = |f: &pv_model::RoofFace| {
+            p.buildings
+                .iter()
+                .find(|b| b.id == f.building_id)
+                .map(|b| b.name.to_lowercase())
+                .unwrap_or_default()
+        };
+        let qualified = name
+            .split_once(FACE_SEP.trim())
+            .map(|(b, f)| (b.trim(), f.trim()));
+        qualified
+            .and_then(|(b, f)| {
+                faces
+                    .iter()
+                    .find(|x| building_of(x) == b && x.name.to_lowercase() == f)
+            })
+            .or_else(|| faces.iter().find(|f| f.name.to_lowercase() == name))
             .or_else(|| faces.iter().find(|f| f.name.to_lowercase().contains(&name)))
             .map(|f| f.id)
             .ok_or_else(|| CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "roofFace"))
@@ -500,34 +734,18 @@ fn run_tool(
                     .roof_faces
                     .iter()
                     .filter(|f| f.building_id == building.id)
-                    .map(|f| f.name.clone())
+                    .map(|f| format!("{name}{FACE_SEP}{}", f.name))
                     .collect())
             })?;
             Ok((json!({ "building": name, "roofFaces": faces }), true))
         }
         "lay_out_face" => {
-            let face_name = str_arg(input, "face_name")?.to_lowercase();
             let orientation = if str_arg(input, "orientation")? == "landscape" {
                 Orientation::Landscape
             } else {
                 Orientation::Portrait
             };
-            let face_id = state.with(|s| {
-                s.project()
-                    .roof_faces
-                    .iter()
-                    .find(|f| f.name.to_lowercase() == face_name)
-                    .or_else(|| {
-                        s.project()
-                            .roof_faces
-                            .iter()
-                            .find(|f| f.name.to_lowercase().contains(&face_name))
-                    })
-                    .map(|f| f.id)
-                    .ok_or_else(|| {
-                        CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "roofFace")
-                    })
-            })?;
+            let face_id = find_face(state, str_arg(input, "face_name")?)?;
             apply(app, state, |p| {
                 let mut array = p
                     .arrays
@@ -586,7 +804,14 @@ fn run_tool(
             Ok((to_value(&c), false))
         }
         "set_mounting_system" => {
-            let face_name = str_arg(input, "face_name")?.to_lowercase();
+            let raw_name = str_arg(input, "face_name")?;
+            let face_name = raw_name.to_lowercase();
+            // « Building · Face » names one face; a bare name every face containing it.
+            let exact = if raw_name.contains(FACE_SEP.trim()) {
+                Some(find_face(state, raw_name)?)
+            } else {
+                None
+            };
             let mounting: ComponentId = serde_json::from_value(input["mounting_id"].clone())
                 .map_err(|_| invalid("mounting_id"))?;
             let arrays: Vec<(pv_model::ArrayId, Option<ComponentId>)> = state.with(|s| {
@@ -595,7 +820,11 @@ fn run_tool(
                     .iter()
                     .filter(|a| {
                         p.roof_faces.iter().any(|f| {
-                            f.id == a.roof_face_id && f.name.to_lowercase().contains(&face_name)
+                            f.id == a.roof_face_id
+                                && exact.map_or_else(
+                                    || f.name.to_lowercase().contains(&face_name),
+                                    |id| f.id == id,
+                                )
                         })
                     })
                     .map(|a| (a.id, a.module))

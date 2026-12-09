@@ -925,7 +925,24 @@
     "privacyLocal": "Das Modell läuft auf diesem PC (Ollama): Nichts verlässt den Computer. Jede Änderung ist rückgängig zu machen.",
     "cloud": "Ollama Cloud {model} (Abo)",
     "noOllamaKey": "Geben Sie Ihren Ollama-Schlüssel in den Einstellungen ein, um dieses Ollama-Cloud-Modell zu nutzen.",
-    "privacyCloud": "Jede Frage wird mit den berechneten Werten des Projekts (Geometrie, Ergebnisse), nie mit Preisen, an Ollama Cloud gesendet. Jede Änderung lässt sich rückgängig machen."
+    "privacyCloud": "Jede Frage wird mit den berechneten Werten des Projekts (Geometrie, Ergebnisse), nie mit Preisen, an Ollama Cloud gesendet. Jede Änderung lässt sich rückgängig machen.",
+    "proposal": {
+      "title": "Vorschlag des Assistenten",
+      "commands": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "before": "Vorher",
+      "after": "Nachher",
+      "rows": {
+        "modules": "Module",
+        "kwp": "Leistung (kWp)",
+        "yield": "Ertrag (kWh/Jahr)",
+        "fields": "Felder",
+        "inverters": "Wechselrichter",
+        "strings": "Strings"
+      },
+      "ghost": "Hellblau in der 3D-Ansicht: die hinzugefügten Felder.",
+      "accept": "Annehmen",
+      "reject": "Ablehnen"
+    }
   },
   "report": {
     "open": "Bericht",

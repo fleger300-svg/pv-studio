@@ -37,6 +37,7 @@ import { usePlanStore } from '../store/plan';
 import { useProjectStore } from '../store/project';
 import { useSelectionStore } from '../store/selection';
 import { useViewStore } from '../store/view';
+import { useAssistantStore } from '../assistant/AssistantPanel';
 import { sunAtLocal, sunDirection } from './sun';
 import { useWiringStore } from '../store/wiring';
 import { useWorkflowStore } from '../store/workflow';
@@ -237,6 +238,11 @@ function Scene({ summary, modules }: SceneProps) {
   useEffect(() => {
     editor.setColorMode(colorMode);
   }, [editor, colorMode]);
+
+  const ghosts = useAssistantStore((s) => s.proposal?.newArrays);
+  useEffect(() => {
+    editor.setGhosts(ghosts ?? []);
+  }, [editor, ghosts]);
 
   const strings = useWiringStore((s) => s.stringOf);
   useEffect(() => {
