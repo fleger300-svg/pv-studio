@@ -17,10 +17,10 @@ pub mod engine;
 pub mod link;
 pub mod workbook;
 
-pub use catalog::{Catalog, Category, Params, Product};
+pub use catalog::{closest_packs, series_word, Catalog, Category, Params, Product};
 pub use engine::{
     compute, DesignItem, InverterUse, Quote, QuoteInput, QuoteLine, QuoteWarning, SectionTotal,
     SECTIONS,
 };
-pub use link::input_from_project;
+pub use link::{input_from_project, input_with_names};
 pub use workbook::{CatalogImportReport, Cell, Sheets};

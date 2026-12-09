@@ -1592,3 +1592,23 @@ body,
   gap: var(--space-md);
   margin-top: var(--space-md);
 }
+
+/* Battery sizes: the one with the best net present value. */
+.size--best td {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  font-weight: 600;
+}
+.size-table {
+  font-size: 0.8rem;
+}
+.size-table th,
+.size-table td {
+  padding: 0.2rem 0.3rem;
+  white-space: nowrap;
+}
+.size-table .pv-button {
+  padding: 0.15rem 0.4rem;
+}
+.size-table__scroll {
+  overflow-x: auto;
+}

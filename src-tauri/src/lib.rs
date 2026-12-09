@@ -103,6 +103,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             consumption::consumption_report,
             consumption::battery_sizes,
             consumption::read_load_curve,
+            consumption::load_curve_open,
+            consumption::load_curve_options,
             consumption::read_price_curve,
             quote::quote_import_workbook,
             quote::quote_catalog_status,

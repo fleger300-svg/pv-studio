@@ -31,13 +31,100 @@ fn path(app: &AppHandle) -> Result<PathBuf, CommandError> {
     Ok(dir.join(FILE))
 }
 
-fn load(app: &AppHandle) -> Result<Option<Catalog>, CommandError> {
+pub(crate) fn load(app: &AppHandle) -> Result<Option<Catalog>, CommandError> {
     let p = path(app)?;
     if !p.exists() {
         return Ok(None);
     }
     let text = std::fs::read_to_string(&p).map_err(failure)?;
     serde_json::from_str(&text).map(Some).map_err(failure)
+}
+
+/// A library component's name as the quote matches it (as `pv_quote::link`'s labels).
+pub(crate) fn library_name(c: &pv_model::component::Component) -> String {
+    if c.model.is_empty() {
+        c.label.clone()
+    } else {
+        format!("{} {}", c.manufacturer, c.model)
+    }
+}
+
+/// The bill of materials of the last pipeline run, if it succeeded.
+pub(crate) fn current_bom(state: &AppState) -> Option<pv_bom::Bom> {
+    let c = state.results.read().unwrap_or_else(PoisonError::into_inner);
+    c.bom.as_ref().and_then(|r| match &r.outcome {
+        BomOutcome::Ok { bom } => Some(bom.clone()),
+        BomOutcome::Failed { .. } => None,
+    })
+}
+
+/// Prices a battery of the project in several sizes: the quote with it minus the quote
+/// without it (client price excl. VAT: battery packs, BMS, INOBAT fee, accessories,
+/// workforce, overheads and margins). A size is priced with the packs of the matched
+/// product's series that come closest to its capacity (the workbook sells e.g. 7, 14 and
+/// 21 kWh packs).
+pub(crate) struct BatteryPricer {
+    input: QuoteInput,
+    settings: pv_model::QuoteSettings,
+    catalog: Catalog,
+    base_price: f64,
+    /// The matched product's series: (key, kWh) of each pack.
+    series: Vec<(String, f64)>,
+}
+
+impl BatteryPricer {
+    /// `None` when the battery is not in the workbook.
+    pub(crate) fn new(
+        project: &pv_model::Project,
+        battery: &pv_model::Battery,
+        battery_name: &str,
+        catalog: Catalog,
+        bom: Option<&pv_bom::Bom>,
+    ) -> Option<Self> {
+        let mut p = project.clone();
+        p.consumption.battery = Some(pv_model::Battery {
+            modules: Some(1),
+            ..battery.clone()
+        });
+        let cables = pv_pipeline::batch::cables_of(&p);
+        let name = battery_name.to_owned();
+        let input = pv_quote::input_with_names(&p, &catalog, &cables, bom, &|_| Some(name.clone()));
+        let key = input.batteries.first()?.key.clone()?;
+        let matched = catalog.get(Category::Bess, &key)?.clone();
+        let word = pv_quote::series_word(&matched.model);
+        let series = catalog
+            .products(Category::Bess)
+            .iter()
+            .filter(|x| x.oem == matched.oem && pv_quote::series_word(&x.model) == word)
+            .filter_map(|x| x.kwh.map(|k| (x.key.clone(), k)))
+            .collect();
+        let mut base = input.clone();
+        base.batteries.clear();
+        let base_price = pv_quote::compute(&base, &p.quote, &catalog).price;
+        Some(Self {
+            input,
+            settings: p.quote,
+            catalog,
+            base_price,
+            series,
+        })
+    }
+
+    /// Installed price of a size of `modules` modules and `kwh` usable kWh [CHF].
+    pub(crate) fn price(&self, modules: u32, kwh: f64) -> f64 {
+        let mut input = self.input.clone();
+        if let Some(b) = input.batteries.first_mut() {
+            match pv_quote::closest_packs(&self.series, kwh) {
+                Some((key, n)) => {
+                    b.key = Some(key);
+                    b.quantity = n;
+                }
+                // Capacities unknown in the workbook: one of the matched product per module.
+                None => b.quantity = f64::from(modules.max(1)),
+            }
+        }
+        pv_quote::compute(&input, &self.settings, &self.catalog).price - self.base_price
+    }
 }
 
 /// The imported workbook, without its prices.
@@ -164,16 +251,20 @@ pub async fn quote_compute(
 ) -> Result<QuoteReport, CommandError> {
     let catalog = load(&app)?.ok_or_else(|| CommandError::new(keys::QUOTE_NO_CATALOG))?;
     let project = state.with(|store| Ok(store.project().clone()))?;
-    let bom = {
-        let c = state.results.read().unwrap_or_else(PoisonError::into_inner);
-        c.bom.as_ref().and_then(|r| match &r.outcome {
-            BomOutcome::Ok { bom } => Some(bom.clone()),
-            BomOutcome::Failed { .. } => None,
-        })
-    };
+    let bom = current_bom(&state);
+    // The battery is chosen from the library, not frozen into the project: its name.
+    let battery_name = project
+        .consumption
+        .battery
+        .as_ref()
+        .and_then(|b| b.component)
+        .and_then(|id| state.with_library(|lib| Ok(lib.get(id)?)).ok().flatten())
+        .map(|e| library_name(&e.component));
     tauri::async_runtime::spawn_blocking(move || {
         let cables = pv_pipeline::batch::cables_of(&project);
-        let input = pv_quote::input_from_project(&project, &catalog, &cables, bom.as_ref());
+        let input = pv_quote::input_with_names(&project, &catalog, &cables, bom.as_ref(), &|_| {
+            battery_name.clone()
+        });
         let quote = pv_quote::compute(&input, &project.quote, &catalog);
         QuoteReport { quote, input }
     })

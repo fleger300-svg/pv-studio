@@ -10,7 +10,7 @@ use pv_model::HOURS_PER_YEAR;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-const MONTH_DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+pub(crate) const MONTH_DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /// Why a load curve cannot be read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -62,7 +62,7 @@ impl Stamp {
 }
 
 /// Days since 1970-01-01.
-fn days_from_civil(y: i32, m: u32, d: u32) -> i32 {
+pub(crate) fn days_from_civil(y: i32, m: u32, d: u32) -> i32 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
@@ -103,7 +103,7 @@ fn parse_stamp(s: &str) -> Option<Stamp> {
     })
 }
 
-fn parse_value(s: &str) -> Option<f64> {
+pub(crate) fn parse_value(s: &str) -> Option<f64> {
     let s = s.trim().trim_matches('"').replace('\'', "");
     // Decimal comma when there is no decimal point.
     let s = if s.contains('.') {
@@ -338,7 +338,7 @@ fn series(text: &str, price: bool) -> Result<Series, ImportError> {
 }
 
 /// (year, month, day) of days since 1970-01-01.
-fn civil_from_days(z: i32) -> (i32, u32, u32) {
+pub(crate) fn civil_from_days(z: i32) -> (i32, u32, u32) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;

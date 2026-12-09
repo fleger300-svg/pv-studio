@@ -33,7 +33,7 @@ pub use command::{ChangeSet, Command, CommandError, ErrorParam, ModulePosition, 
 pub use component::{Component, ComponentSnapshot, ComponentSpec};
 pub use consumption::{
     Battery, Consumption, ConsumptionSummary, Economics, LoadProfile, LoadProfileKind,
-    LoadProfileSummary, PriceCurve, PriceCurveSummary, PurchaseTariff,
+    LoadProfileSummary, PriceCurve, PriceCurveSummary, PurchaseTariff, QUARTERS_PER_YEAR,
 };
 pub use fingerprint::fingerprint;
 pub use geometry::{Quat, RoofFrame, Vec3};

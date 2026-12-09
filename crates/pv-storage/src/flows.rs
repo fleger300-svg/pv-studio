@@ -1,5 +1,6 @@
-//! Hourly energy flows between the PV system, the site's consumption, an AC-coupled
-//! battery and the grid.
+//! Energy flows between the PV system, the site's consumption, an AC-coupled battery and
+//! the grid, hour by hour or quarter-hour by quarter-hour (a measured load curve keeps its
+//! 15-minute steps: a short peak is not averaged out over the hour).
 //!
 //! - **Self-consumption** (scenario 1): the PV feeds the consumption first; the surplus
 //!   charges the battery (power and capacity limits), the rest is fed in; a deficit is
@@ -8,11 +9,12 @@
 //! - **Peak shaving** (scenario 2, the battery has a `peak_limit_kw`): the battery
 //!   discharges only to hold the grid draw under the limit; it charges on the PV surplus and
 //!   from the grid as long as the draw stays under the limit, so it is full for the next
-//!   peak. Hourly steps: a peak shorter than an hour (15-min metering) is averaged out.
-//! - **Price-optimised** (scenario 3, `price_optimised`): the schedule of
-//!   [`crate::optimise::schedule`], charging from the PV or the grid when it pays.
+//!   peak.
+//! - **Optimised on the bill** (scenario 3, `price_optimised`): the schedule of
+//!   [`crate::bill::schedule`], which minimises energy purchases, lost feed-in and the power
+//!   tariff together, charging from the PV or the grid when it pays.
 //!
-//! Every hour's purchases are priced at that hour's price (dynamic tariffs).
+//! Every step's purchases are priced at that step's price (dynamic tariffs).
 //!
 //! The round-trip efficiency is split evenly between charge and discharge. The year is run
 //! twice so the state of charge on 1 January is the one of 31 December (no free energy from
@@ -90,16 +92,40 @@ pub struct Flows {
     pub battery_loss_kwh: f64,
     /// Full equivalent cycles over the year (output over usable capacity).
     pub battery_cycles: f64,
-    /// Highest hourly grid draw [kW].
+    /// Highest grid draw of the year (mean power over a step) [kW].
     pub peak_grid_kw: f64,
-    /// Highest hourly grid draw of each month, battery charging included [kW].
+    /// Highest grid draw of each month, battery charging included [kW].
     pub monthly_peak_kw: Vec<f64>,
-    /// Highest hourly consumption of each month (the draw without PV nor battery) [kW].
+    /// Highest consumption of each month (the draw without PV nor battery) [kW].
     pub monthly_load_peak_kw: Vec<f64>,
     /// Everything bought, at each hour's price [CHF].
     pub purchase_cost_chf: f64,
     /// The whole consumption at each hour's price: the energy bill without PV [CHF].
     pub load_cost_chf: f64,
+    /// Length of a step [min] (60, or 15 with a measured quarter-hour load curve).
+    #[serde(default = "default_step")]
+    pub step_min: u32,
+}
+
+fn default_step() -> u32 {
+    60
+}
+
+/// Steps per hour of a year-long series (1 hourly, 4 quarter-hourly).
+#[must_use]
+pub fn steps_per_hour(len: usize) -> usize {
+    (len / HOURS_PER_YEAR).max(1)
+}
+
+/// An hourly series spread over `k` steps per hour: energies split evenly (`split`), prices
+/// repeated.
+#[must_use]
+pub fn to_steps(hourly: &[f64], k: usize, split: bool) -> Vec<f64> {
+    let f = if split { 1.0 / k as f64 } else { 1.0 };
+    hourly
+        .iter()
+        .flat_map(|&x| std::iter::repeat_n(x * f, k))
+        .collect()
 }
 
 fn month_of(h: usize) -> usize {
@@ -130,6 +156,8 @@ fn run(
     plan: Option<&[f64]>,
     start_soc: f64,
 ) -> Run {
+    let k = steps_per_hour(pv.len().min(load.len()));
+    let kf = k as f64;
     let mut purchase_cost = 0.0;
     let mut load_cost = 0.0;
     let mut monthly = vec![Totals::default(); 12];
@@ -139,13 +167,14 @@ fn run(
     let (cap, power, eta, floor) = battery.map_or((0.0, 0.0, 1.0, 0.0), |b| {
         (
             b.capacity_kwh,
-            b.power_kw,
+            b.power_kw / kf,
             b.round_trip_efficiency.sqrt(),
             b.min_soc * b.capacity_kwh,
         )
     });
-    let limit = battery.and_then(|b| b.peak_limit_kw);
-    for h in 0..HOURS_PER_YEAR.min(pv.len()).min(load.len()) {
+    // Peak limit as energy per step.
+    let limit = battery.and_then(|b| b.peak_limit_kw).map(|p| p / kf);
+    for h in 0..pv.len().min(load.len()) {
         let (p, l) = (pv[h].max(0.0), load[h].max(0.0));
         let direct = p.min(l);
         let (surplus, deficit) = (p - direct, l - direct);
@@ -196,9 +225,9 @@ fn run(
             grid_kwh: grid,
             grid_charge_kwh: grid_charge,
         };
-        let m = month_of(h);
-        peaks[m] = peaks[m].max(grid + grid_charge);
-        load_peaks[m] = load_peaks[m].max(l);
+        let m = month_of(h / k);
+        peaks[m] = peaks[m].max((grid + grid_charge) * kf);
+        load_peaks[m] = load_peaks[m].max(l * kf);
         monthly[m].add(&t);
     }
     Run {
@@ -211,8 +240,9 @@ fn run(
     }
 }
 
-/// Flows of a year of hourly PV production and consumption [kWh], purchases priced at
-/// `prices` [CHF/kWh per hour], feed-in at `feed_in_chf_kwh` (for the optimised schedule).
+/// Flows of a year of PV production and consumption [kWh per step: 8760 hours or 35 040
+/// quarter hours], purchases priced at `prices` [CHF/kWh per step]; feed-in at
+/// `feed_in_chf_kwh` and the power tariff [CHF/kW/month] steer the optimised schedule.
 #[must_use]
 pub fn simulate(
     pv: &[f64],
@@ -220,14 +250,32 @@ pub fn simulate(
     battery: Option<&Battery>,
     prices: &[f64],
     feed_in_chf_kwh: f64,
+    power_chf_kw_month: f64,
 ) -> Flows {
+    let k = steps_per_hour(pv.len().min(load.len()));
     let floor = battery.map_or(0.0, |b| b.min_soc * b.capacity_kwh);
-    let plan = battery
-        .filter(|b| b.price_optimised)
-        .map(|b| crate::optimise::schedule(pv, load, b, prices, feed_in_chf_kwh));
-    // The optimised schedule starts empty; the others run the year twice.
+    let plan = battery.filter(|b| b.price_optimised).map(|b| {
+        let inputs = crate::bill::BillInputs {
+            pv,
+            load,
+            prices,
+            feed_in_chf_kwh,
+            power_chf_kw_month,
+            steps_per_hour: k,
+        };
+        crate::bill::schedule(&inputs, b).unwrap_or_else(|| {
+            // The solver failed (it should not): the dynamic programme on prices only.
+            let per_step = Battery {
+                power_kw: b.power_kw / k as f64,
+                ..b.clone()
+            };
+            crate::optimise::schedule(pv, load, &per_step, prices, feed_in_chf_kwh)
+        })
+    });
+    // The optimised schedule starts half full (each month ends where it started); the
+    // others run the year twice.
     let start = if plan.is_some() {
-        floor
+        battery.map_or(0.0, |b| 0.5 * (floor + b.capacity_kwh))
     } else {
         run(pv, load, battery, prices, None, floor).end_soc
     };
@@ -255,6 +303,7 @@ pub fn simulate(
         purchase_cost_chf: r.purchase_cost,
         load_cost_chf: r.load_cost,
         monthly: r.totals,
+        step_min: (60 / k) as u32,
     }
 }
 #[cfg(test)]
@@ -263,7 +312,7 @@ mod tests {
 
     /// Flat 0.30 CHF/kWh purchase, 0.10 feed-in.
     fn sim(pv: &[f64], load: &[f64], b: Option<&Battery>) -> Flows {
-        simulate(pv, load, b, &vec![0.30; HOURS_PER_YEAR], 0.10)
+        simulate(pv, load, b, &vec![0.30; HOURS_PER_YEAR], 0.10, 0.0)
     }
 
     fn battery(kwh: f64) -> Battery {
@@ -380,12 +429,12 @@ mod tests {
         let prices: Vec<f64> = (0..HOURS_PER_YEAR)
             .map(|h| if h % 24 < 6 { 0.10 } else { 0.40 })
             .collect();
-        let without = simulate(&pv, &load, None, &prices, 0.0);
+        let without = simulate(&pv, &load, None, &prices, 0.0, 0.0);
         let b = Battery {
             price_optimised: true,
             ..battery(10.0)
         };
-        let f = simulate(&pv, &load, Some(&b), &prices, 0.0);
+        let f = simulate(&pv, &load, Some(&b), &prices, 0.0, 0.0);
         let y = f.year;
         assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
         assert!(y.grid_charge_kwh > 2000.0, "{}", y.grid_charge_kwh);
@@ -393,8 +442,12 @@ mod tests {
         let saved = without.purchase_cost_chf - f.purchase_cost_chf;
         assert!(saved > 800.0 && saved < 1100.0, "{saved}");
         // A flat price: nothing to gain, the battery stays put.
-        let flat = simulate(&pv, &load, Some(&b), &vec![0.30; HOURS_PER_YEAR], 0.0);
-        assert!(flat.year.grid_charge_kwh < 1e-9 && flat.year.discharge_kwh < 1e-9);
+        let flat = simulate(&pv, &load, Some(&b), &vec![0.30; HOURS_PER_YEAR], 0.0, 0.0);
+        assert!(
+            flat.year.grid_charge_kwh < 0.5 && flat.year.discharge_kwh < 0.5,
+            "{:?}",
+            flat.year
+        );
     }
 
     #[test]

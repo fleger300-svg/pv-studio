@@ -181,14 +181,25 @@ export const commands = {
 	consumptionReport: () => typedError<ConsumptionReport_Serialize, CommandError>(__TAURI_INVOKE("consumption_report")),
 	/**
 	 *  Every size of a library battery simulated on the open project (with its battery's
-	 *  efficiency and reserve, or typical ones).
+	 *  efficiency, reserve and strategy, or typical ones), priced from the pricing workbook
+	 *  when it holds that battery, with each size's net present value.
 	 */
-	batterySizes: (component: ComponentId) => typedError<SizeResult[], CommandError>(__TAURI_INVOKE("battery_sizes", { component })),
+	batterySizes: (component: ComponentId) => typedError<SizeResult_Serialize[], CommandError>(__TAURI_INVOKE("battery_sizes", { component })),
 	/**
 	 *  Reads a measured load curve (CSV): the profile to set with `SetLoadProfile`, or `None`
 	 *  when the dialog is cancelled.
 	 */
 	readLoadCurve: (path: string | null) => typedError<LoadProfile_Serialize | null, CommandError>(__TAURI_INVOKE("read_load_curve", { path })),
+	/**
+	 *  Reads a load curve file (kept for [`load_curve_options`]): the profile and what was
+	 *  understood (layout, column, unit, interval, totals), to check before `SetLoadProfile`.
+	 */
+	loadCurveOpen: (name: string, source: LoadSource, options: LoadImportOptions_Deserialize) => typedError<LoadImport_Serialize, CommandError>(__TAURI_INVOKE("load_curve_open", { name, source, options })),
+	/**
+	 *  Reads the open load curve file again with other choices (sheet, column, unit, interval
+	 *  labels).
+	 */
+	loadCurveOptions: (options: LoadImportOptions_Deserialize) => typedError<LoadImport_Serialize, CommandError>(__TAURI_INVOKE("load_curve_options", { options })),
 	/**
 	 *  Reads an hourly price curve (CSV, 15 min or hourly; CHF/kWh, Rp./kWh or CHF/MWh): the
 	 *  curve to set with `SetPriceCurve`, or `None` when the dialog is cancelled.
@@ -1237,6 +1248,9 @@ export type CatalogStatus_Serialize = {
 /**  Product families of the workbook. */
 export type Category = "modules" | "fakeModules" | "inverters" | "optimizers" | "bess" | "bms" | "structures" | "ballast" | "dcCabinets" | "dcCables" | "dcConnectors" | "acCables" | "rotarySwitches" | "smartMeters" | "commDevices" | "trays" | "earthCables";
 
+/**  One cell, as the front end reads it (same shape as the library's price-list import). */
+export type Cell = { kind: "empty" } | { kind: "text"; value: string } | { kind: "number"; value: number };
+
 /**  Who changed the library. */
 export type ChangeAuthor = "user" | "import" | "seed" | "copilot";
 
@@ -1686,7 +1700,7 @@ export type ConsumptionSummary = ConsumptionSummary_Serialize | ConsumptionSumma
 
 /**  Consumption, storage and economics without the hourly values (project summary). */
 export type ConsumptionSummary_Deserialize = {
-	profile?: LoadProfileSummary | null,
+	profile?: LoadProfileSummary_Deserialize | null,
 	battery?: Battery_Deserialize | null,
 	economics: Economics_Deserialize,
 	priceCurve?: PriceCurveSummary | null,
@@ -1694,7 +1708,7 @@ export type ConsumptionSummary_Deserialize = {
 
 /**  Consumption, storage and economics without the hourly values (project summary). */
 export type ConsumptionSummary_Serialize = {
-	profile?: LoadProfileSummary | null,
+	profile?: LoadProfileSummary_Serialize | null,
 	battery?: Battery_Serialize | null,
 	economics: Economics_Serialize,
 	priceCurve?: PriceCurveSummary | null,
@@ -2292,7 +2306,9 @@ export type FieldStaticsResult_Serialize = {
 /**  Kinds of files the library reads. */
 export type FileKind = "priceList" | "datasheet" | 
 /**  The pricing workbook of the quote (`.xlsm`). */
-"pricingWorkbook";
+"pricingWorkbook" | 
+/**  A measured load curve (Excel or CSV). */
+"loadCurve";
 
 /**  Design resistance of one roof fixation [kN]. */
 export type FixationCapacity = {
@@ -2316,16 +2332,18 @@ export type Flows_Deserialize = {
 	batteryLossKwh: number,
 	/**  Full equivalent cycles over the year (output over usable capacity). */
 	batteryCycles: number,
-	/**  Highest hourly grid draw [kW]. */
+	/**  Highest grid draw of the year (mean power over a step) [kW]. */
 	peakGridKw: number,
-	/**  Highest hourly grid draw of each month, battery charging included [kW]. */
+	/**  Highest grid draw of each month, battery charging included [kW]. */
 	monthlyPeakKw: number[],
-	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
+	/**  Highest consumption of each month (the draw without PV nor battery) [kW]. */
 	monthlyLoadPeakKw: number[],
 	/**  Everything bought, at each hour's price [CHF]. */
 	purchaseCostChf: number,
 	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
 	loadCostChf: number,
+	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
+	stepMin?: number,
 };
 
 /**  The year's flows. */
@@ -2340,16 +2358,18 @@ export type Flows_Serialize = {
 	batteryLossKwh: number,
 	/**  Full equivalent cycles over the year (output over usable capacity). */
 	batteryCycles: number,
-	/**  Highest hourly grid draw [kW]. */
+	/**  Highest grid draw of the year (mean power over a step) [kW]. */
 	peakGridKw: number,
-	/**  Highest hourly grid draw of each month, battery charging included [kW]. */
+	/**  Highest grid draw of each month, battery charging included [kW]. */
 	monthlyPeakKw: number[],
-	/**  Highest hourly consumption of each month (the draw without PV nor battery) [kW]. */
+	/**  Highest consumption of each month (the draw without PV nor battery) [kW]. */
 	monthlyLoadPeakKw: number[],
 	/**  Everything bought, at each hour's price [CHF]. */
 	purchaseCostChf: number,
 	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
 	loadCostChf: number,
+	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
+	stepMin: number,
 };
 
 /**  A frozen bill of materials, read back for an export. */
@@ -2785,6 +2805,88 @@ export type LineOverride_Serialize = {
 	comment: string,
 };
 
+/**  A numeric column that can hold the consumption. */
+export type LoadColumn = {
+	/**  0 = A. */
+	index: number,
+	name: string,
+};
+
+/**  The profile read and its report. */
+export type LoadImport = LoadImport_Serialize | LoadImport_Deserialize;
+
+/**  Choices that override what the file suggests. */
+export type LoadImportOptions = LoadImportOptions_Serialize | LoadImportOptions_Deserialize;
+
+/**  Choices that override what the file suggests. */
+export type LoadImportOptions_Deserialize = {
+	sheet?: string | null,
+	/**  Column of the values (0 = A). */
+	column?: number | null,
+	unit?: LoadUnit | null,
+	/**  The stamps mark the end of each interval. */
+	endOfInterval?: boolean | null,
+};
+
+/**  Choices that override what the file suggests. */
+export type LoadImportOptions_Serialize = {
+	sheet?: string | null,
+	/**  Column of the values (0 = A). */
+	column?: number | null,
+	unit?: LoadUnit | null,
+	/**  The stamps mark the end of each interval. */
+	endOfInterval?: boolean | null,
+};
+
+/**  What was read, for the user to check. */
+export type LoadImportReport = {
+	sheet: string,
+	/**  Sheets of the file. */
+	sheets: string[],
+	layout: TimeLayout,
+	columns: LoadColumn[],
+	column: number,
+	unit: LoadUnit,
+	/**  The unit was written in the file (else guessed). */
+	unitFromFile: boolean,
+	/**  Interval of the file [min]. */
+	stepMin: number,
+	endOfInterval: boolean,
+	/**  First and last interval used (start, `YYYY-MM-DD HH:MM`). */
+	first: string,
+	last: string,
+	/**  Lines read and lines without a time or a value. */
+	rows: number,
+	skippedRows: number,
+	/**  Lines with a value but no time, after the last timed one: continued at the same step. */
+	continuedRows: number,
+	/**  Earlier lines left out (more than a year in the file). */
+	droppedRows: number,
+	/**  Hours with at least one reconstructed quarter. */
+	filledHours: number,
+	annualKwh: number,
+	/**
+	 *  The year's consumption had the values been read in the other kind of unit (power
+	 *  instead of energy or the reverse) [kWh].
+	 */
+	otherUnitAnnualKwh: number,
+	/**  Highest consumption over a step of the stored curve [kW]. */
+	peakKw: number,
+	monthlyKwh: number[],
+};
+
+/**  The profile read and its report. */
+export type LoadImport_Deserialize = {
+	profile: LoadProfile_Deserialize,
+	report: LoadImportReport,
+};
+
+/**  The profile read and its report. */
+export type LoadImport_Serialize = {
+	profile: LoadProfile_Serialize,
+	report: LoadImportReport,
+};
+
 /**  The site's consumption over a year. */
 export type LoadProfile = LoadProfile_Serialize | LoadProfile_Deserialize;
 
@@ -2802,7 +2904,21 @@ export type LoadProfileKind =
 "industry";
 
 /**  The load profile without its hourly values (project summary). */
-export type LoadProfileSummary = { type: "standard"; kind: LoadProfileKind; annualKwh: number } | { type: "measured"; source: string; annualKwh: number; filledHours: number };
+export type LoadProfileSummary = LoadProfileSummary_Serialize | LoadProfileSummary_Deserialize;
+
+/**  The load profile without its hourly values (project summary). */
+export type LoadProfileSummary_Deserialize = { type: "standard"; kind: LoadProfileKind; annualKwh: number } | { type: "measured"; source: string; annualKwh: number; filledHours: number; 
+/**  Step of the stored curve [min]: 15 or 60. */
+stepMin?: number; 
+/**  Highest consumption over a step [kW]. */
+peakKw?: number };
+
+/**  The load profile without its hourly values (project summary). */
+export type LoadProfileSummary_Serialize = { type: "standard"; kind: LoadProfileKind; annualKwh: number } | { type: "measured"; source: string; annualKwh: number; filledHours: number; 
+/**  Step of the stored curve [min]: 15 or 60. */
+stepMin: number; 
+/**  Highest consumption over a step [kW]. */
+peakKw: number };
 
 /**  The site's consumption over a year. */
 export type LoadProfile_Deserialize = 
@@ -2813,7 +2929,13 @@ export type LoadProfile_Deserialize =
 /**  File it came from (name only). */
 source: string; hourlyKwh: number[]; 
 /**  Hours that were missing and reconstructed from the same weekday and month. */
-filledHours?: number };
+filledHours?: number; 
+/**
+ *  The same curve in quarter hours (35 040 values, kWh per quarter hour) when the
+ *  file had 15-minute steps or finer, else empty: the flows then keep the short
+ *  peaks an hour would average out.
+ */
+quarterKwh?: number[] };
 
 /**  The site's consumption over a year. */
 export type LoadProfile_Serialize = 
@@ -2824,7 +2946,27 @@ export type LoadProfile_Serialize =
 /**  File it came from (name only). */
 source: string; hourlyKwh: number[]; 
 /**  Hours that were missing and reconstructed from the same weekday and month. */
-filledHours: number };
+filledHours: number; 
+/**
+ *  The same curve in quarter hours (35 040 values, kWh per quarter hour) when the
+ *  file had 15-minute steps or finer, else empty: the flows then keep the short
+ *  peaks an hour would average out.
+ */
+quarterKwh: number[] };
+
+/**  A load curve file: Excel sheets read in the front end, or the text of a CSV file. */
+export type LoadSource = { type: "sheets"; sheets: Sheet[] } | { type: "text"; text: string };
+
+/**  Unit of the values. */
+export type LoadUnit = 
+/**  Energy of each interval [kWh]. */
+"kwh" | 
+/**  Mean power over each interval [kW]. */
+"kw" | 
+/**  [Wh] per interval. */
+"wh" | 
+/**  [W] mean power. */
+"w";
 
 /**  A model installed in the local Ollama. */
 export type LocalModel = {
@@ -4626,6 +4768,12 @@ export type ShadingObject_Serialize = {
 	opacityByMonth: number[],
 };
 
+/**  One sheet of a workbook, or a CSV file. */
+export type Sheet = {
+	name: string,
+	rows: Cell[][],
+};
+
 /**  Suggested SIA 261 site values for the project location (see `pv_statics::suggest`). */
 export type SiaSuggestion = {
 	qp0KnM2: number,
@@ -4688,7 +4836,10 @@ export type SiteParams = {
 };
 
 /**  One candidate battery size, simulated. */
-export type SizeResult = {
+export type SizeResult = SizeResult_Serialize | SizeResult_Deserialize;
+
+/**  One candidate battery size, simulated. */
+export type SizeResult_Deserialize = {
 	size: BatterySize,
 	selfConsumptionRate: number,
 	autarkyRate: number,
@@ -4698,8 +4849,43 @@ export type SizeResult = {
 	 *  power tariff saved [CHF].
 	 */
 	yearlyGainChf: number,
-	/**  Highest hourly grid draw of the year [kW]. */
+	/**  Highest grid draw of the year (mean over a step) [kW]. */
 	peakGridKw: number,
+	/**  Installed price of this size [CHF] (from the pricing workbook), when known. */
+	priceChf?: number | null,
+	/**
+	 *  Net present value of adding this size over the study period [CHF]: the project's
+	 *  with the battery minus without it (replacements, degradation and discounting
+	 *  included), when the price is known.
+	 */
+	npvChf?: number | null,
+	/**  Price over the year-1 gain [years], when known and the gain is positive. */
+	paybackYears?: number | null,
+};
+
+/**  One candidate battery size, simulated. */
+export type SizeResult_Serialize = {
+	size: BatterySize,
+	selfConsumptionRate: number,
+	autarkyRate: number,
+	cycles: number,
+	/**
+	 *  Year-1 gain over no battery: grid purchases avoided minus feed-in lost, plus the
+	 *  power tariff saved [CHF].
+	 */
+	yearlyGainChf: number,
+	/**  Highest grid draw of the year (mean over a step) [kW]. */
+	peakGridKw: number,
+	/**  Installed price of this size [CHF] (from the pricing workbook), when known. */
+	priceChf?: number | null,
+	/**
+	 *  Net present value of adding this size over the study period [CHF]: the project's
+	 *  with the battery minus without it (replacements, degradation and discounting
+	 *  included), when the price is known.
+	 */
+	npvChf?: number | null,
+	/**  Price over the year-1 gain [years], when known and the gain is positive. */
+	paybackYears?: number | null,
 };
 
 /**  Snow exposure (coefficient C_e). */
@@ -4897,6 +5083,17 @@ export type SystemStatics_Serialize = {
 
 /**  SIA 261 terrain category (tab. 4). */
 export type TerrainCategory = "II" | "IIa" | "III" | "IV";
+
+/**  How the time is written. */
+export type TimeLayout = 
+/**  One column with date and time. */
+"timestamp" | 
+/**  A date column and a time column. */
+"dateAndTime" | 
+/**  Year, month, day and time columns. */
+"yearMonthDayTime" | 
+/**  Year, month and time: one mean day per month. */
+"monthlyMeanDay";
 
 /**  Energy totals of a period [kWh]. */
 export type Totals = Totals_Serialize | Totals_Deserialize;

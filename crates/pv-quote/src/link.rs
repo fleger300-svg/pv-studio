@@ -68,13 +68,35 @@ fn spd_type1(text: Option<&str>) -> bool {
 /// `cables`: the cable to order (from the cabling); `bom`: the project's bill of materials
 /// (its Total prices the structure when every article has a price).
 #[must_use]
-#[allow(clippy::too_many_lines)]
 pub fn input_from_project(
     project: &Project,
     catalog: &Catalog,
     cables: &[CableRun],
     bom: Option<&Bom>,
 ) -> QuoteInput {
+    input_with_names(project, catalog, cables, bom, &|_| None)
+}
+
+/// As [`input_from_project`]; `library_name` names the library components the project has
+/// not frozen (the battery of the consumption study is chosen from the library without being
+/// copied into the project).
+#[must_use]
+#[allow(clippy::too_many_lines)]
+pub fn input_with_names(
+    project: &Project,
+    catalog: &Catalog,
+    cables: &[CableRun],
+    bom: Option<&Bom>,
+    library_name: &dyn Fn(ComponentId) -> Option<String>,
+) -> QuoteInput {
+    let label = |project: &Project, id: ComponentId| -> String {
+        let l = label(project, id);
+        if l == "?" {
+            library_name(id).unwrap_or(l)
+        } else {
+            l
+        }
+    };
     let picks = &project.quote.picks;
     let mut input = QuoteInput::default();
 

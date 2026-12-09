@@ -6,16 +6,24 @@ import type {
   ComponentSummary_Serialize,
   ConsumptionReport_Serialize,
   Economics_Serialize,
+  LoadImport_Serialize,
+  LoadImportOptions_Deserialize,
   LoadProfileKind,
+  LoadSource,
+  LoadUnit,
   ProjectSummary,
+  Sheet,
   SizeResult,
   Totals,
 } from '../bindings';
 import { runCommand, toCommandError } from '../commands/runCommand';
 import { NumberField } from '../forms/fields';
+import { decodeText, isTextFile } from '../consumption/loadCurve';
 import { api, unwrap } from '../ipc';
+import { base64ToBytes } from '../library/priceList';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
+import type { LoadCurveResponse } from '../workers/loadCurve.worker';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -83,6 +91,30 @@ function batteryOf(c: Consumption): Battery_Serialize | null {
 
 const ok = (r: unknown) => r !== null;
 
+let worker: Worker | null = null;
+let nextId = 1;
+
+/** The sheets of a load curve workbook, read off the main thread. */
+function readInWorker(bytes: ArrayBuffer): Promise<Sheet[]> {
+  worker ??= new Worker(new URL('../workers/loadCurve.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  const w = worker;
+  const requestId = nextId++;
+  return new Promise((resolve, reject) => {
+    const onMessage = (e: MessageEvent<LoadCurveResponse>) => {
+      if (e.data.requestId !== requestId) return;
+      w.removeEventListener('message', onMessage);
+      if (e.data.ok) resolve(e.data.sheets);
+      else reject(new Error(e.data.error));
+    };
+    w.addEventListener('message', onMessage);
+    w.postMessage({ requestId, bytes }, [bytes]);
+  });
+}
+
+const UNITS: readonly LoadUnit[] = ['kwh', 'kw', 'wh', 'w'];
+
 /**
  * Step 5 (M8): the site's consumption (standard profile or measured curve), the battery
  * (sized from the library), the economic parameters, and the study: self-consumption,
@@ -115,14 +147,74 @@ function ProfilePanel({ consumption }: { consumption: Consumption }) {
     );
   const kind = p?.type === 'standard' ? p.kind : 'household';
   const annual = p?.annualKwh ?? null;
-  const importCurve = async () => {
+  const [preview, setPreview] = useState<LoadImport_Serialize | null>(null);
+  const [busy, setBusy] = useState(false);
+  const openCurve = async (path: string | null = null) => {
+    setBusy(true);
     try {
-      const profile = await unwrap(api.readLoadCurve(null));
-      if (profile) await runCommand('apply', { type: 'SetLoadProfile', profile });
+      const picked = await unwrap(api.libraryPickFile('loadCurve', path));
+      if (!picked) return;
+      const bytes = base64ToBytes(picked.base64);
+      const source: LoadSource = isTextFile(picked.name)
+        ? { type: 'text', text: decodeText(bytes) }
+        : { type: 'sheets', sheets: await readInWorker(bytes.buffer) };
+      setPreview(await unwrap(api.loadCurveOpen(picked.name, source, {})));
     } catch (e) {
       report(e);
+    } finally {
+      setBusy(false);
     }
   };
+  const rechoose = async (patch: LoadImportOptions_Deserialize) => {
+    if (!preview) return;
+    const r = preview.report;
+    setBusy(true);
+    try {
+      setPreview(
+        await unwrap(
+          api.loadCurveOptions({
+            sheet: r.sheet,
+            column: r.column,
+            unit: r.unit,
+            endOfInterval: r.endOfInterval,
+            ...patch,
+          }),
+        ),
+      );
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const accept = async () => {
+    if (!preview) return;
+    if (ok(await runCommand('apply', { type: 'SetLoadProfile', profile: preview.profile }))) {
+      setPreview(null);
+    }
+  };
+  // Development builds: automated checks open a file without the native dialog.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __pvLoadCurveOpen?: (p: string) => Promise<void> };
+    w.__pvLoadCurveOpen = (path: string) => openCurve(path);
+    return () => {
+      delete w.__pvLoadCurveOpen;
+    };
+  });
+  if (preview) {
+    return (
+      <LoadPreview
+        preview={preview}
+        busy={busy}
+        onChange={(o) => void rechoose(o)}
+        onAccept={() => void accept()}
+        onCancel={() => {
+          setPreview(null);
+        }}
+      />
+    );
+  }
   return (
     <Panel title={t('consumption.profileTitle')}>
       {p?.type === 'measured' ? (
@@ -130,6 +222,13 @@ function ProfilePanel({ consumption }: { consumption: Consumption }) {
           <div className="form-grid">
             <Stat label={t('consumption.source')} value={p.source} />
             <Stat label={t('consumption.annual')} value={`${fmt(p.annualKwh)} kWh`} />
+            <Stat
+              label={t('consumption.stepPeak')}
+              value={t('consumption.stepPeakValue', {
+                step: p.stepMin ?? 60,
+                peak: fmt(p.peakKw ?? 0),
+              })}
+            />
           </div>
           {p.filledHours > 0 && (
             <p className="panel-hint">
@@ -166,8 +265,8 @@ function ProfilePanel({ consumption }: { consumption: Consumption }) {
         </div>
       )}
       <div className="library__actions">
-        <Button variant="secondary" onClick={() => void importCurve()}>
-          {t('consumption.importCurve')}
+        <Button variant="secondary" disabled={busy} onClick={() => void openCurve()}>
+          {busy ? t('consumption.reading') : t('consumption.importCurve')}
         </Button>
         {p && (
           <Button
@@ -179,6 +278,115 @@ function ProfilePanel({ consumption }: { consumption: Consumption }) {
         )}
       </div>
       <p className="panel-hint">{t('consumption.profileHint')}</p>
+    </Panel>
+  );
+}
+
+/** What was read from a load curve file, to check (column, unit, interval) before use. */
+function LoadPreview({
+  preview,
+  busy,
+  onChange,
+  onAccept,
+  onCancel,
+}: {
+  preview: LoadImport_Serialize;
+  busy: boolean;
+  onChange: (o: LoadImportOptions_Deserialize) => void;
+  onAccept: () => void;
+  onCancel: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const r = preview.report;
+  const fmt = (v: number, digits = 0) =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
+  const source = preview.profile.type === 'measured' ? preview.profile.source : '';
+  const power = r.unit === 'kw' || r.unit === 'w';
+  return (
+    <Panel title={t('consumption.previewTitle')}>
+      <p className="panel-hint">{t('consumption.previewHint', { file: source })}</p>
+      <div className="form-grid">
+        {r.sheets.length > 1 && (
+          <Select<string>
+            label={t('consumption.sheet')}
+            value={r.sheet}
+            options={r.sheets.map((n) => ({ value: n, label: n }))}
+            onChange={(v) => {
+              onChange({ sheet: v, column: null, unit: null, endOfInterval: null });
+            }}
+          />
+        )}
+        <Select<string>
+          label={t('consumption.column')}
+          value={String(r.column)}
+          options={r.columns.map((c) => ({ value: String(c.index), label: c.name }))}
+          onChange={(v) => {
+            onChange({ column: Number(v), unit: null });
+          }}
+        />
+        <Select<LoadUnit>
+          label={t('consumption.unit')}
+          value={r.unit}
+          options={UNITS.map((u) => ({ value: u, label: t(`consumption.units.${u}`) }))}
+          onChange={(v) => {
+            onChange({ unit: v });
+          }}
+        />
+      </div>
+      <Toggle
+        label={t('consumption.endOfInterval')}
+        checked={r.endOfInterval}
+        onChange={(v) => {
+          onChange({ endOfInterval: v });
+        }}
+      />
+      <p className="panel-hint">
+        {r.unitFromFile ? t('consumption.unitFromFile') : t('consumption.unitGuessed')}{' '}
+        {t(power ? 'consumption.ifEnergy' : 'consumption.ifPower', {
+          kwh: fmt(r.otherUnitAnnualKwh),
+        })}
+      </p>
+      <table className="library__table result-table">
+        <tbody>
+          <Row label={t('consumption.annual')} value={`${fmt(r.annualKwh)} kWh`} />
+          <Row label={t('consumption.peak')} value={`${fmt(r.peakKw, 1)} kW`} />
+          <Row
+            label={t('consumption.layout')}
+            value={t(`consumption.layouts.${r.layout}`, { step: r.stepMin })}
+          />
+          <Row label={t('consumption.period')} value={`${r.first} → ${r.last}`} />
+          <Row
+            label={t('consumption.lines')}
+            value={t('consumption.linesValue', {
+              rows: fmt(r.rows),
+              skipped: fmt(r.skippedRows),
+            })}
+          />
+        </tbody>
+      </table>
+      {r.continuedRows > 0 && (
+        <p className="panel-hint">{t('consumption.continued', { rows: r.continuedRows })}</p>
+      )}
+      {r.droppedRows > 0 && (
+        <p className="panel-hint">{t('consumption.dropped', { rows: fmt(r.droppedRows) })}</p>
+      )}
+      {r.filledHours > 0 && (
+        <p className="panel-hint">
+          {t('consumption.filled', {
+            hours: r.filledHours,
+            pct: fmt((r.filledHours / 8760) * 100),
+          })}
+        </p>
+      )}
+      {r.stepMin > 15 && <p className="panel-hint">{t('consumption.coarseStep')}</p>}
+      <div className="library__actions">
+        <Button disabled={busy} onClick={onAccept}>
+          {t('consumption.useCurve')}
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          {t('consumption.cancel')}
+        </Button>
+      </div>
     </Panel>
   );
 }
@@ -204,6 +412,12 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
     (apply: (v: number) => Promise<boolean>) =>
     (v: number | null): Promise<boolean> =>
       v === null ? Promise.resolve(false) : apply(v);
+  const priced = sizes?.some((s) => s.priceChf != null) ?? false;
+  // The size with the highest positive net present value.
+  const bestSize = (sizes ?? [])
+    .filter((s) => (s.npvChf ?? 0) > 0)
+    .reduce<SizeResult | null>((a, s) => (a && (a.npvChf ?? 0) >= (s.npvChf ?? 0) ? a : s), null);
+  const best = bestSize ? bestSize.size.modules : null;
   const sweep = async () => {
     if (!chosen) return;
     setBusy(true);
@@ -336,51 +550,81 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
       </div>
       {sizes && sizes.length === 0 && <p className="panel-hint">{t('consumption.noSizes')}</p>}
       {sizes && sizes.length > 0 && (
-        <table className="library__table">
-          <thead>
-            <tr>
-              <th>{t('consumption.modules')}</th>
-              <th>kWh</th>
-              <th>kW</th>
-              <th title={t('consumption.selfConsumption')}>{t('consumption.selfShort')}</th>
-              <th title={t('consumption.yearlyGain')}>{t('consumption.gainShort')}</th>
-              <th title={t('consumption.peakGrid')}>kW max</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {sizes.map((s) => (
-              <tr key={s.size.modules}>
-                <td>{s.size.modules}</td>
-                <td>{fmt(s.size.capacityKwh)}</td>
-                <td>{fmt(s.size.powerKw)}</td>
-                <td title={`${t('consumption.autarky')} ${fmt(s.autarkyRate * 100, 0)} %`}>
-                  {fmt(s.selfConsumptionRate * 100, 0)} %
-                </td>
-                <td title={`${fmt(s.cycles, 0)} ${t('consumption.cyclesUnit')}`}>
-                  {fmt(s.yearlyGainChf, 0)}
-                </td>
-                <td>{fmt(s.peakGridKw)}</td>
-                <td>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      void setBattery({
-                        ...(b ?? DEFAULT_BATTERY),
-                        component: chosen,
-                        modules: s.size.modules,
-                        capacityKwh: s.size.capacityKwh,
-                        powerKw: s.size.powerKw,
-                      })
-                    }
-                  >
-                    {t('consumption.choose')}
-                  </Button>
-                </td>
+        <div className="size-table__scroll">
+          <table className="library__table size-table">
+            <thead>
+              <tr>
+                <th title={t('consumption.modules')}>kWh</th>
+                <th title={t('consumption.selfConsumption')}>{t('consumption.selfShort')}</th>
+                <th title={t('consumption.yearlyGain')}>{t('consumption.gainShort')}</th>
+                {priced && <th title={t('consumption.sizeNpvTip')}>{t('consumption.npvShort')}</th>}
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sizes.map((s) => (
+                <tr
+                  key={s.size.modules}
+                  className={s.size.modules === best ? 'size--best' : undefined}
+                >
+                  <td title={`${fmt(s.size.powerKw)} kW`}>
+                    {s.size.modules} × {fmt(s.size.capacityKwh / s.size.modules)}
+                  </td>
+                  <td title={`${t('consumption.autarky')} ${fmt(s.autarkyRate * 100, 0)} %`}>
+                    {fmt(s.selfConsumptionRate * 100, 0)} %
+                  </td>
+                  <td
+                    title={`${fmt(s.cycles, 0)} ${t('consumption.cyclesUnit')}, ${t('consumption.peakGrid')} ${fmt(s.peakGridKw)} kW`}
+                  >
+                    {fmt(s.yearlyGainChf, 0)}
+                  </td>
+                  {priced && (
+                    <td
+                      title={[
+                        s.priceChf != null
+                          ? t('consumption.sizePrice', { chf: fmt(s.priceChf, 0) })
+                          : '',
+                        s.paybackYears != null
+                          ? t('consumption.sizePayback', { years: fmt(s.paybackYears) })
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    >
+                      {s.npvChf != null ? fmt(s.npvChf, 0) : '—'}
+                    </td>
+                  )}
+                  <td>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        void setBattery({
+                          ...(b ?? DEFAULT_BATTERY),
+                          component: chosen,
+                          modules: s.size.modules,
+                          capacityKwh: s.size.capacityKwh,
+                          powerKw: s.size.powerKw,
+                          ...(s.priceChf != null ? { priceChf: Math.round(s.priceChf) } : {}),
+                        })
+                      }
+                    >
+                      {t('consumption.choose')}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {sizes && sizes.length > 0 && (
+        <p className="panel-hint">
+          {priced
+            ? best != null
+              ? t('consumption.sizeBest', { modules: best })
+              : t('consumption.sizeNoneProfitable')
+            : t('consumption.sizeNoPrices')}
+        </p>
       )}
       <p className="panel-hint">{t('consumption.batteryHint')}</p>
     </Panel>

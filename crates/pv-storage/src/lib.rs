@@ -1,21 +1,24 @@
 //! PV Studio consumption and storage (M8).
 //!
 //! - [`profiles`]: standard load profiles scaled to the annual consumption.
-//! - [`import`]: measured load curves (CSV, 15 min or hourly), resampled to hours, gaps
-//!   reconstructed and counted.
-//! - [`flows`]: hourly flows with an AC-coupled battery: self-consumption (scenario 1),
-//!   peak shaving (scenario 2) or price-optimised on dynamic tariffs (scenario 3, schedule
-//!   from [`optimise`]).
+//! - [`table`]: measured load curves from Excel sheets or CSV files (timestamp layouts,
+//!   column and unit detection), on the quarter hours of the year, gaps reconstructed and
+//!   counted; [`import`]: price curves (and the former CSV load reader).
+//! - [`flows`]: hourly or quarter-hourly flows with an AC-coupled battery: self-consumption
+//!   (scenario 1), peak shaving (scenario 2) or optimised on the bill (scenario 3, linear
+//!   programme of [`bill`]; [`optimise`] is its fallback).
 //! - [`tariffs`]: hourly purchase prices (flat, high/low, imported curve).
 //! - [`sizes`]: the sizes a library battery can be built in.
 //! - [`economics`]: cash flows, payback, net present value, cost of the kWh.
 
+pub mod bill;
 pub mod economics;
 pub mod flows;
 pub mod import;
 pub mod optimise;
 pub mod profiles;
 pub mod sizes;
+pub mod table;
 pub mod tariffs;
 
 use pv_model::{Battery, Consumption};
@@ -23,9 +26,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 pub use economics::{study, CashFlowYear, EconomicReport};
-pub use flows::{simulate, Flows, Totals};
+pub use flows::{simulate, steps_per_hour, to_steps, Flows, Totals};
 pub use import::{parse_csv, parse_prices, HourlyLoad, HourlyPrices, ImportError};
 pub use sizes::{sizes, BatterySize};
+pub use table::{LoadImport, LoadImportOptions, LoadImportReport, LoadUnit};
 pub use tariffs::hourly_prices;
 
 /// The consumption study of a project.
@@ -53,11 +57,28 @@ pub struct SizeResult {
     /// Year-1 gain over no battery: grid purchases avoided minus feed-in lost, plus the
     /// power tariff saved [CHF].
     pub yearly_gain_chf: f64,
-    /// Highest hourly grid draw of the year [kW].
+    /// Highest grid draw of the year (mean over a step) [kW].
     pub peak_grid_kw: f64,
+    /// Installed price of this size [CHF] (from the pricing workbook), when known.
+    #[specta(optional)]
+    pub price_chf: Option<f64>,
+    /// Net present value of adding this size over the study period [CHF]: the project's
+    /// with the battery minus without it (replacements, degradation and discounting
+    /// included), when the price is known.
+    #[specta(optional)]
+    pub npv_chf: Option<f64>,
+    /// Price over the year-1 gain [years], when known and the gain is positive.
+    #[specta(optional)]
+    pub payback_years: Option<f64>,
 }
 
-/// The study of `consumption` against the hourly PV production [kWh].
+/// Purchase prices of each step [CHF/kWh].
+fn step_prices(consumption: &Consumption, steps: usize) -> Vec<f64> {
+    to_steps(&hourly_prices(consumption), steps_per_hour(steps), false)
+}
+
+/// The study of `consumption` against the PV production [kWh per step: hours or quarter
+/// hours, as `load`].
 #[must_use]
 pub fn report(
     consumption: &Consumption,
@@ -66,10 +87,11 @@ pub fn report(
     filled_hours: u32,
 ) -> ConsumptionReport {
     let battery = consumption.battery.as_ref();
-    let prices = hourly_prices(consumption);
-    let feed_in = consumption.economics.feed_in_chf_kwh;
-    let flows = simulate(pv, load, battery, &prices, feed_in);
-    let without = battery.map(|_| simulate(pv, load, None, &prices, feed_in));
+    let prices = step_prices(consumption, load.len());
+    let e = &consumption.economics;
+    let (feed_in, power) = (e.feed_in_chf_kwh, e.power_chf_kw_month);
+    let flows = simulate(pv, load, battery, &prices, feed_in, power);
+    let without = battery.map(|_| simulate(pv, load, None, &prices, feed_in, power));
     let economics = study(&flows, battery, &consumption.economics);
     ConsumptionReport {
         flows,
@@ -80,7 +102,8 @@ pub fn report(
 }
 
 /// Every size of a library battery, simulated with the project's battery settings
-/// (efficiency, reserve) and tariffs.
+/// (efficiency, reserve, strategy) and tariffs; `price_of` gives a size's installed price
+/// when it is known, for its net present value.
 #[must_use]
 pub fn size_sweep(
     consumption: &Consumption,
@@ -88,10 +111,13 @@ pub fn size_sweep(
     candidates: &[BatterySize],
     pv: &[f64],
     load: &[f64],
+    price_of: &dyn Fn(&BatterySize) -> Option<f64>,
 ) -> Vec<SizeResult> {
-    let prices = hourly_prices(consumption);
+    let prices = step_prices(consumption, load.len());
     let e = &consumption.economics;
-    let base = simulate(pv, load, None, &prices, e.feed_in_chf_kwh);
+    let (feed_in, power) = (e.feed_in_chf_kwh, e.power_chf_kw_month);
+    let base = simulate(pv, load, None, &prices, feed_in, power);
+    let base_npv = study(&base, None, e).npv_chf;
     candidates
         .iter()
         .map(|s| {
@@ -101,12 +127,20 @@ pub fn size_sweep(
                 modules: Some(s.modules),
                 ..template.clone()
             };
-            let f = simulate(pv, load, Some(&b), &prices, e.feed_in_chf_kwh);
+            let f = simulate(pv, load, Some(&b), &prices, feed_in, power);
             let gain = (base.purchase_cost_chf - f.purchase_cost_chf)
                 - (base.year.feed_in_kwh - f.year.feed_in_kwh) * e.feed_in_chf_kwh
                 + (base.monthly_peak_kw.iter().sum::<f64>()
                     - f.monthly_peak_kw.iter().sum::<f64>())
                     * e.power_chf_kw_month;
+            let price = price_of(s);
+            let npv = price.map(|p| {
+                let priced = Battery {
+                    price_chf: p,
+                    ..b.clone()
+                };
+                study(&f, Some(&priced), e).npv_chf - base_npv
+            });
             SizeResult {
                 size: s.clone(),
                 self_consumption_rate: f.self_consumption_rate,
@@ -114,6 +148,9 @@ pub fn size_sweep(
                 cycles: f.battery_cycles,
                 yearly_gain_chf: gain,
                 peak_grid_kw: f.peak_grid_kw,
+                price_chf: price,
+                npv_chf: npv,
+                payback_years: price.filter(|_| gain > 0.0).map(|p| p / gain),
             }
         })
         .collect()

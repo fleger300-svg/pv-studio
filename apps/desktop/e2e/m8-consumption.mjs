@@ -190,10 +190,14 @@ await apply({ type: 'SetBattery', battery: big });
 const rSelf = await invoke(page, 'consumption_report');
 await apply({ type: 'SetBattery', battery: { ...big, priceOptimised: true } });
 const rOpt = await invoke(page, 'consumption_report');
+// The optimised battery minimises the whole bill: energy, lost feed-in and the power charge.
+const bill = (f) =>
+  f.purchaseCostChf -
+  f.year.feedInKwh * economics.feedInChfKwh +
+  f.monthlyPeakKw.reduce((a, k) => a + k, 0) * economics.powerChfKwMonth;
 check(
-  rOpt.flows.purchaseCostChf < rSelf.flows.purchaseCostChf - 1000 &&
-    rOpt.flows.year.gridChargeKwh > 0,
-  `high/low tariff: energy bought ${rSelf.flows.purchaseCostChf.toFixed(0)} CHF (self-consumption) -> ${rOpt.flows.purchaseCostChf.toFixed(0)} CHF (price-optimised), ${rOpt.flows.year.gridChargeKwh.toFixed(0)} kWh charged at low tariff`,
+  bill(rOpt.flows) < bill(rSelf.flows) - 1000 && rOpt.flows.year.gridChargeKwh > 0,
+  `high/low tariff: bill ${bill(rSelf.flows).toFixed(0)} CHF (self-consumption) -> ${bill(rOpt.flows).toFixed(0)} CHF (price-optimised), ${rOpt.flows.year.gridChargeKwh.toFixed(0)} kWh charged from the grid`,
 );
 
 // An imported spot curve (EUR/MWh, quarter hours): cheap at noon and at night.

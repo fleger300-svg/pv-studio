@@ -145,6 +145,18 @@ pub fn hourly(profile: &LoadProfile, temps: Option<&[f32]>) -> Vec<f64> {
     }
 }
 
+/// Consumption of the project's profile at its finest step [kWh per step]: quarter hours
+/// for a measured curve that has them, else hours.
+#[must_use]
+pub fn steps(profile: &LoadProfile, temps: Option<&[f32]>) -> Vec<f64> {
+    match profile {
+        LoadProfile::Measured { quarter_kwh, .. } if !quarter_kwh.is_empty() => {
+            quarter_kwh.iter().map(|&x| f64::from(x)).collect()
+        }
+        _ => hourly(profile, temps),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

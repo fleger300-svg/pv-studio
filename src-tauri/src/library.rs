@@ -77,6 +77,8 @@ pub enum FileKind {
     Datasheet,
     /// The pricing workbook of the quote (`.xlsm`).
     PricingWorkbook,
+    /// A measured load curve (Excel or CSV).
+    LoadCurve,
 }
 
 /// Asks for a file (native dialog), or takes `path` (automation).
@@ -93,6 +95,7 @@ fn pick(
         FileKind::PriceList => dialog.add_filter("Excel", &["xlsx"]),
         FileKind::Datasheet => dialog.add_filter("PDF", &["pdf"]),
         FileKind::PricingWorkbook => dialog.add_filter("Excel", &["xlsm", "xlsx"]),
+        FileKind::LoadCurve => dialog.add_filter("Excel, CSV", &["xlsx", "xlsm", "csv", "txt"]),
     };
     match dialog.blocking_pick_file() {
         Some(f) => Ok(Some(f.into_path().map_err(failure)?)),

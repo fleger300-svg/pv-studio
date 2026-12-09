@@ -158,6 +158,7 @@ mod tests {
             // At 0.30 CHF/kWh.
             purchase_cost_chf: 600.0,
             load_cost_chf: 1500.0,
+            step_min: 60,
         }
     }
 

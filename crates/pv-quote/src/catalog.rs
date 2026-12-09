@@ -271,6 +271,34 @@ pub fn best_match<'a>(products: &'a [Product], name: &str, kw: Option<f64>) -> O
     best.map(|(_, p)| p)
 }
 
+/// First word of a model, upper case (`LUNA2000-7-S1` → `LUNA2000`).
+#[must_use]
+pub fn series_word(model: &str) -> String {
+    model
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .find(|w| !w.is_empty())
+        .unwrap_or("")
+        .to_uppercase()
+}
+
+/// The battery packs of a series [(key, kWh)] closest to `kwh`, as (key, count) closest to `kwh`: least relative error, then fewest packs.
+#[must_use]
+pub fn closest_packs(series: &[(String, f64)], kwh: f64) -> Option<(String, f64)> {
+    series
+        .iter()
+        .filter(|(_, k)| *k > 0.0)
+        .map(|(key, k)| {
+            let n = (kwh / k).round().max(1.0);
+            ((n * k - kwh).abs() / kwh.max(1e-9), n, key)
+        })
+        .min_by(|a, b| {
+            (a.0 + 1e-6 * a.1)
+                .partial_cmp(&(b.0 + 1e-6 * b.1))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(_, n, key)| (key.clone(), n))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,5 +343,20 @@ mod tests {
     fn brand_is_the_first_word() {
         assert_eq!(brand_of("Huawei Technologies"), "huawei");
         assert_eq!(brand_of(""), "");
+    }
+
+    #[test]
+    fn battery_sizes_take_the_closest_packs() {
+        let s = vec![
+            ("7".to_owned(), 6.9),
+            ("14".to_owned(), 13.8),
+            ("21".to_owned(), 20.7),
+        ];
+        assert_eq!(closest_packs(&s, 6.7), Some(("7".to_owned(), 1.0)));
+        assert_eq!(closest_packs(&s, 13.4), Some(("14".to_owned(), 1.0)));
+        assert_eq!(closest_packs(&s, 20.1), Some(("21".to_owned(), 1.0)));
+        // 4 modules: two 14 kWh packs (rather than four 7 kWh).
+        assert_eq!(closest_packs(&s, 26.8), Some(("14".to_owned(), 2.0)));
+        assert_eq!(closest_packs(&[], 10.0), None);
     }
 }

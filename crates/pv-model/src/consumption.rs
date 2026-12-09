@@ -9,6 +9,9 @@ use crate::command::{keys, CommandError};
 use crate::ids::ComponentId;
 use crate::weather::HOURS_PER_YEAR;
 
+/// Quarter hours of a 365-day year.
+pub const QUARTERS_PER_YEAR: usize = HOURS_PER_YEAR * 4;
+
 /// Standard load profile shapes, scaled to the annual consumption.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +49,11 @@ pub enum LoadProfile {
         /// Hours that were missing and reconstructed from the same weekday and month.
         #[serde(default)]
         filled_hours: u32,
+        /// The same curve in quarter hours (35 040 values, kWh per quarter hour) when the
+        /// file had 15-minute steps or finer, else empty: the flows then keep the short
+        /// peaks an hour would average out.
+        #[serde(default)]
+        quarter_kwh: Vec<f32>,
     },
 }
 
@@ -55,9 +63,16 @@ impl LoadProfile {
             LoadProfile::Standard { annual_kwh, .. } => {
                 annual_kwh.is_finite() && (0.0..=1e9).contains(annual_kwh)
             }
-            LoadProfile::Measured { hourly_kwh, .. } => {
+            LoadProfile::Measured {
+                hourly_kwh,
+                quarter_kwh,
+                ..
+            } => {
+                let values = |v: &[f32]| v.iter().all(|x| x.is_finite() && *x >= 0.0);
                 hourly_kwh.len() == HOURS_PER_YEAR
-                    && hourly_kwh.iter().all(|x| x.is_finite() && *x >= 0.0)
+                    && values(hourly_kwh)
+                    && (quarter_kwh.is_empty()
+                        || (quarter_kwh.len() == QUARTERS_PER_YEAR && values(quarter_kwh)))
             }
         };
         ok.then_some(()).ok_or_else(|| invalid("profile"))
@@ -335,7 +350,17 @@ pub enum LoadProfileSummary {
         source: String,
         annual_kwh: f64,
         filled_hours: u32,
+        /// Step of the stored curve [min]: 15 or 60.
+        #[serde(default = "default_step_min")]
+        step_min: u32,
+        /// Highest consumption over a step [kW].
+        #[serde(default)]
+        peak_kw: f64,
     },
+}
+
+fn default_step_min() -> u32 {
+    60
 }
 
 impl From<&LoadProfile> for LoadProfileSummary {
@@ -349,11 +374,21 @@ impl From<&LoadProfile> for LoadProfileSummary {
                 source,
                 hourly_kwh,
                 filled_hours,
-            } => Self::Measured {
-                source: source.clone(),
-                annual_kwh: hourly_kwh.iter().map(|&x| f64::from(x)).sum(),
-                filled_hours: *filled_hours,
-            },
+                quarter_kwh,
+            } => {
+                let (values, per_hour) = if quarter_kwh.is_empty() {
+                    (hourly_kwh, 1.0)
+                } else {
+                    (quarter_kwh, 4.0)
+                };
+                Self::Measured {
+                    source: source.clone(),
+                    annual_kwh: hourly_kwh.iter().map(|&x| f64::from(x)).sum(),
+                    filled_hours: *filled_hours,
+                    step_min: if quarter_kwh.is_empty() { 60 } else { 15 },
+                    peak_kw: values.iter().fold(0.0f64, |m, &x| m.max(f64::from(x))) * per_hour,
+                }
+            }
         }
     }
 }
