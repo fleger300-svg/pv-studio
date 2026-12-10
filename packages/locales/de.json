@@ -210,6 +210,9 @@
     },
     "quick": {
       "invalid": "Ungültiger Wert in der Schnellsimulation: {field}."
+    },
+    "pvsyst": {
+      "invalid": "„{file}“ ist keine lesbare PVsyst-Modul- oder Wechselrichterdatei (fehlt: {field})."
     }
   },
   "hud": {
@@ -713,6 +716,24 @@
         "safetyLine": "Sicherungsseil",
         "carport": "Carport",
         "other": "Andere"
+      }
+    },
+    "pvsyst": {
+      "open": "PAN / OND importieren…",
+      "done": "Komponente aus der PVsyst-Datei „{file}“ erstellt: Sie bleibt „nicht geprüft“, bis Sie sie kontrolliert haben.",
+      "notesTitle": "Zu prüfen",
+      "notes": {
+        "verify": "Prüfen Sie die Werte mit dem Datenblatt des Herstellers und haken Sie dann „Daten geprüft“ an.",
+        "noIscCoefficient": "Kein Temperaturkoeffizient des Kurzschlussstroms: +0,05 %/K angenommen.",
+        "noPmaxCoefficient": "Kein Temperaturkoeffizient der Leistung: −0,35 %/K angenommen.",
+        "noMaxVoltage": "Keine maximale Systemspannung: 1000 V angenommen.",
+        "noFuse": "Die Datei nennt keine maximale Strangsicherung: aus dem Datenblatt übernehmen.",
+        "noMass": "Keine Masse: aus dem Datenblatt übernehmen (nötig für die Ballastierung).",
+        "noMaxCurrent": "Kein maximaler Eingangsstrom: aus dem Datenblatt übernehmen.",
+        "noShortCircuitCurrent": "Kein maximaler Kurzschlussstrom je Eingang: aus dem Datenblatt übernehmen.",
+        "unevenInputs": "{inputs} Eingänge für {mppt} MPPT: möglichst gleichmässig verteilt, tatsächliche Aufteilung prüfen.",
+        "phasesAssumed": "Phasenzahl nicht angegeben: {phases, plural, one {einphasig} other {dreiphasig}} nach der Leistung angenommen.",
+        "oneTrackerAssumed": "MPPT-Anzahl nicht angegeben: einer angenommen."
       }
     }
   },

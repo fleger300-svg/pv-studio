@@ -78,6 +78,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::component_updates,
             library::accept_updates,
             library::library_extract_datasheet,
+            library::library_import_pvsyst,
             settings::api_key_status,
             settings::set_api_key,
             settings::delete_api_key,

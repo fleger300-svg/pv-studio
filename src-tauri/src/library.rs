@@ -79,6 +79,8 @@ pub enum FileKind {
     PricingWorkbook,
     /// A measured load curve (Excel or CSV).
     LoadCurve,
+    /// A PVsyst module (`.PAN`) or inverter (`.OND`) file.
+    Pvsyst,
 }
 
 /// Asks for a file (native dialog), or takes `path` (automation).
@@ -96,6 +98,7 @@ fn pick(
         FileKind::Datasheet => dialog.add_filter("PDF", &["pdf"]),
         FileKind::PricingWorkbook => dialog.add_filter("Excel", &["xlsm", "xlsx"]),
         FileKind::LoadCurve => dialog.add_filter("Excel, CSV", &["xlsx", "xlsm", "csv", "txt"]),
+        FileKind::Pvsyst => dialog.add_filter("PVsyst", &["pan", "ond", "PAN", "OND"]),
     };
     match dialog.blocking_pick_file() {
         Some(f) => Ok(Some(f.into_path().map_err(failure)?)),
@@ -360,6 +363,44 @@ pub async fn library_pick_file(
             .unwrap_or_default(),
         base64: b64(&bytes),
     }))
+}
+
+/// A component created from a PVsyst file, with what the user should check.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PvsystImport {
+    /// The file name, as chosen.
+    pub file: String,
+    pub component: Component,
+    pub notes: Vec<pv_library::pvsyst::PvsystNote>,
+}
+
+/// Creates a module (`.PAN`) or an inverter (`.OND`) from a PVsyst file (native dialog;
+/// `path` for automation); `None` when cancelled. The component is left unverified.
+#[tauri::command]
+#[specta::specta]
+pub async fn library_import_pvsyst(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: Option<String>,
+) -> Result<Option<PvsystImport>, CommandError> {
+    let Some(path) = pick(&app, FileKind::Pvsyst, path)? else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(&path).map_err(failure)?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let (component, notes) = pv_library::pvsyst::to_component(&bytes, &name)?;
+    state.with_library(|lib| {
+        let component = lib.create(component, ChangeAuthor::Import, &format!("PVsyst {name}"))?;
+        Ok(Some(PvsystImport {
+            file: name.clone(),
+            component,
+            notes,
+        }))
+    })
 }
 
 /// Previews (`apply = false`) or imports a price list.

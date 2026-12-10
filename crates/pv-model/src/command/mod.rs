@@ -85,6 +85,8 @@ pub mod keys {
     pub const COPILOT_INVALID: &str = "errors.copilot.invalid";
     pub const COPILOT_INCOMPLETE: &str = "errors.copilot.incomplete";
     pub const COPILOT_TOO_LARGE: &str = "errors.copilot.tooLarge";
+    /// A PVsyst file (`.PAN` / `.OND`) that cannot be read.
+    pub const PVSYST_INVALID: &str = "errors.pvsyst.invalid";
     /// Site data (geo.admin.ch, MeteoSwiss).
     pub const SITE_NETWORK: &str = "errors.site.network";
     pub const SITE_NO_LOCATION: &str = "errors.site.noLocation";
@@ -179,6 +181,7 @@ pub mod keys {
         COPILOT_INVALID,
         COPILOT_INCOMPLETE,
         COPILOT_TOO_LARGE,
+        PVSYST_INVALID,
         SECRETS_FORMAT,
         SECRETS_UNAVAILABLE,
         SITE_NETWORK,

@@ -128,6 +128,11 @@ export const commands = {
 	 *  (tests). No lock is held during the network call.
 	 */
 	libraryExtractDatasheet: (path: string | null, hint: string | null, language: string) => typedError<ExtractionResult_Serialize | null, CommandError>(__TAURI_INVOKE("library_extract_datasheet", { path, hint, language })),
+	/**
+	 *  Creates a module (`.PAN`) or an inverter (`.OND`) from a PVsyst file (native dialog;
+	 *  `path` for automation); `None` when cancelled. The component is left unverified.
+	 */
+	libraryImportPvsyst: (path: string | null) => typedError<PvsystImport_Serialize | null, CommandError>(__TAURI_INVOKE("library_import_pvsyst", { path })),
 	apiKeyStatus: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("api_key_status")),
 	/**  Stores the key typed by the user in the credential store (replacing the previous one). */
 	setApiKey: (key: string) => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("set_api_key", { key })),
@@ -2757,7 +2762,9 @@ export type FileKind = "priceList" | "datasheet" |
 /**  The pricing workbook of the quote (`.xlsm`). */
 "pricingWorkbook" | 
 /**  A measured load curve (Excel or CSV). */
-"loadCurve";
+"loadCurve" | 
+/**  A PVsyst module (`.PAN`) or inverter (`.OND`) file. */
+"pvsyst";
 
 /**  Design resistance of one roof fixation [kN]. */
 export type FixationCapacity = {
@@ -4745,6 +4752,31 @@ export type PvsolImport_Serialize = {
 	notes: ImportNote[],
 	/**  `None` when PV*SOL has no results or the project cannot be simulated. */
 	comparison?: Comparison | null,
+};
+
+/**  A component created from a PVsyst file, with what the user should check. */
+export type PvsystImport = PvsystImport_Serialize | PvsystImport_Deserialize;
+
+/**  A component created from a PVsyst file, with what the user should check. */
+export type PvsystImport_Deserialize = {
+	/**  The file name, as chosen. */
+	file: string,
+	component: Component_Deserialize,
+	notes: PvsystNote[],
+};
+
+/**  A component created from a PVsyst file, with what the user should check. */
+export type PvsystImport_Serialize = {
+	/**  The file name, as chosen. */
+	file: string,
+	component: Component_Serialize,
+	notes: PvsystNote[],
+};
+
+/**  A point to check after the import: an i18n key (`library.pvsyst.notes.…`) and its values. */
+export type PvsystNote = {
+	key: string,
+	params: { [key in string]: ErrorParam },
 };
 
 /**  One PV field typed in by hand. */

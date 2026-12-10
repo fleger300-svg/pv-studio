@@ -210,6 +210,9 @@
     },
     "quick": {
       "invalid": "Invalid value in the quick simulation: {field}."
+    },
+    "pvsyst": {
+      "invalid": "“{file}” is not a readable PVsyst module or inverter file (missing: {field})."
     }
   },
   "hud": {
@@ -713,6 +716,24 @@
         "safetyLine": "Safety line",
         "carport": "Carport",
         "other": "Other"
+      }
+    },
+    "pvsyst": {
+      "open": "Import PAN / OND…",
+      "done": "Component created from the PVsyst file “{file}”: it stays marked “unverified” until you review it.",
+      "notesTitle": "Points to check",
+      "notes": {
+        "verify": "Check the values against the manufacturer’s datasheet, then tick “Data verified”.",
+        "noIscCoefficient": "No short-circuit current temperature coefficient: +0.05 %/K assumed.",
+        "noPmaxCoefficient": "No power temperature coefficient: −0.35 %/K assumed.",
+        "noMaxVoltage": "No maximum system voltage: 1000 V assumed.",
+        "noFuse": "The file gives no maximum series fuse: take it from the datasheet.",
+        "noMass": "No mass: take it from the datasheet (needed for ballast).",
+        "noMaxCurrent": "No maximum input current: take it from the datasheet.",
+        "noShortCircuitCurrent": "No maximum short-circuit current per input: take it from the datasheet.",
+        "unevenInputs": "{inputs} inputs for {mppt} MPPTs: spread as evenly as possible, check the real split.",
+        "phasesAssumed": "Number of phases not given: {phases, plural, one {single-phase} other {three-phase}} assumed from the power.",
+        "oneTrackerAssumed": "Number of MPPTs not given: one assumed."
       }
     }
   },

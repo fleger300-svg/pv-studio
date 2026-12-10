@@ -9,6 +9,7 @@ import type {
   Currency,
   ExtractionResult,
   ModuleElectrical,
+  PvsystImport_Serialize,
   PartKind_Serialize,
 } from '../bindings';
 import { api, unwrap } from '../ipc';
@@ -50,6 +51,7 @@ export function LibraryView() {
   const [importing, setImporting] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extracted, setExtracted] = useState<ExtractionResult | null>(null);
+  const [pvsyst, setPvsyst] = useState<PvsystImport_Serialize | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -77,6 +79,29 @@ export function LibraryView() {
       report(e);
     }
   };
+
+  const importPvsyst = async (path: string | null = null) => {
+    try {
+      const r = await unwrap(api.libraryImportPvsyst(path));
+      if (!r) return;
+      setPvsyst(r);
+      setDraft(null);
+      changed();
+      select(r.component.id);
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  // Automation (dev only): imports a PVsyst file by path, as the button does.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __pvImportPvsyst?: (p: string) => Promise<void> };
+    w.__pvImportPvsyst = (p) => importPvsyst(p);
+    return () => {
+      delete w.__pvImportPvsyst;
+    };
+  });
 
   return (
     <section className="library" aria-label={t('library.title')}>
@@ -145,6 +170,9 @@ export function LibraryView() {
         >
           {t('library.extract.open')}
         </Button>
+        <Button variant="secondary" onClick={() => void importPvsyst()}>
+          {t('library.pvsyst.open')}
+        </Button>
         <Button
           onClick={() => {
             setOpen(false);
@@ -207,6 +235,21 @@ export function LibraryView() {
                       <ul>
                         {extracted.warnings.map((w) => (
                           <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              )}
+              {pvsyst?.component.id === selected && (
+                <div className="library__report" role="status">
+                  <p>{t('library.pvsyst.done', { file: pvsyst.file })}</p>
+                  {pvsyst.notes.length > 0 && (
+                    <>
+                      <strong>{t('library.pvsyst.notesTitle')}</strong>
+                      <ul>
+                        {pvsyst.notes.map((n) => (
+                          <li key={n.key}>{t(n.key, n.params)}</li>
                         ))}
                       </ul>
                     </>

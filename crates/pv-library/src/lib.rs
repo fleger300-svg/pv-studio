@@ -15,6 +15,7 @@ mod components;
 mod error;
 pub mod import;
 mod prices;
+pub mod pvsyst;
 pub mod schema;
 mod search;
 pub mod seed;

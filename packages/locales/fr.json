@@ -210,6 +210,9 @@
     },
     "quick": {
       "invalid": "Valeur invalide de la simulation rapide : {field}."
+    },
+    "pvsyst": {
+      "invalid": "« {file} » n’est pas un fichier PVsyst de module ou d’onduleur lisible (manque : {field})."
     }
   },
   "hud": {
@@ -713,6 +716,24 @@
         "safetyLine": "Ligne de vie",
         "carport": "Carport",
         "other": "Autre"
+      }
+    },
+    "pvsyst": {
+      "open": "Importer PAN / OND…",
+      "done": "Composant créé depuis le fichier PVsyst « {file} » : il reste marqué « non vérifié » jusqu’à votre relecture.",
+      "notesTitle": "Points à vérifier",
+      "notes": {
+        "verify": "Contrôlez les valeurs avec la fiche technique du fabricant, puis cochez « Données vérifiées ».",
+        "noIscCoefficient": "Coefficient de température du courant de court-circuit absent : +0,05 %/K pris par défaut.",
+        "noPmaxCoefficient": "Coefficient de température de la puissance absent : −0,35 %/K pris par défaut.",
+        "noMaxVoltage": "Tension système maximale absente : 1000 V pris par défaut.",
+        "noFuse": "Le fichier ne donne pas le fusible série maximal : à reprendre de la fiche.",
+        "noMass": "Masse absente : à reprendre de la fiche (nécessaire au lestage).",
+        "noMaxCurrent": "Courant d’entrée maximal absent : à reprendre de la fiche.",
+        "noShortCircuitCurrent": "Courant de court-circuit maximal par entrée absent : à reprendre de la fiche.",
+        "unevenInputs": "{inputs} entrées pour {mppt} MPPT : réparties au mieux, vérifiez la répartition réelle.",
+        "phasesAssumed": "Nombre de phases non indiqué : {phases, plural, one {monophasé} other {triphasé}} supposé d’après la puissance.",
+        "oneTrackerAssumed": "Nombre de MPPT non indiqué : un seul supposé."
       }
     }
   },
