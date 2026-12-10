@@ -72,6 +72,27 @@ fn ballast_plan_of_reference_b() {
         .filter(|i| matches!(i, PlanItem::Poly { layer: l, .. } if l == layer::EDGE_ZONE))
         .count();
     assert!(hatch > 10, "edge zone hatched ({hatch})");
+    // Flat roof: a section at the end of every line of modules, with the side it faces;
+    // dimensions of the roof and of the field.
+    let count = |l: &str| {
+        sheet
+            .items
+            .iter()
+            .filter(|i| match i {
+                PlanItem::Poly { layer, .. }
+                | PlanItem::Circle { layer, .. }
+                | PlanItem::Text { layer, .. }
+                | PlanItem::Shape { layer, .. } => layer == l,
+            })
+            .count()
+    };
+    assert!(count(pv_cad::annot::layer::SECTION) > 0);
+    assert!(sheet.items.iter().any(|i| matches!(
+        i,
+        PlanItem::Text { text: PlanText::Key { key, .. }, .. }
+            if key == "stringPlan.cardinal.E" || key == "stringPlan.cardinal.W"
+    )));
+    assert!(count(pv_cad::annot::layer::DIMENSIONS) > 0);
     assert!(sheet.items.iter().any(|i| matches!(
         i,
         PlanItem::Text { text: PlanText::Key { key, .. }, .. } if key == "stringPlan.ballastPlan"

@@ -310,6 +310,10 @@ pub fn ballast_plan(
         });
     }
 
+    crate::annot::sections(&mut pen, &base, project, &ballasted);
+    crate::annot::dc_runs(&mut pen, &base, project);
+    crate::annot::dimensions(&mut pen, &base, project);
+
     // Field tables.
     let row = 5.5;
     let mut y = 40.0;

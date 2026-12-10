@@ -1781,7 +1781,9 @@
       "ballastFields": "Champs lestés",
       "noBallast": "Aucun champ lesté (système est-ouest sur toit plat) : rien à lester.",
       "blocks": "{count, plural, one {# pierre} other {# pierres}} · {kg} kg",
-      "ballastTotal": "Total : {count, plural, one {# pierre} other {# pierres}}, {kg} kg"
+      "ballastTotal": "Total : {count, plural, one {# pierre} other {# pierres}}, {kg} kg",
+      "layers": "Calques",
+      "noCables": "Pas de câbles DC : placez l’onduleur dans la scène (onglet Raccordement) pour tracer les câbles."
     },
     "inverter": "Onduleur {n} : {model}",
     "mppt": "MPPT{n}",
@@ -1816,6 +1818,36 @@
     "oneBlock": "1 pierre",
     "twoBlocks": "2 pierres",
     "threeBlocks": "3 pierres et plus",
-    "edgeZone": "Zone de bord (e/10 = {m} m)"
+    "edgeZone": "Zone de bord (e/10 = {m} m)",
+    "layers": {
+      "PV-ROOF": "Toiture",
+      "PV-MODULES": "Modules",
+      "PV-STRING-COLOR": "Modules (couleur de string)",
+      "PV-UNUSED-MODULES": "Modules non raccordés",
+      "PV-STRING-WIRING": "Câblage des strings",
+      "PV-POLARITY": "Bornes + / −",
+      "PV-STRING-LABELS": "Repères des strings",
+      "PV-TABLE": "Tableaux",
+      "PV-NORTH": "Nord",
+      "PV-FRAME": "Cadre et cartouche",
+      "PV-TEXT": "Textes",
+      "PV-LOGO": "Logo",
+      "PV-BALLAST": "Pierres de lestage",
+      "PV-EDGE-ZONE": "Zone de bord",
+      "PV-SECTION": "Coupes des panneaux",
+      "PV-DC-CABLES": "Câbles DC",
+      "PV-INVERTER": "Onduleurs",
+      "PV-DIMENSIONS": "Cotes (cm)"
+    },
+    "cardinal": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SO",
+      "W": "O",
+      "NW": "NO"
+    }
   }
 }

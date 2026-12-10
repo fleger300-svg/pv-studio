@@ -103,6 +103,12 @@ await waitFor(
 const html = await page.locator('.nibt__drawing').innerHTML();
 check(!html.includes('stringPlan.'), 'every text translated');
 check(html.includes('Zone de bord') && html.includes('3 pierres et plus'), 'legend');
+check(html.includes('>E<') && html.includes('>O<'), 'sections marked E / O');
+// Dimensions are a layer: off, then on again.
+const dims = page.getByRole('switch', { name: 'Cotes (cm)', exact: true });
+await dims.click();
+check((await dims.getAttribute('aria-checked')) === 'false', 'dimensions hidden');
+await dims.click();
 await page.screenshot({ path: path.join(out, 's7-ballast-plan-1-view.png') });
 await page
   .locator('.nibt__drawing')

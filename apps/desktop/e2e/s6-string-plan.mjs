@@ -46,6 +46,21 @@ const s1 = await waitFor(
 const nStrings = s1.wiring.strings.length;
 check(true, `${nStrings} strings on ${s1.wiring.inverters[0]?.name}`);
 
+// Inverter placed at a corner of the building: the plan draws the DC runs to it.
+const b = s1.buildings[0];
+const corner = b.footprint[0] ?? [0, 0];
+const placedAt = [b.origin[0] + corner[0], b.origin[1] + corner[1], 0];
+await invoke(page, 'apply_command', {
+  cmd: {
+    type: 'SetWiring',
+    wiring: {
+      ...s1.wiring,
+      inverters: s1.wiring.inverters.map((i) => ({ ...i, position: placedAt })),
+    },
+  },
+});
+await reload();
+
 const plan = await invoke(page, 'string_plan', {
   title: { date: '10.12.2026', author: 'e2e', projectNo: 'P-1', index: 'A', description: '' },
 });
@@ -58,6 +73,12 @@ check(fills.length === strung, `${fills.length} modules coloured`);
 check(new Set(plan.strings.map((s) => s.color)).size === nStrings, 'one colour per string');
 const wires = plan.items.filter((i) => i.type === 'poly' && i.layer === 'PV-STRING-WIRING');
 check(wires.length === nStrings, 'one wire per string');
+const runs = plan.items.filter((i) => i.type === 'poly' && i.layer === 'PV-DC-CABLES');
+check(runs.length === 2 * nStrings, `${runs.length} DC runs (+ and − per string)`);
+check(
+  plan.items.some((i) => i.layer === 'PV-DIMENSIONS' && i.type === 'text'),
+  'dimensions',
+);
 
 await page.getByRole('button', { name: 'Plans', exact: true }).click();
 await page.getByRole('heading', { name: 'Plans' }).waitFor();
@@ -80,6 +101,16 @@ await waitFor(
   'project number on the sheet',
 );
 check(true, 'project number on the sheet');
+// Layers: switching « Câbles DC » off hides them in the preview and switches the layer off
+// in the DXF.
+const cables = page.getByRole('switch', { name: 'Câbles DC', exact: true });
+check((await cables.getAttribute('aria-checked')) === 'true', 'DC cables shown');
+const redRuns = async () =>
+  ((await page.locator('.nibt__drawing').innerHTML()).match(/stroke="#D21414"/g) ?? []).length;
+const before = await redRuns();
+await cables.click();
+await waitFor(page, async () => ((await redRuns()) < before ? 1 : null), 'cables hidden');
+check(true, 'DC cables hidden in the preview');
 await page.screenshot({ path: path.join(out, 's6-string-plan-1-view.png') });
 await page
   .locator('.nibt__drawing')
@@ -96,5 +127,12 @@ check(
   'one SOLID fill per strung module',
 );
 check(dxfText.includes('YS-2026-042'), 'DXF title block');
+check(dxfText.includes('2\nPV-DC-CABLES\n70\n0\n62\n-7\n'), 'DXF: cables layer switched off');
+check(
+  (dxfText.match(/0\nPOLYLINE\n8\nPV-DC-CABLES\n/g) ?? []).length === 2 * nStrings,
+  'DXF keeps the cables',
+);
+await cables.click();
+check((await cables.getAttribute('aria-checked')) === 'true', 'DC cables shown again');
 check(fs.readFileSync(svg, 'utf8').startsWith('<svg'), 'SVG');
 await browser.close();

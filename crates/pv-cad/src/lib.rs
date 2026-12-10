@@ -14,6 +14,7 @@
 //! | `FIXATION` | roof fixations (circles Ø 6 cm) | 6 (magenta) |
 //! | `TEXT` | names of buildings and faces | 7 |
 
+pub mod annot;
 pub mod ballast;
 mod logo;
 pub mod strings;

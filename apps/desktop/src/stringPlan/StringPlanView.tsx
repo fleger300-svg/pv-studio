@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
-import { Button, Panel } from '@pv/ui';
+import { Button, Panel, Toggle } from '@pv/ui';
 import type {
   BallastSheet_Serialize,
   PlanTitle_Deserialize,
@@ -11,7 +11,7 @@ import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
-import { PLAN_LAYERS, toDxf, toSvg } from './model';
+import { sheetLayers, toDxf, toSvg } from './model';
 
 /** String plan view state (UI only). */
 export type PlanKind = 'strings' | 'ballast';
@@ -41,6 +41,17 @@ function report(e: unknown) {
 type TitleFields = Pick<PlanTitle_Deserialize, 'author' | 'projectNo' | 'index' | 'description'>;
 
 const AUTHOR_KEY = 'pv.stringPlan.author';
+const hiddenKey = (kind: PlanKind) => `pv.plans.hidden.${kind}`;
+
+/** Layers switched off on a kind of plan (remembered for every project). */
+function loadHidden(kind: PlanKind): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(hiddenKey(kind)) ?? '[]') as unknown;
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
 const projectKey = (id: string) => `pv.stringPlan.title.${id}`;
 
 /** Title-block fields: the author is remembered for every project, the rest per project. */
@@ -107,16 +118,28 @@ export function StringPlanView() {
   }, [open, summary, fields, kind]);
 
   const sheet = kind === 'strings' ? plan : ballast;
+  const [hiddenByKind, setHiddenByKind] = useState<Record<PlanKind, Set<string>>>(() => ({
+    strings: loadHidden('strings'),
+    ballast: loadHidden('ballast'),
+  }));
+  const hidden = hiddenByKind[kind];
+  const setLayer = (layer: string, shown: boolean) => {
+    const next = new Set(hidden);
+    if (shown) next.delete(layer);
+    else next.add(layer);
+    localStorage.setItem(hiddenKey(kind), JSON.stringify([...next]));
+    setHiddenByKind({ ...hiddenByKind, [kind]: next });
+  };
   const svg = useMemo(
-    () => (sheet ? toSvg(sheet, t) : ''),
+    () => (sheet ? toSvg(sheet, t, hidden) : ''),
     // The texts follow the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sheet, t, i18n.language],
+    [sheet, t, i18n.language, hidden],
   );
 
   const save = async (format: 'dxf' | 'svg', path: string | null = null) => {
     if (!sheet || !summary) return;
-    const text = format === 'dxf' ? toDxf(sheet, t, PLAN_LAYERS) : svg;
+    const text = format === 'dxf' ? toDxf(sheet, t, sheetLayers(sheet), hidden) : svg;
     const name = t(kind === 'strings' ? 'stringPlan.ui.fileName' : 'stringPlan.ui.ballastFileName');
     try {
       const saved = await unwrap(
@@ -217,6 +240,23 @@ export function StringPlanView() {
             </Panel>
           )}
           {kind === 'ballast' && ballast && <BallastFields sheet={ballast} />}
+          {sheet && (
+            <Panel title={t('stringPlan.ui.layers')}>
+              {sheetLayers(sheet).map((l) => (
+                <Toggle
+                  key={l}
+                  label={t(`stringPlan.layers.${l}`, { defaultValue: l })}
+                  checked={!hidden.has(l)}
+                  onChange={(v) => {
+                    setLayer(l, v);
+                  }}
+                />
+              ))}
+              {!sheetLayers(sheet).includes('PV-DC-CABLES') && (
+                <p className="quote__note">{t('stringPlan.ui.noCables')}</p>
+              )}
+            </Panel>
+          )}
         </div>
         <div className="quote__main">
           {sheet && (

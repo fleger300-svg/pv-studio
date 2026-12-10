@@ -1781,7 +1781,9 @@
       "ballastFields": "Ballastierte Felder",
       "noBallast": "Kein ballastiertes Feld (Ost-West-System auf Flachdach): nichts zu ballastieren.",
       "blocks": "{count, plural, one {# Stein} other {# Steine}} · {kg} kg",
-      "ballastTotal": "Total: {count, plural, one {# Stein} other {# Steine}}, {kg} kg"
+      "ballastTotal": "Total: {count, plural, one {# Stein} other {# Steine}}, {kg} kg",
+      "layers": "Ebenen",
+      "noCables": "Keine DC-Kabel: den Wechselrichter in der Szene platzieren (Register Verkabelung), um die Kabel zu zeichnen."
     },
     "inverter": "Wechselrichter {n}: {model}",
     "mppt": "MPPT{n}",
@@ -1816,6 +1818,36 @@
     "oneBlock": "1 Stein",
     "twoBlocks": "2 Steine",
     "threeBlocks": "3 Steine und mehr",
-    "edgeZone": "Randzone (e/10 = {m} m)"
+    "edgeZone": "Randzone (e/10 = {m} m)",
+    "layers": {
+      "PV-ROOF": "Dach",
+      "PV-MODULES": "Module",
+      "PV-STRING-COLOR": "Module (Stringfarbe)",
+      "PV-UNUSED-MODULES": "Nicht angeschlossene Module",
+      "PV-STRING-WIRING": "Stringverkabelung",
+      "PV-POLARITY": "Anschlüsse + / −",
+      "PV-STRING-LABELS": "Stringbezeichnungen",
+      "PV-TABLE": "Tabellen",
+      "PV-NORTH": "Norden",
+      "PV-FRAME": "Rahmen und Plankopf",
+      "PV-TEXT": "Texte",
+      "PV-LOGO": "Logo",
+      "PV-BALLAST": "Ballaststeine",
+      "PV-EDGE-ZONE": "Randzone",
+      "PV-SECTION": "Modulschnitte",
+      "PV-DC-CABLES": "DC-Kabel",
+      "PV-INVERTER": "Wechselrichter",
+      "PV-DIMENSIONS": "Masse (cm)"
+    },
+    "cardinal": {
+      "N": "N",
+      "NE": "NO",
+      "E": "O",
+      "SE": "SO",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    }
   }
 }

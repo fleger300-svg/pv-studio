@@ -164,6 +164,8 @@ pub enum PlanItem {
         color: String,
         bold: bool,
         text: PlanText,
+        /// Degrees, counter-clockwise as seen on the sheet (0: horizontal).
+        angle: f64,
     },
 }
 
@@ -276,6 +278,31 @@ impl Pen {
             color: color.into(),
             bold,
             text,
+            angle: 0.0,
+        });
+    }
+
+    /// A text turned by `angle` degrees (counter-clockwise as seen on the sheet).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn text_angle(
+        &mut self,
+        layer: &str,
+        at: [f64; 2],
+        size: f64,
+        anchor: PlanAnchor,
+        color: &str,
+        angle: f64,
+        text: PlanText,
+    ) {
+        self.items.push(PlanItem::Text {
+            layer: layer.into(),
+            at,
+            size,
+            anchor,
+            color: color.into(),
+            bold: false,
+            text,
+            angle,
         });
     }
 
@@ -421,10 +448,17 @@ impl Base {
             .collect();
         let mut lo = [f64::INFINITY; 2];
         let mut hi = [f64::NEG_INFINITY; 2];
+        let inverters: Vec<[f64; 2]> = project
+            .wiring
+            .inverters
+            .iter()
+            .filter_map(|i| i.position.map(|p| [p[0], p[1]]))
+            .collect();
         for p in faces
             .iter()
             .flat_map(|f| f.1.iter())
             .chain(placed.values().flat_map(|m: &Placed| m.corners.iter()))
+            .chain(inverters.iter())
         {
             for k in 0..2 {
                 lo[k] = lo[k].min(p[k]);
@@ -695,6 +729,9 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             );
         }
     }
+
+    crate::annot::dc_runs(&mut pen, &base, project);
+    crate::annot::dimensions(&mut pen, &base, project);
 
     // Inverter tables.
     let rows: usize = project.wiring.inverters.len() * 2 + drawn.len();

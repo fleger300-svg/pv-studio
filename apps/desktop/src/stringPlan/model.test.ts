@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { StringPlan_Serialize } from '../bindings';
-import { aciRgb, nearestAci, PLAN_LAYERS, scanFill, toDxf, toSvg } from './model';
+import { aciRgb, nearestAci, PLAN_LAYERS, scanFill, sheetLayers, toDxf, toSvg } from './model';
 
 const t = ((key: string, p?: Record<string, unknown>) =>
   p && 'kwp' in p ? `${String(p.kwp)} kWc` : key) as unknown as TFunction;
@@ -36,6 +36,7 @@ const plan: StringPlan_Serialize = {
       color: '#000000',
       bold: false,
       text: { kind: 'key', key: 'stringPlan.kwp', params: { kwp: 9.8 } },
+      angle: 0,
     },
     {
       type: 'text',
@@ -46,6 +47,7 @@ const plan: StringPlan_Serialize = {
       color: '#000000',
       bold: true,
       text: { kind: 'plain', value: 'Bâtiment' },
+      angle: 90,
     },
   ],
 };
@@ -83,6 +85,18 @@ describe('string plan drawing', () => {
     expect(svg).toContain('fill="#D7263D"');
     expect(svg).toContain('9.8 kWc');
     expect(svg).toContain('font-weight="bold"');
+    expect(svg).toContain('rotate(-90 50 60)');
+  });
+
+  it('hides layers: left out of the SVG, switched off in the DXF', () => {
+    const hidden = new Set(['PV-POLARITY']);
+    expect(toSvg(plan, t, hidden)).not.toContain('<circle');
+    const dxf = toDxf(plan, t, sheetLayers(plan), hidden);
+    expect(dxf).toContain('2\nPV-POLARITY\n70\n0\n62\n-7\n');
+    expect(dxf).toContain('2\nPV-TEXT\n70\n0\n62\n7\n');
+    expect(dxf).toContain('0\nCIRCLE\n8\nPV-POLARITY');
+    expect(dxf).toContain('\n50\n90.0000\n');
+    expect(sheetLayers(plan)).toEqual(['PV-STRING-COLOR', 'PV-POLARITY', 'PV-TEXT']);
   });
 
   it('writes DXF R12 with solids, donuts and escaped texts', () => {

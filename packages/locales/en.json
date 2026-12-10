@@ -1781,7 +1781,9 @@
       "ballastFields": "Ballasted fields",
       "noBallast": "No ballasted field (east-west system on a flat roof): nothing to ballast.",
       "blocks": "{count, plural, one {# block} other {# blocks}} · {kg} kg",
-      "ballastTotal": "Total: {count, plural, one {# block} other {# blocks}}, {kg} kg"
+      "ballastTotal": "Total: {count, plural, one {# block} other {# blocks}}, {kg} kg",
+      "layers": "Layers",
+      "noCables": "No DC cables: place the inverter in the scene (Wiring tab) to draw the cables."
     },
     "inverter": "Inverter {n}: {model}",
     "mppt": "MPPT{n}",
@@ -1816,6 +1818,36 @@
     "oneBlock": "1 block",
     "twoBlocks": "2 blocks",
     "threeBlocks": "3 blocks or more",
-    "edgeZone": "Edge zone (e/10 = {m} m)"
+    "edgeZone": "Edge zone (e/10 = {m} m)",
+    "layers": {
+      "PV-ROOF": "Roof",
+      "PV-MODULES": "Modules",
+      "PV-STRING-COLOR": "Modules (string colour)",
+      "PV-UNUSED-MODULES": "Unconnected modules",
+      "PV-STRING-WIRING": "String wiring",
+      "PV-POLARITY": "+ / − terminals",
+      "PV-STRING-LABELS": "String labels",
+      "PV-TABLE": "Tables",
+      "PV-NORTH": "North",
+      "PV-FRAME": "Frame and title block",
+      "PV-TEXT": "Texts",
+      "PV-LOGO": "Logo",
+      "PV-BALLAST": "Ballast blocks",
+      "PV-EDGE-ZONE": "Edge zone",
+      "PV-SECTION": "Module sections",
+      "PV-DC-CABLES": "DC cables",
+      "PV-INVERTER": "Inverters",
+      "PV-DIMENSIONS": "Dimensions (cm)"
+    },
+    "cardinal": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    }
   }
 }

@@ -1,0 +1,435 @@
+//! Optional layers shared by the house sheets (shown or hidden in the view, switched off in
+//! the DXF like AutoCAD layers):
+//!
+//! - `PV-DC-CABLES` / `PV-INVERTER`: each string's + and − run to its placed inverter, along
+//!   the axis-routed path the cabling measures (x, then y), and the inverter symbol;
+//! - `PV-DIMENSIONS`: roof face edges, field extents and the field's distance to the roof
+//!   edges, in centimetres (Plan2);
+//! - `PV-SECTION`: on flat roofs, the section of a module on its structure at the end of each
+//!   line of modules (base rail, legs, tilted module, ballast block on ballasted systems) with
+//!   the side it faces; heights ×2 for legibility.
+
+use pv_model::{ArrayId, ModuleState, Project};
+
+use crate::strings::{Base, Pen, PlanAnchor, PlanText, INK, MINUS, PLUS, WHITE};
+
+/// Layer names.
+pub mod layer {
+    pub const DC_CABLES: &str = "PV-DC-CABLES";
+    pub const INVERTER: &str = "PV-INVERTER";
+    pub const DIMENSIONS: &str = "PV-DIMENSIONS";
+    pub const SECTION: &str = "PV-SECTION";
+}
+
+const DIM_INK: &str = "#404040";
+const SECTION_MODULE: &str = "#7FA7E0";
+const SECTION_STEEL: &str = "#8A8F98";
+const SECTION_BLOCK: &str = "#B0B0B0";
+/// Height exaggeration of the sections.
+pub const SECTION_HEIGHT_SCALE: f64 = 2.0;
+
+fn add(a: [f64; 2], b: [f64; 2]) -> [f64; 2] {
+    [a[0] + b[0], a[1] + b[1]]
+}
+
+fn scale(a: [f64; 2], k: f64) -> [f64; 2] {
+    [a[0] * k, a[1] * k]
+}
+
+fn dot(a: [f64; 2], b: [f64; 2]) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+
+/// DC runs of every string whose inverter is placed; the number of strings drawn.
+pub(crate) fn dc_runs(pen: &mut Pen, base: &Base, project: &Project) -> usize {
+    let mut drawn = 0;
+    for inv in &project.wiring.inverters {
+        let Some(p) = inv.position else {
+            continue;
+        };
+        let target = [p[0], p[1]];
+        for s in project
+            .wiring
+            .strings
+            .iter()
+            .filter(|s| s.inverter == inv.id)
+        {
+            let ends = [s.modules.first(), s.modules.last()]
+                .map(|m| m.and_then(|r| base.placed.get(r)).map(|m| m.centre));
+            let [Some(first), Some(last)] = ends else {
+                continue;
+            };
+            for (from, colour, shift) in [(first, PLUS, 0.0), (last, MINUS, 0.6)] {
+                let path: Vec<[f64; 2]> = [from, [target[0], from[1]], target]
+                    .iter()
+                    .map(|q| add(base.sheet(*q), [shift, shift]))
+                    .collect();
+                pen.poly(layer::DC_CABLES, path, false, Some(colour), None, 0.3);
+            }
+            drawn += 1;
+        }
+        let c = base.sheet(target);
+        pen.rect(
+            layer::INVERTER,
+            c[0] - 5.0,
+            c[1] - 3.0,
+            10.0,
+            6.0,
+            Some(WHITE),
+        );
+        pen.text_full(
+            layer::INVERTER,
+            [c[0], c[1] + 0.9],
+            2.2,
+            PlanAnchor::Middle,
+            INK,
+            true,
+            PlanText::plain(inv.name.clone()),
+        );
+    }
+    drawn
+}
+
+/// A dimension from `a` to `b` (sheet mm), `off` mm along the unit normal `n` (0: on the
+/// measured line itself, no extension lines), labelled `text`.
+fn dim(pen: &mut Pen, a: [f64; 2], b: [f64; 2], n: [f64; 2], off: f64, text: String) {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l = dx.hypot(dy);
+    if l < 1.0 {
+        return;
+    }
+    let d = [dx / l, dy / l];
+    let (pa, pb) = (add(a, scale(n, off)), add(b, scale(n, off)));
+    if off > 0.0 {
+        for (from, to) in [(a, pa), (b, pb)] {
+            pen.poly(
+                layer::DIMENSIONS,
+                vec![add(from, scale(n, 0.8)), add(to, scale(n, 1.0))],
+                false,
+                Some(DIM_INK),
+                None,
+                0.13,
+            );
+        }
+    }
+    pen.poly(
+        layer::DIMENSIONS,
+        vec![pa, pb],
+        false,
+        Some(DIM_INK),
+        None,
+        0.18,
+    );
+    let tick = scale(add(d, n), 0.7 / std::f64::consts::SQRT_2);
+    for p in [pa, pb] {
+        pen.poly(
+            layer::DIMENSIONS,
+            vec![add(p, scale(tick, -1.0)), add(p, tick)],
+            false,
+            Some(DIM_INK),
+            None,
+            0.3,
+        );
+    }
+    // Readable: the text never upside down.
+    let mut angle = (-dy).atan2(dx).to_degrees();
+    if angle > 90.0 {
+        angle -= 180.0;
+    } else if angle <= -90.0 {
+        angle += 180.0;
+    }
+    let mid = scale(add(pa, pb), 0.5);
+    // Above the line as read.
+    let rad = angle.to_radians();
+    let up = [-rad.sin(), -rad.cos()];
+    pen.text_angle(
+        layer::DIMENSIONS,
+        add(mid, scale(up, 0.7)),
+        2.0,
+        PlanAnchor::Middle,
+        DIM_INK,
+        angle,
+        PlanText::plain(text),
+    );
+}
+
+fn inside(poly: &[[f64; 2]], p: [f64; 2]) -> bool {
+    let mut c = false;
+    let n = poly.len();
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + 1) % n]);
+        if (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]
+        {
+            c = !c;
+        }
+    }
+    c
+}
+
+/// Distance from `o` along unit `d` to the first edge of `poly` (plan metres).
+fn ray_hit(poly: &[[f64; 2]], o: [f64; 2], d: [f64; 2]) -> Option<f64> {
+    let n = poly.len();
+    let mut best: Option<f64> = None;
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + 1) % n]);
+        let e = [b[0] - a[0], b[1] - a[1]];
+        let den = d[0] * e[1] - d[1] * e[0];
+        if den.abs() < 1e-12 {
+            continue;
+        }
+        let w = [a[0] - o[0], a[1] - o[1]];
+        let t = (w[0] * e[1] - w[1] * e[0]) / den;
+        let u = (w[0] * d[1] - w[1] * d[0]) / den;
+        if t > 1e-6 && (-1e-9..=1.0 + 1e-9).contains(&u) {
+            best = Some(best.map_or(t, |x: f64| x.min(t)));
+        }
+    }
+    best
+}
+
+fn cm(m: f64) -> String {
+    format!("{:.0}", m * 100.0)
+}
+
+/// Dimensions of the roof faces and of the fields (centimetres).
+pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
+    for (_, ring) in &base.faces {
+        let paper: Vec<[f64; 2]> = ring.iter().map(|p| base.sheet(*p)).collect();
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            if len < 0.3 {
+                continue;
+            }
+            let (pa, pb) = (paper[i], paper[(i + 1) % paper.len()]);
+            let (dx, dy) = (pb[0] - pa[0], pb[1] - pa[1]);
+            let l = dx.hypot(dy);
+            if l < 1e-9 {
+                continue;
+            }
+            let mut n = [dy / l, -dx / l];
+            let mid = scale(add(pa, pb), 0.5);
+            if inside(&paper, add(mid, scale(n, 0.5))) {
+                n = scale(n, -1.0);
+            }
+            dim(pen, pa, pb, n, 5.0, cm(len));
+        }
+    }
+    for a in &project.arrays {
+        let corners: Vec<[f64; 2]> = base
+            .placed
+            .iter()
+            .filter(|(r, _)| r.array == a.id)
+            .flat_map(|(_, m)| m.corners)
+            .collect();
+        if corners.is_empty() {
+            continue;
+        }
+        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for p in &corners {
+            for k in 0..2 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        // Extents, outside the field (north and west).
+        dim(
+            pen,
+            base.sheet([lo[0], hi[1]]),
+            base.sheet([hi[0], hi[1]]),
+            [0.0, -1.0],
+            3.0,
+            cm(hi[0] - lo[0]),
+        );
+        dim(
+            pen,
+            base.sheet([lo[0], lo[1]]),
+            base.sheet([lo[0], hi[1]]),
+            [-1.0, 0.0],
+            3.0,
+            cm(hi[1] - lo[1]),
+        );
+        // Distance to the roof edge on each side.
+        let Some((_, ring)) = base.faces.iter().find(|(f, _)| *f == a.roof_face_id) else {
+            continue;
+        };
+        let cx = (lo[0] + hi[0]) / 2.0;
+        let cy = (lo[1] + hi[1]) / 2.0;
+        for (o, d) in [
+            ([cx, hi[1]], [0.0, 1.0]),
+            ([cx, lo[1]], [0.0, -1.0]),
+            ([hi[0], cy], [1.0, 0.0]),
+            ([lo[0], cy], [-1.0, 0.0]),
+        ] {
+            if let Some(t) = ray_hit(ring, o, d).filter(|t| *t > 0.05) {
+                let (pa, pb) = (base.sheet(o), base.sheet(add(o, scale(d, t))));
+                // Normal on paper: the axis turned a quarter.
+                let n = [d[1], d[0]];
+                dim(pen, pa, pb, n, 0.0, cm(t));
+            }
+        }
+    }
+}
+
+const CARDINALS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/// Cardinal key of an azimuth (0 north, 90 east).
+#[must_use]
+pub fn cardinal(az: f64) -> &'static str {
+    let i = (az.rem_euclid(360.0) / 45.0).round() as usize % 8;
+    CARDINALS[i]
+}
+
+/// Sections at the end of each line of modules of the fields on flat faces (< 5°).
+/// `ballasted`: fields drawn with a ballast block.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn sections(pen: &mut Pen, base: &Base, project: &Project, ballasted: &[ArrayId]) {
+    for a in &project.arrays {
+        let Some(face) = project.roof_faces.iter().find(|f| f.id == a.roof_face_id) else {
+            continue;
+        };
+        if face.tilt_deg >= 5.0 {
+            continue;
+        }
+        let refs: Vec<_> = base
+            .placed
+            .iter()
+            .filter(|(r, _)| r.array == a.id)
+            .collect();
+        if refs.is_empty()
+            || !project
+                .modules
+                .iter()
+                .any(|m| m.array_id == a.id && m.state == ModuleState::Active)
+        {
+            continue;
+        }
+        let az = face.azimuth_deg + a.azimuth_offset_deg;
+        let f = [az.to_radians().sin(), az.to_radians().cos()];
+        // Along the lines, pointing up the sheet (north first, then east).
+        let mut r = [-f[1], f[0]];
+        if r[1] < -1e-9 || (r[1].abs() <= 1e-9 && r[0] < 0.0) {
+            r = scale(r, -1.0);
+        }
+        let first = refs[0].1;
+        let along: Vec<f64> = first.corners.iter().map(|p| dot(*p, f)).collect();
+        let depth = along.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+            - along.iter().copied().fold(f64::INFINITY, f64::min);
+        let tilt = a.tilt_on_roof_deg.to_radians();
+        let rise = if tilt.cos() > 1e-6 {
+            depth * tilt.tan()
+        } else {
+            0.0
+        };
+        // Lines: modules with the same position across them.
+        let mut lines: std::collections::BTreeMap<i64, Vec<&crate::strings::Placed>> =
+            std::collections::BTreeMap::new();
+        for (_, m) in &refs {
+            let key = (dot(m.centre, f) / 0.05).round() as i64;
+            lines.entry(key).or_default().push(m);
+        }
+        let k = SECTION_HEIGHT_SCALE;
+        let block = ballasted.contains(&a.id);
+        let last = lines.len().saturating_sub(1);
+        for (li, ms) in lines.values().enumerate() {
+            let s0 = ms.iter().map(|m| dot(m.centre, f)).sum::<f64>() / ms.len() as f64;
+            let end = ms
+                .iter()
+                .flat_map(|m| m.corners.iter())
+                .map(|p| dot(*p, r))
+                .fold(f64::NEG_INFINITY, f64::max)
+                + 0.5;
+            let at = |s: f64, t: f64| base.sheet(add(scale(f, s0 + s), scale(r, end + t * k)));
+            let h = depth / 2.0;
+            let h0 = 0.12;
+            let rail = 0.04;
+            // Base rail.
+            pen.poly(
+                layer::SECTION,
+                vec![
+                    at(-h - 0.05, 0.0),
+                    at(h + 0.05, 0.0),
+                    at(h + 0.05, rail),
+                    at(-h - 0.05, rail),
+                ],
+                true,
+                Some(INK),
+                Some(SECTION_STEEL),
+                0.1,
+            );
+            // Legs: low (front) and high (rear) edges.
+            let low = h0;
+            let high = h0 + rise;
+            for (s, top) in [(h - 0.08, low), (-h + 0.08, high - 0.08 * tilt.tan())] {
+                pen.poly(
+                    layer::SECTION,
+                    vec![at(s, rail), at(s, top)],
+                    false,
+                    Some(INK),
+                    None,
+                    0.2,
+                );
+            }
+            // Module, facing `f`: low edge on the +f side.
+            let th = 0.04;
+            pen.poly(
+                layer::SECTION,
+                vec![at(h, low), at(-h, high), at(-h, high + th), at(h, low + th)],
+                true,
+                Some(INK),
+                Some(SECTION_MODULE),
+                0.12,
+            );
+            if block {
+                pen.poly(
+                    layer::SECTION,
+                    vec![
+                        at(-0.2, rail),
+                        at(0.2, rail),
+                        at(0.2, rail + 0.1),
+                        at(-0.2, rail + 0.1),
+                    ],
+                    true,
+                    Some(INK),
+                    Some(SECTION_BLOCK),
+                    0.1,
+                );
+            }
+            // The side it faces, once per field: beyond its outermost line on that side.
+            if li == last {
+                pen.text_full(
+                    layer::SECTION,
+                    add(at(h + 0.6, h0), [0.0, 0.8]),
+                    2.2,
+                    PlanAnchor::Middle,
+                    INK,
+                    true,
+                    PlanText::key(&format!("cardinal.{}", cardinal(az))),
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cardinal_points() {
+        assert_eq!(cardinal(90.0), "E");
+        assert_eq!(cardinal(270.0), "W");
+        assert_eq!(cardinal(180.0 + 90.0 + 360.0), "W");
+        assert_eq!(cardinal(-90.0), "W");
+        assert_eq!(cardinal(10.0), "N");
+    }
+
+    #[test]
+    fn ray_hits_the_nearest_edge() {
+        let sq = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+        assert!((ray_hit(&sq, [5.0, 5.0], [1.0, 0.0]).unwrap() - 5.0).abs() < 1e-9);
+        assert!((ray_hit(&sq, [2.0, 5.0], [-1.0, 0.0]).unwrap() - 2.0).abs() < 1e-9);
+        assert!(inside(&sq, [5.0, 5.0]) && !inside(&sq, [11.0, 5.0]));
+    }
+}

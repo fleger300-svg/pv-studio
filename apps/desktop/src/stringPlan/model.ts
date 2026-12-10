@@ -20,12 +20,12 @@ function n(v: number): string {
 const ANCHOR = { start: 'start', middle: 'middle', end: 'end' } as const;
 
 /** The sheet as a standalone SVG document (millimetres). */
-export function toSvg(d: Sheet, t: TFunction): string {
+export function toSvg(d: Sheet, t: TFunction, hidden: ReadonlySet<string> = new Set()): string {
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${n(d.width)}mm" height="${n(d.height)}mm" viewBox="0 0 ${n(d.width)} ${n(d.height)}" font-family="Arial, Helvetica, sans-serif">`,
     `<rect x="0" y="0" width="${n(d.width)}" height="${n(d.height)}" fill="#ffffff"/>`,
   ];
-  for (const it of d.items) out.push(itemSvg(it, t));
+  for (const it of d.items) if (!hidden.has(it.layer)) out.push(itemSvg(it, t));
   out.push('</svg>');
   return out.join('\n');
 }
@@ -45,8 +45,12 @@ function itemSvg(it: PlanItem, t: TFunction): string {
     }
     case 'circle':
       return `<circle cx="${n(it.c[0])}" cy="${n(it.c[1])}" r="${n(it.r)}" fill="${it.fill ?? 'none'}" stroke="${it.stroke ?? 'none'}" stroke-width="0.2"/>`;
-    case 'text':
-      return `<text x="${n(it.at[0])}" y="${n(it.at[1])}" font-size="${n(it.size)}" text-anchor="${ANCHOR[it.anchor]}" fill="${it.color}"${it.bold ? ' font-weight="bold"' : ''}>${esc(planText(t, it.text))}</text>`;
+    case 'text': {
+      const rot = it.angle
+        ? ` transform="rotate(${n(-it.angle)} ${n(it.at[0])} ${n(it.at[1])})"`
+        : '';
+      return `<text x="${n(it.at[0])}" y="${n(it.at[1])}"${rot} font-size="${n(it.size)}" text-anchor="${ANCHOR[it.anchor]}" fill="${it.color}"${it.bold ? ' font-weight="bold"' : ''}>${esc(planText(t, it.text))}</text>`;
+    }
   }
 }
 
@@ -167,11 +171,26 @@ function dxfText(s: string): string {
   return out;
 }
 
+/** Layers of a sheet: the known ones in their order, then any other the sheet uses. */
+export function sheetLayers(d: Sheet): string[] {
+  const used = new Set(d.items.map((i) => i.layer));
+  return [
+    ...PLAN_LAYERS.filter((l) => used.has(l)),
+    ...[...used].filter((l) => !PLAN_LAYERS.includes(l)),
+  ];
+}
+
 /**
  * The sheet as DXF (AutoCAD R12 ASCII, millimetres, y up). Fills are SOLID entities and
- * filled circles donuts, in the nearest AutoCAD colour.
+ * filled circles donuts, in the nearest AutoCAD colour. Every layer is written; the `hidden`
+ * ones are switched off (negative colour), as in AutoCAD.
  */
-export function toDxf(d: Sheet, t: TFunction, layers: string[]): string {
+export function toDxf(
+  d: Sheet,
+  t: TFunction,
+  layers: string[],
+  hidden: ReadonlySet<string> = new Set(),
+): string {
   const o: string[] = [];
   const pair = (code: number, v: string | number) => {
     o.push(String(code), typeof v === 'number' ? v.toFixed(4) : v);
@@ -205,7 +224,7 @@ export function toDxf(d: Sheet, t: TFunction, layers: string[]): string {
     pair(0, 'LAYER');
     pair(2, name);
     int(70, 0);
-    int(62, 7);
+    int(62, hidden.has(name) ? -7 : 7);
     pair(6, 'CONTINUOUS');
   }
   pair(0, 'ENDTAB');
@@ -328,6 +347,7 @@ export function toDxf(d: Sheet, t: TFunction, layers: string[]): string {
         pair(20, y(it.at[1]));
         pair(40, it.size * 0.72);
         pair(1, dxfText(planText(t, it.text)));
+        if (it.angle) pair(50, it.angle);
         if (just) {
           int(72, just);
           pair(11, it.at[0]);
@@ -358,4 +378,8 @@ export const PLAN_LAYERS = [
   'PV-LOGO',
   'PV-BALLAST',
   'PV-EDGE-ZONE',
+  'PV-SECTION',
+  'PV-DC-CABLES',
+  'PV-INVERTER',
+  'PV-DIMENSIONS',
 ];
