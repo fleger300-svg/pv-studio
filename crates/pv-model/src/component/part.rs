@@ -32,6 +32,10 @@ pub struct FixationCapacity {
     pub uplift_kn: f64,
     pub pressure_kn: f64,
     pub parallel_kn: f64,
+    /// Checked as one fastening, uplift and parallel force together (F⊥/R⊥ + F∥/R∥ ≤ 1;
+    /// DIBt Z-14.4-603, K2 BasicClip); pressure bears on the sheet and `pressure_kn` is unused.
+    #[serde(default)]
+    pub combined: bool,
 }
 
 /// What a part is, with the data the engines need for that kind.
@@ -110,7 +114,13 @@ impl PartSpec {
             }
             // Ballast blocks and what is counted per block (concrete screws).
             Driver::BallastBlock => matches!(self.kind, PartKind::BallastBlock | PartKind::Other),
-            Driver::RailJoint { .. } => matches!(self.kind, PartKind::Splice),
+            // Rail connectors, and what goes at each joint (K2 BasicClips on both sides).
+            Driver::RailJoint { .. } => matches!(
+                self.kind,
+                PartKind::Splice | PartKind::Fixation { .. } | PartKind::Other
+            ),
+            // Per rail piece (rail locks).
+            Driver::RailPiece { .. } => matches!(self.kind, PartKind::Other),
             Driver::RailBars { .. } => matches!(self.kind, PartKind::Rail { .. }),
             // Per-module accessories (cable clips, earthing…): any non-structural part.
             Driver::Module | Driver::PairRun { .. } => {

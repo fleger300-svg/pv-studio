@@ -8,6 +8,7 @@ use super::{non_negative, positive, LengthRange};
 use crate::ids::ComponentId;
 use crate::layout::{ArrayLayoutParams, SupportGridKind};
 use crate::mounting::{BallastSpec, CpSpec, Driver};
+use crate::project::RoofCovering;
 
 /// Statics data common to all families.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -63,6 +64,11 @@ pub struct SystemCompatibility {
     pub module_length: Option<LengthRange>,
     #[specta(optional)]
     pub module_width: Option<LengthRange>,
+    /// Roof coverings the system is made for (K2 BasicClip: trapezoidal sheets); empty = any
+    /// covering on its support grids.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub coverings: Vec<RoofCovering>,
 }
 
 /// Type approval or technical assessment of a system.

@@ -6,14 +6,17 @@ use super::{Component, ComponentLookup, PartKind};
 use crate::command::{keys, CommandError};
 use crate::layout::SupportGridKind;
 use crate::mounting::Driver;
+use crate::project::RoofCovering;
 
 /// Every incompatibility between `module`, `system` and the roof's support grid (`support`,
-/// `None` when the face has none), as translatable errors; empty when compatible.
+/// `None` when the face has none) and covering (`None`: not given), as translatable errors;
+/// empty when compatible.
 #[must_use]
 pub fn check_array_components<L: ComponentLookup + ?Sized>(
     module: &Component,
     system: &Component,
     support: Option<SupportGridKind>,
+    covering: Option<RoofCovering>,
     lookup: &L,
 ) -> Vec<CommandError> {
     let (m, s) = match (module_spec(module), system_spec(system)) {
@@ -59,6 +62,19 @@ pub fn check_array_components<L: ComponentLookup + ?Sized>(
             );
         }
     }
+    if let Some(covering) = covering {
+        if !c.coverings.is_empty() && !c.coverings.contains(&covering) {
+            let name = serde_json::to_value(covering)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default();
+            issues.push(
+                CommandError::new(keys::COMPAT_COVERING)
+                    .with_text("system", system.label.clone())
+                    .with_text("covering", name),
+            );
+        }
+    }
     let fits = |range: Option<super::LengthRange>, x| range.is_none_or(|r| r.contains(x));
     if !(fits(c.module_length, m.length_m) && fits(c.module_width, m.width_m)) {
         issues.push(
@@ -85,6 +101,7 @@ mod tests {
             &module,
             &system,
             Some(SupportGridKind::StandingSeam),
+            Some(RoofCovering::StandingSeam),
             snaps.as_slice(),
         );
         assert!(issues.is_empty(), "{issues:?}");
@@ -107,6 +124,7 @@ mod tests {
             &module,
             &system,
             Some(SupportGridKind::Rafters),
+            None,
             snaps.as_slice(),
         )
         .into_iter()
@@ -124,10 +142,38 @@ mod tests {
     }
 
     #[test]
+    fn a_system_made_for_other_coverings_is_reported() {
+        let (mut system, module, parts) = k2_single_rail_catalogue();
+        let snaps = snapshots(parts);
+        if let ComponentSpec::MountingSystem(s) = &mut system.spec {
+            s.compatibility.supports = vec![SupportGridKind::Rafters];
+            s.compatibility.coverings = vec![RoofCovering::TrapezoidalSheet];
+        }
+        let check = |covering| {
+            check_array_components(
+                &module,
+                &system,
+                Some(SupportGridKind::Rafters),
+                covering,
+                snaps.as_slice(),
+            )
+        };
+        assert!(check(Some(RoofCovering::TrapezoidalSheet)).is_empty());
+        assert!(check(None).is_empty(), "covering not given");
+        let issues = check(Some(RoofCovering::Tiles));
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].key, keys::COMPAT_COVERING);
+        assert_eq!(
+            issues[0].params.get("covering"),
+            Some(&crate::command::ErrorParam::Text("tiles".into()))
+        );
+    }
+
+    #[test]
     fn wrong_families_are_reported() {
         let (system, module, parts) = k2_single_rail_catalogue();
         let snaps = snapshots(parts);
-        let issues = check_array_components(&system, &module, None, snaps.as_slice());
+        let issues = check_array_components(&system, &module, None, None, snaps.as_slice());
         assert_eq!(issues.len(), 2);
         assert!(issues.iter().all(|e| e.key == keys::COMPONENT_WRONG_FAMILY));
     }

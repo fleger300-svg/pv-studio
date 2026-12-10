@@ -51,6 +51,8 @@ const SUPPORT: Record<RoofCovering, SupportGridKind | null> = {
 };
 /** Typical spacing of seams / rafters when a covering is chosen, m. */
 const DEFAULT_SPACING: Record<SupportGridKind, number> = { standingSeam: 0.5, rafters: 0.8 };
+/** Crests of a trapezoidal sheet (K2 BasicClip report Feller: 270 mm). */
+const TRAPEZOID_CRESTS_M = 0.27;
 
 /** Roof faces of the selected building; the selected face's name, covering, obstacles. */
 export function RoofPanel() {
@@ -151,7 +153,14 @@ function FaceForm({ face }: { face: RoofFace }) {
                 : {
                     kind,
                     originM: grid?.originM ?? 0,
-                    spacingM: grid?.kind === kind ? grid.spacingM : DEFAULT_SPACING[kind],
+                    spacingM:
+                      c === 'trapezoidalSheet'
+                        ? covering === c && grid
+                          ? grid.spacingM
+                          : TRAPEZOID_CRESTS_M
+                        : grid?.kind === kind && covering !== 'trapezoidalSheet'
+                          ? grid.spacingM
+                          : DEFAULT_SPACING[kind],
                   },
           });
         }}
@@ -159,7 +168,7 @@ function FaceForm({ face }: { face: RoofFace }) {
       {grid && (
         <>
           <NumberField
-            label={t('roof.spacing')}
+            label={t(covering === 'trapezoidalSheet' ? 'roof.spacingCrests' : 'roof.spacing')}
             unit="m"
             value={grid.spacingM}
             min={0.1}

@@ -233,6 +233,7 @@ pub fn k2_single_rail() -> Component {
                 supports: vec![SupportGridKind::StandingSeam],
                 module_length: None,
                 module_width: None,
+                coverings: Vec::new(),
             },
             approval: None,
             rail_options: vec![K2_SINGLE_RAIL_36_240],

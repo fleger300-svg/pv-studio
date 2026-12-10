@@ -12,11 +12,13 @@
 //! - Bottom rail: line load q = κ·p·s_top (κ = support-reaction factor of the continuous top
 //!   rail, s_top = spacing of the bottom rails), simple span between fixations: M = q·L²/8,
 //!   δ = 5·q·L⁴/(384·E·I).
-//! - Fixation force: F = κ·p·s_top·s_fix.
+//! - Fixation force: F = κ·p·s_top·s_fix; on a one-layer system F = κ₁·p·w·s_fix, κ₁ = 1.1
+//!   (interior support of a rail continuous over its fixations).
 //!
-//! κ = 1.05, the bending coefficients and the deflection limit of the K2 SingleRail 36 are
-//! calibrated on K2 Base reports (references `ref-a` and `ref-c-roof1`); they are recorded as
-//! assumptions on every result.
+//! κ = 1.05, κ₁ = 1.1, the bending coefficients and the deflection limit of the K2 SingleRail
+//! 36 are calibrated on K2 Base reports (references `ref-a` and `ref-c-roof1`; κ₁ on the
+//! one-layer reports Petter, Dion and Feller, where force / (load × w × s_fix) = 1.100);
+//! they are recorded as assumptions on every result.
 
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +30,8 @@ pub const EN_1999_SLS: NormRef = NormRef::new("SN EN 1999-1-1", "§7.2");
 
 /// Reaction factor of a continuous top rail on its supports (bottom rails).
 pub const SUPPORT_REACTION_FACTOR: f64 = 1.05;
+/// Reaction factor of a one-layer rail on its fixations (continuous over them; K2 Base).
+pub const ONE_LAYER_FIXATION_FACTOR: f64 = 1.1;
 /// Bending coefficient of a continuous rail (M = q·L²/10).
 pub const CONTINUOUS_MOMENT_DIVISOR: f64 = 10.0;
 /// Deflection coefficient of a continuous rail (two equal spans, δ_max = q·L⁴/(185·E·I)).
@@ -133,6 +137,10 @@ pub struct FixationResistance {
     pub uplift_kn: f64,
     pub pressure_kn: f64,
     pub parallel_kn: f64,
+    /// Checked as one fastening (DIBt Z-14.4-603, K2 BasicClip): uplift and parallel force
+    /// together, F⊥/R⊥ + F∥/R∥ ≤ 1; pressure bears on the sheet (`pressure_kn` unused).
+    #[serde(default)]
+    pub combined: bool,
 }
 
 /// Cross-rail mounting system of one field.
@@ -323,11 +331,17 @@ pub fn descend(
         0.05,
         5.0,
     )?;
-    // One layer: the rails carry their own tributary width, without a top-rail reaction.
+    // One layer: the rails carry their own tributary width, without a top-rail reaction;
+    // their fixations take the reaction of a rail continuous over them.
     let (kappa, s_top) = if system.single_layer {
         (1.0, system.top_rail_tributary_width_m)
     } else {
         (SUPPORT_REACTION_FACTOR, system.bottom_rail_spacing_m)
+    };
+    let kappa_fix = if system.single_layer {
+        ONE_LAYER_FIXATION_FACTOR
+    } else {
+        kappa
     };
 
     // Top rail: continuous over the bottom rails; its maximum span is the maximum spacing of
@@ -347,9 +361,17 @@ pub fn descend(
     // Bottom rail fixation spacing.
     let bottom_width = kappa * s_top;
     let fixation_limit = system.fixation.as_ref().map(|r| {
-        let per_m_pressure = kappa * loads.uls_pressure_perp.abs() * s_top;
-        let per_m_uplift = kappa * loads.uls_uplift_perp.abs() * s_top;
-        let l = (r.pressure_kn / per_m_pressure).min(r.uplift_kn / per_m_uplift);
+        let per_m = |load: f64| kappa_fix * load.abs() * s_top;
+        let l = if r.combined {
+            // Uplift with its parallel force, and the parallel force under pressure.
+            let uplift = 1.0
+                / (per_m(loads.uls_uplift_perp) / r.uplift_kn
+                    + per_m(loads.uls_uplift_par) / r.parallel_kn);
+            uplift.min(r.parallel_kn / per_m(loads.uls_pressure_par))
+        } else {
+            (r.pressure_kn / per_m(loads.uls_pressure_perp))
+                .min(r.uplift_kn / per_m(loads.uls_uplift_perp))
+        };
         (l, "fixation resistance")
     });
     let free = rail_check(
@@ -395,16 +417,16 @@ pub fn descend(
         );
     }
 
-    let area = kappa * s_top * s_fix;
+    let area = kappa_fix * s_top * s_fix;
     let tributary_area = Traced::new("A_fix", area, Unit::SquareMetre)
         .formula("A_fix = κ·s_top·s_fix")
-        .input("κ", kappa, Unit::Dimensionless)
+        .input("κ", kappa_fix, Unit::Dimensionless)
         .input("s_top", s_top, Unit::Metre)
         .input("s_fix", s_fix, Unit::Metre)
         .assume(
             "statics.assumption.descent.reaction_factor",
             if system.single_layer {
-                "κ = 1: one-layer system, s_top = tributary width of the rail"
+                "κ = 1.1: one-layer rail continuous over its fixations, s_top = tributary width of the rail, calibrated on K2 Base"
             } else {
                 "κ = 1.05: reaction of the continuous top rail, calibrated on K2 Base"
             },
@@ -422,14 +444,25 @@ pub fn descend(
     };
     let fixation_check = system.fixation.as_ref().map(|r| {
         let f = &fixation_forces;
-        let perp =
-            (f.uls_pressure_perp.abs() / r.pressure_kn).max(f.uls_uplift_perp.abs() / r.uplift_kn);
         let par = f.uls_pressure_par.abs().max(f.uls_uplift_par.abs()) / r.parallel_kn;
-        FixationCheck {
-            perpendicular_utilisation: Traced::new("η_F⊥", perp, Unit::Dimensionless)
+        let perpendicular = if r.combined {
+            let perp = (f.uls_uplift_perp.abs() / r.uplift_kn
+                + f.uls_uplift_par.abs() / r.parallel_kn)
+                .max(f.uls_pressure_par.abs() / r.parallel_kn);
+            Traced::new("η_F", perp, Unit::Dimensionless)
+                .formula("η = max(F⊥,uplift/R_uplift + F∥,uplift/R∥, F∥,pressure/R∥)")
+                .input("R_uplift", r.uplift_kn, Unit::KiloNewton)
+                .input("R∥", r.parallel_kn, Unit::KiloNewton)
+        } else {
+            let perp = (f.uls_pressure_perp.abs() / r.pressure_kn)
+                .max(f.uls_uplift_perp.abs() / r.uplift_kn);
+            Traced::new("η_F⊥", perp, Unit::Dimensionless)
                 .formula("η = max(F⊥,pressure/R_pressure, F⊥,uplift/R_uplift)")
                 .input("R_pressure", r.pressure_kn, Unit::KiloNewton)
                 .input("R_uplift", r.uplift_kn, Unit::KiloNewton)
+        };
+        FixationCheck {
+            perpendicular_utilisation: perpendicular
                 .assume("statics.assumption.descent.fixation", r.name.clone()),
             parallel_utilisation: Traced::new("η_F∥", par, Unit::Dimensionless)
                 .formula("η = F∥/R∥")
@@ -509,13 +542,71 @@ mod tests {
                 uplift_kn: 2.17,
                 pressure_kn: 2.67,
                 parallel_kn: 2.40,
+                combined: false,
             }),
             single_layer: true,
         };
         let r = descend(&system, &loads).unwrap();
         assert!(r.top_rail.is_none());
-        // F = p · w · s_fix, without κ.
+        // F = κ₁ · p · w · s_fix.
         let f = r.fixation_forces.uls_pressure_perp;
-        assert!((f - 1.0 * 0.9 * 1.2).abs() < 1e-9, "{f}");
+        assert!((f - 1.1 * 1.0 * 0.9 * 1.2).abs() < 1e-9, "{f}");
+    }
+
+    /// K2 Base report Feller (Lutry, 04.06.2026): K2 BasicRail 22 on BasicClips, aluminium
+    /// trapezoidal sheet 0.50 mm, ribs every 270 mm, 6 modules 1722 × 1134 in landscape on two
+    /// rails each. K2: fixation every 0.81 m, 0.584 / 0.370 kN per clip, Fst 76.1 %.
+    #[test]
+    fn basic_clips_on_trapezoidal_sheet_match_k2_base() {
+        let loads = ZoneSurfaceLoads {
+            uls_pressure_perp: 1.156,
+            uls_pressure_par: 0.101,
+            uls_uplift_perp: -0.732,
+            uls_uplift_par: 0.009,
+            sls_pressure_perp: 0.783,
+            sls_pressure_par: 0.068,
+            sls_uplift_perp: -0.441,
+            sls_uplift_par: 0.010,
+        };
+        let basic_rail = RailSection {
+            name: "K2 BasicRail 22".into(),
+            area_cm2: 2.380,
+            iy_cm4: 1.52,
+            iz_cm4: 7.74,
+            wy_cm3: 1.08,
+            wz_cm3: 2.46,
+            ..RailSection::k2_single_rail_36()
+        };
+        let system = CrossRailSystem {
+            top_rail: basic_rail.clone(),
+            bottom_rail: basic_rail,
+            top_rail_tributary_width_m: 1.134 / 2.0,
+            bottom_rail_spacing_m: 1.0,
+            support_grid: SupportGrid::Rafters { spacing_m: 0.27 },
+            actual_fixation_spacing_m: None,
+            fixation: Some(FixationResistance {
+                name: "K2 BasicClip".into(),
+                uplift_kn: 0.49,
+                pressure_kn: 0.49,
+                parallel_kn: 1.31,
+                combined: true,
+            }),
+            single_layer: true,
+        };
+        let r = descend(&system, &loads).unwrap();
+        assert!((r.fixation_spacing.value - 0.81).abs() < 1e-9);
+        let f = &r.fixation_forces;
+        assert!(
+            (f.uls_pressure_perp - 0.584).abs() < 5e-4,
+            "{}",
+            f.uls_pressure_perp
+        );
+        assert!(
+            (f.uls_uplift_perp + 0.370).abs() < 5e-4,
+            "{}",
+            f.uls_uplift_perp
+        );
+        let eta = r.fixation_check.unwrap().perpendicular_utilisation.value;
+        assert!((eta - 0.761).abs() < 0.005, "{eta}");
     }
 }

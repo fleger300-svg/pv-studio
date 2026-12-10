@@ -86,6 +86,10 @@ pub struct FixationSpec {
     pub uplift_kn: f64,
     pub pressure_kn: f64,
     pub parallel_kn: f64,
+    /// Checked as one fastening, uplift and parallel force together (F⊥/R⊥ + F∥/R∥ ≤ 1;
+    /// DIBt Z-14.4-603, K2 BasicClip); pressure bears on the sheet and `pressure_kn` is unused.
+    #[serde(default)]
+    pub combined: bool,
 }
 
 /// Rails and fixations of a cross-rail system (the rail *layout* rules are in
@@ -343,6 +347,8 @@ pub enum Driver {
         layer: RailLayerKind,
         stock_length_m: f64,
     },
+    /// One per rail piece of `layer` (rail locks: K2 BasicLock).
+    RailPiece { layer: RailLayerKind },
     /// Stock bars the rail pieces of `layer` are cut from.
     RailBars {
         layer: RailLayerKind,

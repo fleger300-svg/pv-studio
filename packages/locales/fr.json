@@ -144,6 +144,7 @@
       "invalidDate": "Date invalide : {value} (format attendu AAAA-MM-JJ).",
       "frameHeight": "{clamp} accepte des cadres de {min} à {max} mm ; le cadre du module mesure {height} mm.",
       "support": "{system} ne peut pas être posé sur {support, select, standingSeam {un toit à joint debout} rafters {chevrons} other {ce toit}}.",
+      "covering": "{system} ne peut pas être posé sur {covering, select, tiles {des tuiles} slates {des ardoises} corrugatedFibreCement {du fibre-ciment ondulé} trapezoidalSheet {une tôle trapézoïdale} standingSeam {une tôle à joint debout} flatMembrane {un toit plat} other {cette couverture}}.",
       "moduleSize": "{system} n’accepte pas un module de {length} × {width} m.",
       "staleRevision": "{component} a été modifié entre-temps (révision {found}, vous éditiez la révision {expected}) : rechargez-le.",
       "exists": "Le composant {id} existe déjà dans la bibliothèque."
@@ -399,6 +400,7 @@
       "other": "Autre"
     },
     "spacing": "Entraxe",
+    "spacingCrests": "Entraxe des nervures",
     "gridOrigin": "Position du premier"
   },
   "obstacles": {

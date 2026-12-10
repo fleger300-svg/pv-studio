@@ -1074,6 +1074,7 @@ mod tests {
                 uplift_kn: 3.48,
                 pressure_kn: 2.71,
                 parallel_kn: 0.34,
+                combined: false,
             });
         }
         adopt_legacy_mounting(&mut p, 0, &m).expect("components");

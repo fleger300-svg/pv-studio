@@ -220,15 +220,21 @@ pub(super) fn apply_set_array(
             .component(module_id)
             .ok_or_else(|| unknown("component"))?
             .component;
-        let support: Option<SupportGridKind> = project
+        let face = project
             .roof_faces
             .iter()
-            .find(|f| f.id == array.roof_face_id)
-            .and_then(|f| f.support_grid.map(|g| g.kind));
-        if let Some(issue) =
-            check_array_components(module, system, support, project.components.as_slice())
-                .into_iter()
-                .next()
+            .find(|f| f.id == array.roof_face_id);
+        let support: Option<SupportGridKind> = face.and_then(|f| f.support_grid.map(|g| g.kind));
+        let covering = face.and_then(|f| f.covering);
+        if let Some(issue) = check_array_components(
+            module,
+            system,
+            support,
+            covering,
+            project.components.as_slice(),
+        )
+        .into_iter()
+        .next()
         {
             return Err(issue);
         }

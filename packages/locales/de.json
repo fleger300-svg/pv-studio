@@ -144,6 +144,7 @@
       "invalidDate": "Ungültiges Datum: {value} (erwartet JJJJ-MM-TT).",
       "frameHeight": "{clamp} passt für Rahmen von {min} bis {max} mm; der Modulrahmen misst {height} mm.",
       "support": "{system} kann nicht auf {support, select, standingSeam {einem Stehfalzdach} rafters {Sparren} other {diesem Dach}} montiert werden.",
+      "covering": "{system} kann nicht auf {covering, select, tiles {Ziegeln} slates {Schiefer} corrugatedFibreCement {Faserzement-Wellplatten} trapezoidalSheet {Trapezblech} standingSeam {einem Stehfalzdach} flatMembrane {einem Flachdach} other {dieser Eindeckung}} montiert werden.",
       "moduleSize": "{system} akzeptiert kein Modul von {length} × {width} m.",
       "staleRevision": "{component} wurde inzwischen geändert (Revision {found}, Sie bearbeiteten Revision {expected}): Bitte neu laden.",
       "exists": "Die Komponente {id} ist bereits in der Bibliothek."
@@ -399,6 +400,7 @@
       "other": "Andere"
     },
     "spacing": "Abstand",
+    "spacingCrests": "Rippenabstand",
     "gridOrigin": "Lage des ersten"
   },
   "obstacles": {

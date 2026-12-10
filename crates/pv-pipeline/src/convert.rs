@@ -178,6 +178,7 @@ pub fn fixation(f: &FixationSpec) -> FixationResistance {
         uplift_kn: f.uplift_kn,
         pressure_kn: f.pressure_kn,
         parallel_kn: f.parallel_kn,
+        combined: f.combined,
     }
 }
 

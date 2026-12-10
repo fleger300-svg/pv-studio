@@ -204,7 +204,7 @@ pub fn components_from_mounting(
                     max_m: 1.0,
                 },
             },
-            Driver::Module | Driver::PairRun { .. } => PartKind::Other,
+            Driver::Module | Driver::PairRun { .. } | Driver::RailPiece { .. } => PartKind::Other,
             Driver::BallastBlock => PartKind::BallastBlock,
             Driver::RailJoint { .. } => PartKind::Splice,
             Driver::RailBars {
@@ -250,6 +250,7 @@ pub fn components_from_mounting(
                                     uplift_kn: f.uplift_kn,
                                     pressure_kn: f.pressure_kn,
                                     parallel_kn: f.parallel_kn,
+                                    combined: f.combined,
                                 }),
                             },
                         }),
@@ -384,6 +385,7 @@ mod tests {
                 uplift_kn: 1.2,
                 pressure_kn: 2.0,
                 parallel_kn: 0.8,
+                combined: false,
             });
             r.bottom_rail.name = "Other rail".into();
         }

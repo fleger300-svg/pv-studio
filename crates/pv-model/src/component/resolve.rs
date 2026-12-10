@@ -106,6 +106,7 @@ fn driver_name(driver: &Driver) -> &'static str {
         Driver::BallastBlock => "ballastBlock",
         Driver::PairRun { .. } => "pairRun",
         Driver::RailJoint { .. } => "railJoint",
+        Driver::RailPiece { .. } => "railPiece",
         Driver::RailBars { .. } => "railBars",
     }
 }
@@ -197,6 +198,7 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
                             uplift_kn: cap.uplift_kn,
                             pressure_kn: cap.pressure_kn,
                             parallel_kn: cap.parallel_kn,
+                            combined: cap.combined,
                         }),
                         _ => Err(c
                             .error(keys::COMPONENT_INVALID)

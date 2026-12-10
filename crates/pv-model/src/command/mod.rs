@@ -72,6 +72,7 @@ pub mod keys {
     pub const COMPONENT_INVALID_DATE: &str = "errors.component.invalidDate";
     pub const COMPAT_FRAME_HEIGHT: &str = "errors.component.frameHeight";
     pub const COMPAT_SUPPORT: &str = "errors.component.support";
+    pub const COMPAT_COVERING: &str = "errors.component.covering";
     pub const COMPAT_MODULE_SIZE: &str = "errors.component.moduleSize";
     pub const COMPONENT_STALE_REVISION: &str = "errors.component.staleRevision";
     pub const COMPONENT_EXISTS: &str = "errors.component.exists";
@@ -173,6 +174,7 @@ pub mod keys {
         COMPONENT_INVALID_DATE,
         COMPAT_FRAME_HEIGHT,
         COMPAT_SUPPORT,
+        COMPAT_COVERING,
         COMPAT_MODULE_SIZE,
         COMPONENT_STALE_REVISION,
         COMPONENT_EXISTS,

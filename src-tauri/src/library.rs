@@ -473,9 +473,9 @@ pub async fn array_choices(
             .find(|a| a.id == array_id)
             .ok_or_else(|| CommandError::new(keys::ENTITY_UNKNOWN).with_text("kind", "array"))?
             .clone();
-        let support = project
-            .roof_face(array.roof_face_id)
-            .and_then(|f| f.support_grid.map(|g| g.kind));
+        let face = project.roof_face(array.roof_face_id);
+        let support = face.and_then(|f| f.support_grid.map(|g| g.kind));
+        let covering = face.and_then(|f| f.covering);
         state.with_library(|lib| {
             let list = |family| {
                 lib.search(&SearchQuery {
@@ -508,7 +508,13 @@ pub async fn array_choices(
                             .find(|s| s.component.id == summary.id)
                             .map(|s| s.component.clone())
                             .ok_or_else(|| failure("closure"))?;
-                        check_array_components(module, &system, support, closure.as_slice())
+                        check_array_components(
+                            module,
+                            &system,
+                            support,
+                            covering,
+                            closure.as_slice(),
+                        )
                     }
                     None => Vec::new(),
                 };

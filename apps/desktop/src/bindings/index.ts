@@ -2216,6 +2216,8 @@ export type Driver =
  *  (rail connectors).
  */
 { kind: "railJoint"; layer: RailLayerKind; stock_length_m: number } | 
+/**  One per rail piece of `layer` (rail locks: K2 BasicLock). */
+{ kind: "railPiece"; layer: RailLayerKind } | 
 /**  Stock bars the rail pieces of `layer` are cut from. */
 { kind: "railBars"; layer: RailLayerKind; stock_length_m: number; 
 /**  Saw cut lost between two pieces of a bar [m]. */
@@ -2800,10 +2802,30 @@ export type FileKind = "priceList" | "datasheet" |
 "pvsyst";
 
 /**  Design resistance of one roof fixation [kN]. */
-export type FixationCapacity = {
+export type FixationCapacity = FixationCapacity_Serialize | FixationCapacity_Deserialize;
+
+/**  Design resistance of one roof fixation [kN]. */
+export type FixationCapacity_Deserialize = {
 	upliftKn: number,
 	pressureKn: number,
 	parallelKn: number,
+	/**
+	 *  Checked as one fastening, uplift and parallel force together (F⊥/R⊥ + F∥/R∥ ≤ 1;
+	 *  DIBt Z-14.4-603, K2 BasicClip); pressure bears on the sheet and `pressure_kn` is unused.
+	 */
+	combined?: boolean,
+};
+
+/**  Design resistance of one roof fixation [kN]. */
+export type FixationCapacity_Serialize = {
+	upliftKn: number,
+	pressureKn: number,
+	parallelKn: number,
+	/**
+	 *  Checked as one fastening, uplift and parallel force together (F⊥/R⊥ + F∥/R∥ ≤ 1;
+	 *  DIBt Z-14.4-603, K2 BasicClip); pressure bears on the sheet and `pressure_kn` is unused.
+	 */
+	combined: boolean,
 };
 
 /**  The year's flows. */
@@ -4174,7 +4196,7 @@ export type PartKind_Deserialize =
  *  Roof fixation (standing-seam clamp, hanger bolt…); `capacity` is `None` when the
  *  manufacturer gives no design value (the fixation is then not checked).
  */
-{ kind: "fixation"; capacity?: FixationCapacity | null } | 
+{ kind: "fixation"; capacity?: FixationCapacity_Deserialize | null } | 
 /**  Connector between crossing rails. */
 { kind: "climber" } | 
 /**  Ballast block (its mass is the part's `unit_mass_kg`). */
@@ -4192,7 +4214,7 @@ export type PartKind_Serialize =
  *  Roof fixation (standing-seam clamp, hanger bolt…); `capacity` is `None` when the
  *  manufacturer gives no design value (the fixation is then not checked).
  */
-{ kind: "fixation"; capacity?: FixationCapacity | null } | 
+{ kind: "fixation"; capacity?: FixationCapacity_Serialize | null } | 
 /**  Connector between crossing rails. */
 { kind: "climber" } | 
 /**  Ballast block (its mass is the part's `unit_mass_kg`). */
@@ -6002,6 +6024,11 @@ export type SystemCompatibility_Deserialize = {
 	/**  Accepted module long side / short side; `None` = no limit. */
 	moduleLength?: LengthRange | null,
 	moduleWidth?: LengthRange | null,
+	/**
+	 *  Roof coverings the system is made for (K2 BasicClip: trapezoidal sheets); empty = any
+	 *  covering on its support grids.
+	 */
+	coverings?: RoofCovering[],
 };
 
 /**  What a system can be mounted on and with. */
@@ -6011,6 +6038,11 @@ export type SystemCompatibility_Serialize = {
 	/**  Accepted module long side / short side; `None` = no limit. */
 	moduleLength?: LengthRange | null,
 	moduleWidth?: LengthRange | null,
+	/**
+	 *  Roof coverings the system is made for (K2 BasicClip: trapezoidal sheets); empty = any
+	 *  covering on its support grids.
+	 */
+	coverings?: RoofCovering[],
 };
 
 /**  Statics data common to all families. */

@@ -69,6 +69,7 @@ impl Derived for FieldCountsNode {
                     | Driver::TopRailInnerJoint
                     | Driver::RailBars { .. }
                     | Driver::RailJoint { .. }
+                    | Driver::RailPiece { .. }
             )
         });
         let modules = uses(|d| matches!(d, Driver::Module));

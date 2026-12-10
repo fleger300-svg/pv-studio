@@ -34,6 +34,7 @@ pub fn counted(rule: &PartRule, c: &FieldCounts) -> Option<u64> {
             .iter()
             .map(|&l| joints(l, stock_length_m))
             .sum(),
+        Driver::RailPiece { layer } => rail_pieces(layer, c).len() as u64,
         Driver::RailBars { .. } => return None,
     };
     Some(n * u64::from(rule.per))
