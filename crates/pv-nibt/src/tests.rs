@@ -47,6 +47,8 @@ fn base(settings: NibtSettings) -> Inputs {
             ac_cable_m: Some(15.0),
             string_section_mm2: None,
             ac_section_mm2: None,
+            max_dc_vd_pct: None,
+            max_ac_vd_pct: None,
         }],
         battery: None,
     }

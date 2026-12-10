@@ -8,6 +8,8 @@
 //!   than their own leads reach ([`LEAD_REACH_M`]) need a jumper. Every routed length gets the
 //!   routing reserve. An inverter not placed is taken [`pv_model::CablingSettings::default_dc_run_m`]
 //!   away.
+//! - **Loss limits** apply to the STC loss or the real loss over the year (STC loss × the
+//!   annual factor), [`pv_model::CablingSettings::loss_basis`]; Younergy: 3 % DC, 4 % AC.
 //! - **DC section.** The smallest offered section whose voltage drop at STC (`Impp`) stays
 //!   within [`pv_model::CablingSettings::max_dc_drop_pct`], whose current-carrying capacity
 //!   covers `1.25 Â· Isc` both on the roof (solar cable H1Z2Z2-K, KBE Solar DB+ / EN 50618, in
@@ -64,7 +66,10 @@ pub struct StringCable {
     pub section_mm2: f64,
     /// MPP current at STC [A].
     pub current_a: f64,
+    /// Voltage drop (= loss) at STC [%].
     pub drop_pct: f64,
+    /// Real loss over the year [%] (STC loss × the annual factor).
+    pub annual_loss_pct: f64,
     /// Loss at STC [W].
     pub loss_w: f64,
     /// The inverter is placed (otherwise the default run was assumed).
@@ -96,7 +101,10 @@ pub struct AcLine {
     pub current_a: f64,
     pub breaker_a: f64,
     pub section_mm2: f64,
+    /// Voltage drop (= loss) at the line's current [%].
     pub drop_pct: f64,
+    /// Real loss over the year [%].
+    pub annual_loss_pct: f64,
     /// Loss at the line's current [W].
     pub loss_w: f64,
 }
@@ -180,6 +188,14 @@ pub fn cabling(project: &Project) -> CablingReport {
     let w = &project.wiring;
     let c = &w.cabling;
     let reserve = 1.0 + c.routing_reserve_pct / 100.0;
+    // The limits apply to the STC loss or the real (annual) one: as STC limits.
+    let k_basis = match c.loss_basis {
+        pv_model::LossBasis::Stc => 1.0,
+        pv_model::LossBasis::Annual => c.annual_loss_factor,
+    };
+    let max_dc = c.max_dc_drop_pct / k_basis;
+    let max_ac = c.max_ac_drop_pct / k_basis;
+    let max_total = c.max_total_drop_pct / k_basis;
     let sites = module_sites(project);
     let position = |m: &ModuleRef| -> Option<Vec3> {
         let site = sites.get(m)?;
@@ -241,7 +257,7 @@ pub fn cabling(project: &Project) -> CablingReport {
             .size(
                 current,
                 line.length,
-                c.max_ac_drop_pct,
+                max_ac,
                 breaker.is_finite().then_some(breaker),
                 ampacity::SIZES[ampacity::SIZES.len() - 1],
             )
@@ -287,12 +303,12 @@ pub fn cabling(project: &Project) -> CablingReport {
         let drop = |a: f64| current * RHO_CU * length / a / voltage * 100.0;
         let needed = 1.25 * e.isc_a;
         let ac = ac_drop(&lines, s.inverter);
-        let fits = |a: f64| roof_rating(c, a) >= needed && drop(a) <= c.max_dc_drop_pct;
+        let fits = |a: f64| roof_rating(c, a) >= needed && drop(a) <= max_dc;
         let section = c
             .dc_sections_mm2
             .iter()
             .copied()
-            .find(|&a| fits(a) && drop(a) + ac <= c.max_total_drop_pct)
+            .find(|&a| fits(a) && drop(a) + ac <= max_total)
             .or_else(|| c.dc_sections_mm2.iter().copied().find(|&a| fits(a)))
             .unwrap_or_else(|| c.dc_sections_mm2.last().copied().unwrap_or(4.0));
         cables.push((
@@ -307,6 +323,7 @@ pub fn cabling(project: &Project) -> CablingReport {
                 section_mm2: section,
                 current_a: round(current, 2),
                 drop_pct: round(drop(section), 2),
+                annual_loss_pct: round(drop(section) * c.annual_loss_factor, 2),
                 loss_w: round(current * current * RHO_CU * length / section, 1),
                 placed: inv.position.is_some(),
             },
@@ -352,6 +369,7 @@ pub fn cabling(project: &Project) -> CablingReport {
                     let current = cable.current_a;
                     cable.section_mm2 = next;
                     cable.drop_pct = round(current * RHO_CU * length / next / *voltage * 100.0, 2);
+                    cable.annual_loss_pct = round(cable.drop_pct * c.annual_loss_factor, 2);
                     cable.loss_w = round(current * current * RHO_CU * length / next, 1);
                 }
             }
@@ -376,10 +394,10 @@ pub fn cabling(project: &Project) -> CablingReport {
             .filter(|(x, _, _)| x.inverter == line.inverter)
             .map(|(x, _, _)| x.drop_pct)
             .fold(0.0, f64::max);
-        if line.drop(line.section) + worst > c.max_total_drop_pct + 1e-9 {
+        if line.drop(line.section) + worst > max_total + 1e-9 {
             if let Some(a) = ampacity::SIZES
                 .iter()
-                .find(|a| **a >= line.section && line.drop(**a) + worst <= c.max_total_drop_pct)
+                .find(|a| **a >= line.section && line.drop(**a) + worst <= max_total)
             {
                 line.section = *a;
             }
@@ -403,21 +421,21 @@ pub fn cabling(project: &Project) -> CablingReport {
     };
     for (cable, needed, _) in cables {
         let section = cable.section_mm2;
-        if cable.drop_pct > c.max_dc_drop_pct + 1e-9 {
+        if cable.drop_pct > max_dc + 1e-9 {
             report.issues.push(
                 Issue::new(Severity::Warning, "cableDropHigh")
                     .text("string", name(&cable))
-                    .num("drop", cable.drop_pct)
+                    .num("drop", round(cable.drop_pct * k_basis, 2))
                     .num("max", c.max_dc_drop_pct)
                     .num("section", section),
             );
         }
         let path = cable.drop_pct + ac_drop(&lines, cable.inverter);
-        if path > c.max_total_drop_pct + 1e-9 {
+        if path > max_total + 1e-9 {
             report.issues.push(
                 Issue::new(Severity::Warning, "pathLossHigh")
                     .text("string", name(&cable))
-                    .num("loss", path)
+                    .num("loss", round(path * k_basis, 2))
                     .num("max", c.max_total_drop_pct),
             );
         }
@@ -508,11 +526,12 @@ pub fn cabling(project: &Project) -> CablingReport {
     let mut ac_losses: BTreeMap<InverterId, (f64, f64)> = BTreeMap::new();
     for l in &lines {
         let drop_pct = l.drop(l.section);
-        if drop_pct > c.max_ac_drop_pct + 1e-9 || !l.breaker.is_finite() {
+        if drop_pct > max_ac + 1e-9 || !l.breaker.is_finite() {
             report.issues.push(
                 Issue::new(Severity::Warning, "acLineHigh")
                     .text("inverter", l.name.clone())
-                    .num("drop", drop_pct)
+                    .num("drop", round(drop_pct * k_basis, 2))
+                    .num("max", c.max_ac_drop_pct)
                     .num("current", l.current),
             );
         }
@@ -538,6 +557,7 @@ pub fn cabling(project: &Project) -> CablingReport {
             },
             section_mm2: l.section,
             drop_pct: round(drop_pct, 2),
+            annual_loss_pct: round(drop_pct * c.annual_loss_factor, 2),
             loss_w: round(loss, 1),
         });
     }

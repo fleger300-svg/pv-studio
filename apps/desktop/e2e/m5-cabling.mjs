@@ -75,10 +75,14 @@ check(
   `routed lengths ${Math.min(...lengths)}–${Math.max(...lengths)} m`,
 );
 const ac = c1.ac[0];
-const worst = Math.max(...c1.strings.map((c) => c.dropPct)) + (ac?.dropPct ?? 0);
+const worstDc = Math.max(...c1.strings.map((c) => c.dropPct));
 check(
-  worst <= 3 && !c1.issues.some((i) => i.key === 'wiring.issues.pathLossHigh'),
-  `string → board ≤ 3 % (worst ${worst.toFixed(2)} %)`,
+  worstDc <= 3 && (ac?.dropPct ?? 0) <= 4,
+  `DC ≤ 3 % (worst ${worstDc.toFixed(2)} %), AC ≤ 4 % (${ac?.dropPct} %)`,
+);
+check(
+  c1.strings.every((c) => Math.abs(c.annualLossPct - c.dropPct * 0.5) < 0.011),
+  'real annual loss = half the STC loss',
 );
 check(
   ac && ac.breakerA >= ac.currentA,
@@ -89,6 +93,30 @@ check(
   'DC cable to order',
 );
 check(c1.recommendations.length === 5, 'protections listed');
+
+// Limits on the real (annual) loss: never larger sections, then one undo.
+await page
+  .getByLabel('Base des limites de pertes')
+  .selectOption({ label: 'Perte réelle sur l’année' });
+const cA = await waitFor(
+  page,
+  async () => {
+    const s = await summary(page);
+    return s.wiring.cabling.lossBasis === 'annual' ? invoke(page, 'cabling_report') : null;
+  },
+  'annual basis',
+);
+const total = (r) => r.strings.reduce((a, c) => a + c.sectionMm2, 0);
+check(
+  total(cA) <= total(c1) && cA.strings.every((c) => c.annualLossPct <= 3 + 1e-9),
+  `annual basis: sections ${total(c1)} → ${total(cA)} mm² in all`,
+);
+await invoke(page, 'undo');
+await waitFor(
+  page,
+  async () => ((await summary(page)).wiring.cabling.lossBasis === 'stc' ? true : null),
+  'back to STC',
+);
 
 const table = page.getByRole('table').filter({ hasText: 'ΔU' }).first();
 await table.waitFor();

@@ -33,6 +33,12 @@ fn module_data(project: &Project, s: &pv_model::PvString) -> Option<ModuleData> 
 pub fn inputs(project: &Project, battery_model: Option<String>) -> Inputs {
     let w = &project.wiring;
     let cabling = pv_electrical::cabling::cabling(project);
+    // The cabling's loss limits, as STC limits.
+    let limits = &w.cabling;
+    let k = match limits.loss_basis {
+        pv_model::LossBasis::Stc => 1.0,
+        pv_model::LossBasis::Annual => limits.annual_loss_factor,
+    };
     let mut inverters = Vec::new();
     for unit in &w.inverters {
         let Some(c) = project.component(unit.component) else {
@@ -92,6 +98,8 @@ pub fn inputs(project: &Project, battery_model: Option<String>) -> Inputs {
                 .iter()
                 .find(|l| l.inverter == unit.id)
                 .map(|l| l.section_mm2),
+            max_dc_vd_pct: Some(limits.max_dc_drop_pct / k),
+            max_ac_vd_pct: Some(limits.max_ac_drop_pct / k),
         });
     }
     let battery = project.consumption.battery.as_ref().map(|b| BatteryInputs {

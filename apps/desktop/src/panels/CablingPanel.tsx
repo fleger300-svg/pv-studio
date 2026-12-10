@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select, Stat, Toggle } from '@pv/ui';
 import type {
+  LossBasis,
   CablingReport,
   CablingSettings_Serialize,
   Containment,
@@ -210,6 +211,7 @@ export function CablingPanel({
                 <th>{t('cabling.length')}</th>
                 <th>{t('cabling.section')}</th>
                 <th title={t('cabling.drop')}>{t('cabling.dropShort')}</th>
+                <th title={t('cabling.annualLoss')}>{t('cabling.annualShort')}</th>
               </tr>
             </thead>
             <tbody>
@@ -229,6 +231,7 @@ export function CablingPanel({
                   <td title={`${t('cabling.loss')} : ${fmt(c.lossW, 0)} W`}>
                     {fmt(c.dropPct, 2)} %
                   </td>
+                  <td>{fmt(c.annualLossPct, 2)} %</td>
                 </tr>
               ))}
             </tbody>
@@ -270,6 +273,7 @@ export function CablingPanel({
                 })}
               />
               <Stat label={t('cabling.drop')} value={`${fmt(a.dropPct, 2)} %`} />
+              <Stat label={t('cabling.annualLoss')} value={`${fmt(a.annualLossPct, 2)} %`} />
             </div>
           ))}
         </Panel>
@@ -445,6 +449,16 @@ function CablingSettingsForm({ wiring }: { wiring: Wiring_Serialize }) {
       v === null ? Promise.resolve(false) : apply(v);
   return (
     <Panel title={t('cabling.settings')}>
+      <Select<LossBasis>
+        label={t('cabling.lossBasis')}
+        value={c.lossBasis}
+        options={(['stc', 'annual'] as const).map((v) => ({
+          value: v,
+          label: t(`cabling.lossBases.${v}`),
+        }))}
+        onChange={(v) => void set({ lossBasis: v })}
+      />
+      <p className="panel-hint">{t('cabling.lossHint')}</p>
       <div className="form-grid">
         <NumberField
           label={t('cabling.maxDcDrop')}
@@ -470,9 +484,19 @@ function CablingSettingsForm({ wiring }: { wiring: Wiring_Serialize }) {
           decimals={1}
           value={c.maxTotalDropPct}
           min={0.1}
-          max={10}
+          max={20}
           onCommit={num((v) => set({ maxTotalDropPct: v }))}
         />
+        {c.lossBasis === 'annual' && (
+          <NumberField
+            label={t('cabling.annualFactor')}
+            decimals={2}
+            value={c.annualLossFactor}
+            min={0.05}
+            max={1}
+            onCommit={num((v) => set({ annualLossFactor: v }))}
+          />
+        )}
         <NumberField
           label={t('cabling.reserve')}
           unit="%"

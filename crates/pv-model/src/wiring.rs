@@ -139,6 +139,18 @@ pub enum Insulation {
     Rubber85,
 }
 
+/// What the loss limits of the cables apply to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LossBasis {
+    /// Loss at STC (DC: `I_MPP` at STC; AC: the line's maximum current).
+    #[default]
+    Stc,
+    /// Real loss over the year: the STC loss times the annual factor (the loss grows with
+    /// the square of the current, which is mostly well below STC).
+    Annual,
+}
+
 /// What carries the DC cables of an inverter from the roof to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -160,13 +172,17 @@ pub enum Containment {
 pub struct CablingSettings {
     /// DC (solar cable) sections offered, smallest first [mm²].
     pub dc_sections_mm2: Vec<f64>,
-    /// Highest voltage drop of a string cable at STC [% of the string's MPP voltage].
+    /// Highest loss of a string cable [%] on the [`Self::loss_basis`] (Younergy: 3 %).
     pub max_dc_drop_pct: f64,
-    /// Highest voltage drop of an inverter's AC line at nominal power [%].
+    /// Highest loss of an inverter's AC line [%] on the [`Self::loss_basis`] (Younergy: 4 %).
     pub max_ac_drop_pct: f64,
     /// Highest loss on a string's whole path, its cable and its inverter's AC line [%]
-    /// (Younergy: 3 %).
+    /// (default: the two limits added, so not binding).
     pub max_total_drop_pct: f64,
+    /// What the loss limits apply to: STC or the real loss over the year.
+    pub loss_basis: LossBasis,
+    /// Real (annual) loss over the STC loss [-] (PVsyst rule of thumb: 0.5).
+    pub annual_loss_factor: f64,
     /// Added to every routed length (bends, slack, vertical runs not modelled) [%].
     pub routing_reserve_pct: f64,
     /// One-way run from a string to an inverter that is not placed [m].
@@ -197,8 +213,10 @@ impl Default for CablingSettings {
         Self {
             dc_sections_mm2: vec![4.0, 6.0, 10.0, 16.0],
             max_dc_drop_pct: 3.0,
-            max_ac_drop_pct: 3.0,
-            max_total_drop_pct: 3.0,
+            max_ac_drop_pct: 4.0,
+            max_total_drop_pct: 7.0,
+            loss_basis: LossBasis::Stc,
+            annual_loss_factor: 0.5,
             routing_reserve_pct: 15.0,
             default_dc_run_m: 15.0,
             default_ac_length_m: 10.0,
@@ -227,7 +245,9 @@ impl CablingSettings {
             && positive(self.max_ac_drop_pct)
             && self.max_ac_drop_pct <= 10.0
             && positive(self.max_total_drop_pct)
-            && self.max_total_drop_pct <= 10.0
+            && self.max_total_drop_pct <= 20.0
+            && positive(self.annual_loss_factor)
+            && self.annual_loss_factor <= 1.0
             && self.routing_reserve_pct.is_finite()
             && (0.0..=100.0).contains(&self.routing_reserve_pct)
             && self.default_dc_run_m.is_finite()

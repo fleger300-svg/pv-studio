@@ -193,6 +193,9 @@ pub struct InverterInputs {
     /// Sections the cabling orders (the diagram shows at least these) [mm²].
     pub string_section_mm2: Option<f64>,
     pub ac_section_mm2: Option<f64>,
+    /// Loss limits of the cabling (STC) [%]; default 1 % (Younergy single-line rules).
+    pub max_dc_vd_pct: Option<f64>,
+    pub max_ac_vd_pct: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -980,7 +983,7 @@ fn evaluate_generator(
         inv.string_cable_m,
         Some(u_mpp_hot),
         m.impp_a,
-        1.0,
+        inv.max_dc_vd_pct.unwrap_or(1.0),
         inv.string_section_mm2,
     );
     // The combiner boxes Younergy uses do not combine strings (one way per MPPT input).
@@ -990,7 +993,7 @@ fn evaluate_generator(
         (s.dc_inside_m > 0.0).then_some(s.dc_inside_m),
         Some(u_mpp_hot),
         m.impp_a,
-        1.0,
+        inv.max_dc_vd_pct.unwrap_or(1.0),
         inv.string_section_mm2,
     );
     for (c, which) in [(&string_cable, "string"), (&main_cable, "main")] {
@@ -1070,11 +1073,21 @@ fn inverter_circuit(ev: &mut Evaluation, s: &NibtSettings, inv: &InverterInputs,
     }
     // At least the section the cabling orders.
     let cable = mcb.map(|m| {
-        let c = cables::size_ac_cable(m, i_ac, inv.ac_cable_m, line(s, 1.0, true), None);
+        let c = cables::size_ac_cable(
+            m,
+            i_ac,
+            inv.ac_cable_m,
+            line(s, inv.max_ac_vd_pct.unwrap_or(1.0), true),
+            None,
+        );
         match inv.ac_section_mm2 {
-            Some(a) if a > c.section_mm2 + 1e-9 => {
-                cables::size_ac_cable(m, i_ac, inv.ac_cable_m, line(s, 1.0, true), Some(a))
-            }
+            Some(a) if a > c.section_mm2 + 1e-9 => cables::size_ac_cable(
+                m,
+                i_ac,
+                inv.ac_cable_m,
+                line(s, inv.max_ac_vd_pct.unwrap_or(1.0), true),
+                Some(a),
+            ),
             _ => c,
         }
     });

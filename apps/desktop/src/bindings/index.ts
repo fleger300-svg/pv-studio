@@ -402,7 +402,10 @@ export type AcLine = {
 	currentA: number,
 	breakerA: number,
 	sectionMm2: number,
+	/**  Voltage drop (= loss) at the line's current [%]. */
 	dropPct: number,
+	/**  Real loss over the year [%]. */
+	annualLossPct: number,
 	/**  Loss at the line's current [W]. */
 	lossW: number,
 };
@@ -1207,15 +1210,19 @@ export type CablingSettings = CablingSettings_Serialize | CablingSettings_Deseri
 export type CablingSettings_Deserialize = {
 	/**  DC (solar cable) sections offered, smallest first [mm²]. */
 	dcSectionsMm2?: number[],
-	/**  Highest voltage drop of a string cable at STC [% of the string's MPP voltage]. */
+	/**  Highest loss of a string cable [%] on the [`Self::loss_basis`] (Younergy: 3 %). */
 	maxDcDropPct?: number,
-	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
+	/**  Highest loss of an inverter's AC line [%] on the [`Self::loss_basis`] (Younergy: 4 %). */
 	maxAcDropPct?: number,
 	/**
 	 *  Highest loss on a string's whole path, its cable and its inverter's AC line [%]
-	 *  (Younergy: 3 %).
+	 *  (default: the two limits added, so not binding).
 	 */
 	maxTotalDropPct?: number,
+	/**  What the loss limits apply to: STC or the real loss over the year. */
+	lossBasis?: LossBasis,
+	/**  Real (annual) loss over the STC loss [-] (PVsyst rule of thumb: 0.5). */
+	annualLossFactor?: number,
 	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
 	routingReservePct?: number,
 	/**  One-way run from a string to an inverter that is not placed [m]. */
@@ -1251,15 +1258,19 @@ export type CablingSettings_Deserialize = {
 export type CablingSettings_Serialize = {
 	/**  DC (solar cable) sections offered, smallest first [mm²]. */
 	dcSectionsMm2: number[],
-	/**  Highest voltage drop of a string cable at STC [% of the string's MPP voltage]. */
+	/**  Highest loss of a string cable [%] on the [`Self::loss_basis`] (Younergy: 3 %). */
 	maxDcDropPct: number,
-	/**  Highest voltage drop of an inverter's AC line at nominal power [%]. */
+	/**  Highest loss of an inverter's AC line [%] on the [`Self::loss_basis`] (Younergy: 4 %). */
 	maxAcDropPct: number,
 	/**
 	 *  Highest loss on a string's whole path, its cable and its inverter's AC line [%]
-	 *  (Younergy: 3 %).
+	 *  (default: the two limits added, so not binding).
 	 */
 	maxTotalDropPct: number,
+	/**  What the loss limits apply to: STC or the real loss over the year. */
+	lossBasis: LossBasis,
+	/**  Real (annual) loss over the STC loss [-] (PVsyst rule of thumb: 0.5). */
+	annualLossFactor: number,
 	/**  Added to every routed length (bends, slack, vertical runs not modelled) [%]. */
 	routingReservePct: number,
 	/**  One-way run from a string to an inverter that is not placed [m]. */
@@ -3487,6 +3498,16 @@ export type LocalModel = {
 	sizeGb: number,
 };
 
+/**  What the loss limits of the cables apply to. */
+export type LossBasis = 
+/**  Loss at STC (DC: `I_MPP` at STC; AC: the line's maximum current). */
+"stc" | 
+/**
+ *  Real loss over the year: the STC loss times the annual factor (the loss grows with
+ *  the square of the current, which is mostly well below STC).
+ */
+"annual";
+
 /**  Discount granted by a manufacturer. */
 export type ManufacturerDiscount = {
 	manufacturer: string,
@@ -5691,7 +5712,10 @@ export type StringCable = {
 	sectionMm2: number,
 	/**  MPP current at STC [A]. */
 	currentA: number,
+	/**  Voltage drop (= loss) at STC [%]. */
 	dropPct: number,
+	/**  Real loss over the year [%] (STC loss × the annual factor). */
+	annualLossPct: number,
 	/**  Loss at STC [W]. */
 	lossW: number,
 	/**  The inverter is placed (otherwise the default run was assumed). */
