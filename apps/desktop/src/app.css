@@ -1661,6 +1661,23 @@ body,
   height: auto;
 }
 
+/* String plan: colour chip and module count of each string. */
+.string-plan__list .obstacle-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.string-plan__chip {
+  display: inline-block;
+  width: 1.6em;
+  height: 1em;
+  border: 1px solid #000000;
+}
+.string-plan__count {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+
 /* Cable route of an inverter: figures and the cross-section. */
 .containment {
   display: grid;

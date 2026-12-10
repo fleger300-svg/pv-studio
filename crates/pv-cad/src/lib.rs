@@ -14,6 +14,8 @@
 //! | `FIXATION` | roof fixations (circles Ø 6 cm) | 6 (magenta) |
 //! | `TEXT` | names of buildings and faces | 7 |
 
+pub mod strings;
+
 use std::collections::HashMap;
 use std::fmt::Write;
 

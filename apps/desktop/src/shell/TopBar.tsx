@@ -10,6 +10,7 @@ import { useAssistantStore } from '../assistant/AssistantPanel';
 import { useReportStore } from '../report/ReportView';
 import { useQuoteStore } from '../quote/QuoteView';
 import { useNibtStore } from '../nibt/NibtView';
+import { useStringPlanStore } from '../stringPlan/StringPlanView';
 
 interface TopBarProps {
   projectName: string | null;
@@ -30,6 +31,8 @@ export function TopBar({ projectName }: TopBarProps) {
   const setQuoteOpen = useQuoteStore((s) => s.setOpen);
   const nibtOpen = useNibtStore((s) => s.open);
   const setNibtOpen = useNibtStore((s) => s.setOpen);
+  const planOpen = useStringPlanStore((s) => s.open);
+  const setPlanOpen = useStringPlanStore((s) => s.setOpen);
   const assistantOpen = useAssistantStore((s) => s.open);
   const setAssistantOpen = useAssistantStore((s) => s.setOpen);
 
@@ -58,7 +61,10 @@ export function TopBar({ projectName }: TopBarProps) {
           aria-pressed={quoteOpen}
           disabled={projectName === null}
           onClick={() => {
-            if (!quoteOpen) setNibtOpen(false);
+            if (!quoteOpen) {
+              setNibtOpen(false);
+              setPlanOpen(false);
+            }
             setQuoteOpen(!quoteOpen);
           }}
         >
@@ -69,11 +75,28 @@ export function TopBar({ projectName }: TopBarProps) {
           aria-pressed={nibtOpen}
           disabled={projectName === null}
           onClick={() => {
-            if (!nibtOpen) setQuoteOpen(false);
+            if (!nibtOpen) {
+              setQuoteOpen(false);
+              setPlanOpen(false);
+            }
             setNibtOpen(!nibtOpen);
           }}
         >
           {t('nibt.ui.open')}
+        </Button>
+        <Button
+          variant={planOpen ? 'primary' : 'secondary'}
+          aria-pressed={planOpen}
+          disabled={projectName === null}
+          onClick={() => {
+            if (!planOpen) {
+              setQuoteOpen(false);
+              setNibtOpen(false);
+            }
+            setPlanOpen(!planOpen);
+          }}
+        >
+          {t('stringPlan.ui.open')}
         </Button>
         <Button
           variant={assistantOpen ? 'primary' : 'secondary'}

@@ -146,6 +146,11 @@ export const commands = {
 	 */
 	exportDxf: (path: string | null) => typedError<string | null, CommandError>(__TAURI_INVOKE("export_dxf", { path })),
 	/**
+	 *  The house string plan of the open project (A3 sheet; the front end renders and saves it
+	 *  as SVG or DXF through `save_drawing`).
+	 */
+	stringPlan: (title: PlanTitle_Deserialize) => typedError<StringPlan_Serialize, CommandError>(__TAURI_INVOKE("string_plan", { title })),
+	/**
 	 *  Imports a PV*SOL project into a new `.pvproj` and opens it. Without `source` / `target`,
 	 *  asks with the native « Ouvrir » / « Enregistrer sous » dialogs (`path`s for automation);
 	 *  `None` when the user cancels. An existing file is never replaced.
@@ -4167,6 +4172,51 @@ export type PlacedCable = {
 	sectionMm2: number,
 };
 
+export type PlanAnchor = "start" | "middle" | "end";
+
+/**  One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`). */
+export type PlanItem = PlanItem_Serialize | PlanItem_Deserialize;
+
+/**  One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`). */
+export type PlanItem_Deserialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
+
+/**  One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`). */
+export type PlanItem_Serialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
+
+/**  One string of the plan (for the view's list). */
+export type PlanString = {
+	/**  `inverter.mppt.string`, 1-based. */
+	label: string,
+	color: string,
+	modules: number,
+};
+
+/**  A text: plain, or an i18n key with parameters. */
+export type PlanText = { kind: "plain"; value: string } | { kind: "key"; key: string; params: { [key in string]: ErrorParam } };
+
+/**  What the title block shows besides the project's own facts. */
+export type PlanTitle = PlanTitle_Serialize | PlanTitle_Deserialize;
+
+/**  What the title block shows besides the project's own facts. */
+export type PlanTitle_Deserialize = {
+	date?: string,
+	author?: string,
+	projectNo?: string,
+	/**  Revision index (`A`, `B`, …). */
+	index?: string,
+	description?: string,
+};
+
+/**  What the title block shows besides the project's own facts. */
+export type PlanTitle_Serialize = {
+	date: string,
+	author: string,
+	projectNo: string,
+	/**  Revision index (`A`, `B`, …). */
+	index: string,
+	description: string,
+};
+
 export type PlatformInfo = {
 	/**  `windows`, `macos`, `linux`. */
 	os: string,
@@ -5724,6 +5774,29 @@ export type StringCable = {
 
 /**  Identifies a PV string of a project. */
 export type StringId = string;
+
+/**  The sheet. */
+export type StringPlan = StringPlan_Serialize | StringPlan_Deserialize;
+
+/**  The sheet. */
+export type StringPlan_Deserialize = {
+	width: number,
+	height: number,
+	items: PlanItem_Deserialize[],
+	strings: PlanString[],
+	/**  Active modules on no string. */
+	unstrung: number,
+};
+
+/**  The sheet. */
+export type StringPlan_Serialize = {
+	width: number,
+	height: number,
+	items: PlanItem_Serialize[],
+	strings: PlanString[],
+	/**  Active modules on no string. */
+	unstrung: number,
+};
 
 /**  One string of the report. */
 export type StringReport = {

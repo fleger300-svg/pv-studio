@@ -1750,5 +1750,53 @@
         "evPhases": "Raccordement de la borne"
       }
     }
+  },
+  "stringPlan": {
+    "ui": {
+      "open": "Plan de string",
+      "title": "Plan de string",
+      "subtitle": "Format maison A3 · échelle libre",
+      "exportSvg": "Exporter SVG",
+      "exportDxf": "Exporter DXF",
+      "close": "Fermer",
+      "fileName": "Plan de string",
+      "saved": "Plan de string enregistré : {path}",
+      "cartouche": "Cartouche",
+      "strings": "Strings",
+      "noStrings": "Aucune string : câblez d’abord les modules (onglet Câblage).",
+      "modules": "{count, plural, one {# module} other {# modules}}",
+      "unstrung": "{count, plural, one {# module actif n’est} other {# modules actifs ne sont}} sur aucune string (blancs sur le plan).",
+      "drawing": "Plan de string",
+      "fields": {
+        "author": "Auteur",
+        "projectNo": "N° de projet",
+        "index": "Indice",
+        "description": "Description"
+      }
+    },
+    "inverter": "Onduleur {n} : {model}",
+    "mppt": "MPPT{n}",
+    "positive": "Liaisons positives",
+    "negative": "Liaisons négatives",
+    "unstrung": "Module non raccordé",
+    "planType": "Plan de string",
+    "planTypeCaption": "TYPE PLAN",
+    "index": "INDICE",
+    "date": "DATE",
+    "author": "AUTEUR",
+    "description": "DESCRIPTION",
+    "creation": "Création",
+    "projectNo": "N° PROJET",
+    "page": "PAGE",
+    "installType": "TYPE INSTAL.",
+    "installPitched": "Toiture inclinée",
+    "installFlat": "Toit plat",
+    "modules": "MODULES",
+    "dcPower": "PUISSANCE DC",
+    "kwp": "{kwp} kWc",
+    "building": "BÂTIMENT",
+    "altitude": "ALTITUDE",
+    "scaleCaption": "ÉCHELLE",
+    "scale": "Échelle libre (non normée)"
   }
 }

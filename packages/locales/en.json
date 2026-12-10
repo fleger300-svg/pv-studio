@@ -1750,5 +1750,53 @@
         "evPhases": "Charger connection"
       }
     }
+  },
+  "stringPlan": {
+    "ui": {
+      "open": "String plan",
+      "title": "String plan",
+      "subtitle": "House A3 format · free scale",
+      "exportSvg": "Export SVG",
+      "exportDxf": "Export DXF",
+      "close": "Close",
+      "fileName": "String plan",
+      "saved": "String plan saved: {path}",
+      "cartouche": "Title block",
+      "strings": "Strings",
+      "noStrings": "No strings: wire the modules first (Wiring tab).",
+      "modules": "{count, plural, one {# module} other {# modules}}",
+      "unstrung": "{count, plural, one {# active module is} other {# active modules are}} on no string (white on the plan).",
+      "drawing": "String plan",
+      "fields": {
+        "author": "Author",
+        "projectNo": "Project no.",
+        "index": "Revision",
+        "description": "Description"
+      }
+    },
+    "inverter": "Inverter {n}: {model}",
+    "mppt": "MPPT{n}",
+    "positive": "Positive links",
+    "negative": "Negative links",
+    "unstrung": "Module not connected",
+    "planType": "String plan",
+    "planTypeCaption": "PLAN TYPE",
+    "index": "REV.",
+    "date": "DATE",
+    "author": "AUTHOR",
+    "description": "DESCRIPTION",
+    "creation": "Creation",
+    "projectNo": "PROJECT NO.",
+    "page": "PAGE",
+    "installType": "INSTALL. TYPE",
+    "installPitched": "Pitched roof",
+    "installFlat": "Flat roof",
+    "modules": "MODULES",
+    "dcPower": "DC POWER",
+    "kwp": "{kwp} kWp",
+    "building": "BUILDING",
+    "altitude": "ALTITUDE",
+    "scaleCaption": "SCALE",
+    "scale": "Free scale (not to scale)"
   }
 }

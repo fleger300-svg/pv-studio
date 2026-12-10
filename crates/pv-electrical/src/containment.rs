@@ -306,6 +306,9 @@ fn split(circuits: &[(f64, f64)], runs: usize) -> Vec<Vec<Cable>> {
     bins
 }
 
+/// A container size, its number of runs, the cables per run and the drawn cross-section.
+type Choice = (ContainerSize, usize, Vec<Vec<Cable>>, Vec<PlacedCable>);
+
 /// Fits the DC circuits of one inverter (`sections`: one per string) in a containment at
 /// temperature `t`, each circuit carrying `i_b`.
 #[must_use]
@@ -330,7 +333,7 @@ pub fn fit(kind: Containment, sections: &[f64], i_b: f64, t: f64) -> Option<Cont
             pack(b, None, s.outer_mm, s.inner_mm)
         }
     };
-    let mut chosen: Option<(ContainerSize, usize, Vec<Vec<Cable>>, Vec<PlacedCable>)> = None;
+    let mut chosen: Option<Choice> = None;
     'runs: for runs in 1..=50usize {
         let bins = split(&circuits, runs);
         if bins

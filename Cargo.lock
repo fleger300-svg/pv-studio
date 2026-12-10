@@ -2680,6 +2680,8 @@ version = "0.1.0"
 dependencies = [
  "pv-layout",
  "pv-model",
+ "serde",
+ "specta",
 ]
 
 [[package]]

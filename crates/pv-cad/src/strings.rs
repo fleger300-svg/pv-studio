@@ -1,0 +1,1039 @@
+//! House-format string plan (Younergy « Plan de string »): an A3 sheet in millimetres, y
+//! down, that the front end renders as SVG and DXF.
+//!
+//! - the roof faces that carry modules (and the other faces of their buildings);
+//! - every active module filled with its string's colour: one hue per MPPT, lighter shades
+//!   for the further strings of the same MPPT (the colleague's « distinct » palette, side A
+//!   for odd inverters, side B for even ones); modules on no string stay white;
+//! - the string's wire through the module centres in string order, a red « + » terminal at
+//!   its first module and a blue « − » one at its last, both labelled `inverter.mppt.string`;
+//! - a north arrow, one table per inverter (MPPT, colour, `strings x modules`) and a legend;
+//! - the title block (cartouche) at the bottom: project, address, revision row, project
+//!   number, plan type, installation type, modules, DC power, building, altitude, page,
+//!   free scale, company address.
+//!
+//! The plan is scaled to fit (« échelle libre »). Texts are plain strings or i18n keys
+//! (`stringPlan.…`) that the front end translates.
+
+use std::collections::{BTreeMap, HashMap};
+
+use pv_model::component::ComponentSpec;
+use pv_model::{ErrorParam, ModuleRef, ModuleState, Project};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::plan;
+
+/// Sheet size (A3 landscape), mm.
+pub const SHEET: [f64; 2] = [420.0, 297.0];
+const MARGIN: f64 = 5.0;
+/// Drawing area of the plan (x0, y0, x1, y1).
+const AREA: [f64; 4] = [12.0, 12.0, 308.0, 246.0];
+/// Right column (north arrow, tables, legend).
+const SIDE_X: f64 = 316.0;
+const SIDE_W: f64 = 94.0;
+/// Top of the title block.
+const CARTOUCHE_Y: f64 = 252.0;
+
+/// Company line of the title block.
+pub const COMPANY: &str = "Younergy";
+pub const COMPANY_ADDRESS: [&str; 2] = ["Route de Marcolet 37", "1023 Crissier"];
+
+/// Plus / minus terminal colours (stringforge `layers.yaml`).
+pub const PLUS: &str = "#D21414";
+pub const MINUS: &str = "#143CD2";
+const INK: &str = "#000000";
+const GREY: &str = "#8A8F98";
+const WHITE: &str = "#FFFFFF";
+
+/// « distinct » palette of stringforge: one colour per MPPT.
+pub const SIDE_A: [&str; 8] = [
+    "#D7263D", "#F46036", "#F9C80E", "#9B2335", "#C77D18", "#FF8C61", "#E8A33D", "#8C4A1E",
+];
+pub const SIDE_B: [&str; 8] = [
+    "#1B998B", "#2E86DE", "#3FB950", "#6A4C93", "#00B4D8", "#1D3557", "#8AC926", "#5E60CE",
+];
+/// Lightness added per further string of the same MPPT.
+const LIGHTNESS_STEP: f64 = 0.17;
+
+/// Layer names (English, DXF).
+pub mod layer {
+    pub const ROOF: &str = "PV-ROOF";
+    pub const MODULES: &str = "PV-MODULES";
+    pub const STRING_COLOR: &str = "PV-STRING-COLOR";
+    pub const UNUSED: &str = "PV-UNUSED-MODULES";
+    pub const WIRING: &str = "PV-STRING-WIRING";
+    pub const POLARITY: &str = "PV-POLARITY";
+    pub const LABELS: &str = "PV-STRING-LABELS";
+    pub const TABLE: &str = "PV-TABLE";
+    pub const NORTH: &str = "PV-NORTH";
+    pub const FRAME: &str = "PV-FRAME";
+    pub const TEXT: &str = "PV-TEXT";
+    pub const ALL: [&str; 11] = [
+        ROOF,
+        MODULES,
+        STRING_COLOR,
+        UNUSED,
+        WIRING,
+        POLARITY,
+        LABELS,
+        TABLE,
+        NORTH,
+        FRAME,
+        TEXT,
+    ];
+}
+
+/// A text: plain, or an i18n key with parameters.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum PlanText {
+    Plain {
+        value: String,
+    },
+    Key {
+        key: String,
+        params: BTreeMap<String, ErrorParam>,
+    },
+}
+
+impl PlanText {
+    fn plain(s: impl Into<String>) -> Self {
+        Self::Plain { value: s.into() }
+    }
+
+    fn key(name: &str) -> Self {
+        Self::Key {
+            key: format!("stringPlan.{name}"),
+            params: BTreeMap::new(),
+        }
+    }
+
+    #[must_use]
+    fn with(mut self, name: &str, v: ErrorParam) -> Self {
+        if let Self::Key { params, .. } = &mut self {
+            params.insert(name.into(), v);
+        }
+        self
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PlanAnchor {
+    Start,
+    Middle,
+    End,
+}
+
+/// One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase", tag = "type")]
+pub enum PlanItem {
+    Poly {
+        layer: String,
+        points: Vec<[f64; 2]>,
+        closed: bool,
+        #[specta(optional)]
+        stroke: Option<String>,
+        #[specta(optional)]
+        fill: Option<String>,
+        width: f64,
+    },
+    Circle {
+        layer: String,
+        c: [f64; 2],
+        r: f64,
+        #[specta(optional)]
+        stroke: Option<String>,
+        #[specta(optional)]
+        fill: Option<String>,
+    },
+    Text {
+        layer: String,
+        at: [f64; 2],
+        size: f64,
+        anchor: PlanAnchor,
+        color: String,
+        bold: bool,
+        text: PlanText,
+    },
+}
+
+/// One string of the plan (for the view's list).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanString {
+    /// `inverter.mppt.string`, 1-based.
+    pub label: String,
+    pub color: String,
+    pub modules: u32,
+}
+
+/// The sheet.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StringPlan {
+    pub width: f64,
+    pub height: f64,
+    pub items: Vec<PlanItem>,
+    pub strings: Vec<PlanString>,
+    /// Active modules on no string.
+    pub unstrung: u32,
+}
+
+/// What the title block shows besides the project's own facts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PlanTitle {
+    pub date: String,
+    pub author: String,
+    pub project_no: String,
+    /// Revision index (`A`, `B`, …).
+    pub index: String,
+    pub description: String,
+}
+
+struct Pen {
+    items: Vec<PlanItem>,
+}
+
+impl Pen {
+    fn poly(
+        &mut self,
+        layer: &str,
+        points: Vec<[f64; 2]>,
+        closed: bool,
+        stroke: Option<&str>,
+        fill: Option<&str>,
+        width: f64,
+    ) {
+        self.items.push(PlanItem::Poly {
+            layer: layer.into(),
+            points,
+            closed,
+            stroke: stroke.map(Into::into),
+            fill: fill.map(Into::into),
+            width,
+        });
+    }
+
+    fn rect(&mut self, layer: &str, x: f64, y: f64, w: f64, h: f64, fill: Option<&str>) {
+        self.poly(
+            layer,
+            vec![[x, y], [x + w, y], [x + w, y + h], [x, y + h]],
+            true,
+            Some(INK),
+            fill,
+            0.25,
+        );
+    }
+
+    fn line(&mut self, layer: &str, a: [f64; 2], b: [f64; 2], width: f64) {
+        self.poly(layer, vec![a, b], false, Some(INK), None, width);
+    }
+
+    fn circle(&mut self, layer: &str, c: [f64; 2], r: f64, stroke: &str, fill: Option<&str>) {
+        self.items.push(PlanItem::Circle {
+            layer: layer.into(),
+            c,
+            r,
+            stroke: Some(stroke.into()),
+            fill: fill.map(Into::into),
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn text_full(
+        &mut self,
+        layer: &str,
+        at: [f64; 2],
+        size: f64,
+        anchor: PlanAnchor,
+        color: &str,
+        bold: bool,
+        text: PlanText,
+    ) {
+        self.items.push(PlanItem::Text {
+            layer: layer.into(),
+            at,
+            size,
+            anchor,
+            color: color.into(),
+            bold,
+            text,
+        });
+    }
+
+    fn text(&mut self, at: [f64; 2], size: f64, anchor: PlanAnchor, text: PlanText) {
+        self.text_full(layer::TEXT, at, size, anchor, INK, false, text);
+    }
+}
+
+/// `#RRGGBB` lightened by `amount` of HSL lightness (capped at 0.9).
+#[must_use]
+pub fn lighten(hex: &str, amount: f64) -> String {
+    let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
+    let [r, g, b] = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map(|c| f64::from(c) / 255.0);
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    let (h, s) = if d == 0.0 {
+        (0.0, 0.0)
+    } else {
+        let s = d / (1.0 - (2.0 * l - 1.0).abs());
+        let h = if (max - r).abs() < f64::EPSILON {
+            ((g - b) / d).rem_euclid(6.0)
+        } else if (max - g).abs() < f64::EPSILON {
+            (b - r) / d + 2.0
+        } else {
+            (r - g) / d + 4.0
+        };
+        (h * 60.0, s)
+    };
+    let l = (l + amount).min(0.9);
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let x = c * (1.0 - ((h / 60.0).rem_euclid(2.0) - 1.0).abs());
+    let m = l - c / 2.0;
+    let (r, g, b) = match h {
+        h if h < 60.0 => (c, x, 0.0),
+        h if h < 120.0 => (x, c, 0.0),
+        h if h < 180.0 => (0.0, c, x),
+        h if h < 240.0 => (0.0, x, c),
+        h if h < 300.0 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let to = |v: f64| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    format!("#{:02X}{:02X}{:02X}", to(r), to(g), to(b))
+}
+
+/// Colour of string `k` (0-based) of MPPT `mppt` (0-based) on inverter `inv` (0-based).
+#[must_use]
+pub fn string_color(inv: usize, mppt: usize, k: usize) -> String {
+    let side = if inv.is_multiple_of(2) {
+        SIDE_A
+    } else {
+        SIDE_B
+    };
+    let base = side[mppt % side.len()];
+    if k == 0 {
+        base.to_string()
+    } else {
+        lighten(base, LIGHTNESS_STEP * k as f64)
+    }
+}
+
+/// A string as drawn: its label, colour and modules in string order.
+struct Drawn<'a> {
+    inv: usize,
+    mppt: u32,
+    label: String,
+    color: String,
+    modules: &'a [ModuleRef],
+}
+
+/// Module rectangle in plan metres (counter-clockwise corners) and its centre.
+struct Placed {
+    corners: [[f64; 2]; 4],
+    centre: [f64; 2],
+}
+
+fn number(v: f64) -> ErrorParam {
+    ErrorParam::Number((v * 100.0).round() / 100.0)
+}
+
+/// The house string plan of `project`.
+#[must_use]
+#[allow(clippy::too_many_lines)]
+pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
+    // Strings, numbered like the rest of the app: inverter.mppt.string (1-based).
+    let mut drawn: Vec<Drawn> = Vec::new();
+    for (ii, inv) in project.wiring.inverters.iter().enumerate() {
+        let mut ordinal: HashMap<u32, usize> = HashMap::new();
+        for s in project
+            .wiring
+            .strings
+            .iter()
+            .filter(|s| s.inverter == inv.id)
+        {
+            let k = ordinal.entry(s.tracker).or_insert(0);
+            drawn.push(Drawn {
+                inv: ii,
+                mppt: s.tracker,
+                label: format!("{}.{}.{}", ii + 1, s.tracker + 1, *k + 1),
+                color: string_color(ii, s.tracker as usize, *k),
+                modules: &s.modules,
+            });
+            *k += 1;
+        }
+    }
+    let colour_of: HashMap<ModuleRef, usize> = drawn
+        .iter()
+        .enumerate()
+        .flat_map(|(i, d)| d.modules.iter().map(move |m| (*m, i)))
+        .collect();
+
+    // Active modules in plan metres.
+    let mut placed: HashMap<ModuleRef, Placed> = HashMap::new();
+    let mut module_short_m = f64::INFINITY;
+    for a in &project.arrays {
+        let Some(face) = project.roof_faces.iter().find(|f| f.id == a.roof_face_id) else {
+            continue;
+        };
+        let (hu, hv) = a.half_footprint();
+        module_short_m = module_short_m.min(2.0 * hu.min(hv));
+        for m in project
+            .modules
+            .iter()
+            .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
+        {
+            placed.insert(
+                ModuleRef {
+                    array: a.id,
+                    row: m.row,
+                    col: m.col,
+                },
+                Placed {
+                    corners: [
+                        plan(face, m.u - hu, m.v - hv),
+                        plan(face, m.u + hu, m.v - hv),
+                        plan(face, m.u + hu, m.v + hv),
+                        plan(face, m.u - hu, m.v + hv),
+                    ],
+                    centre: plan(face, m.u, m.v),
+                },
+            );
+        }
+    }
+
+    // Faces drawn: those of the buildings that carry modules (all faces without modules).
+    let used_faces: Vec<_> = project
+        .arrays
+        .iter()
+        .filter(|a| {
+            project
+                .modules
+                .iter()
+                .any(|m| m.array_id == a.id && m.state == ModuleState::Active)
+        })
+        .map(|a| a.roof_face_id)
+        .collect();
+    let buildings: Vec<_> = project
+        .roof_faces
+        .iter()
+        .filter(|f| used_faces.contains(&f.id))
+        .map(|f| f.building_id)
+        .collect();
+    let faces: Vec<Vec<[f64; 2]>> = project
+        .roof_faces
+        .iter()
+        .filter(|f| buildings.is_empty() || buildings.contains(&f.building_id))
+        .map(|f| {
+            let uv = f.outline.as_ref().map_or_else(
+                || {
+                    vec![
+                        [0.0, 0.0],
+                        [f.width_m, 0.0],
+                        [f.width_m, f.height_m],
+                        [0.0, f.height_m],
+                    ]
+                },
+                |o| o.vertices_uv.clone(),
+            );
+            uv.iter().map(|p| plan(f, p[0], p[1])).collect()
+        })
+        .collect();
+
+    // Fit: bounding box of faces and modules into the drawing area, north up.
+    let mut lo = [f64::INFINITY; 2];
+    let mut hi = [f64::NEG_INFINITY; 2];
+    for p in faces
+        .iter()
+        .flatten()
+        .chain(placed.values().flat_map(|m| m.corners.iter()))
+    {
+        for k in 0..2 {
+            lo[k] = lo[k].min(p[k]);
+            hi[k] = hi[k].max(p[k]);
+        }
+    }
+    let (aw, ah) = (AREA[2] - AREA[0], AREA[3] - AREA[1]);
+    let cx = (AREA[0] + AREA[2]) / 2.0;
+    let cy = (AREA[1] + AREA[3]) / 2.0;
+    let (scale, mid) = if lo[0].is_finite() {
+        let (bw, bh) = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
+        (
+            (aw / bw).min(ah / bh) * 0.94,
+            [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+        )
+    } else {
+        (1.0, [0.0, 0.0])
+    };
+    let sheet = |p: [f64; 2]| [cx + (p[0] - mid[0]) * scale, cy - (p[1] - mid[1]) * scale];
+
+    let mut pen = Pen { items: Vec::new() };
+    // Sheet frame.
+    pen.poly(
+        layer::FRAME,
+        vec![
+            [MARGIN, MARGIN],
+            [SHEET[0] - MARGIN, MARGIN],
+            [SHEET[0] - MARGIN, SHEET[1] - MARGIN],
+            [MARGIN, SHEET[1] - MARGIN],
+        ],
+        true,
+        Some(INK),
+        None,
+        0.5,
+    );
+    pen.line(
+        layer::FRAME,
+        [SIDE_X - 4.0, MARGIN],
+        [SIDE_X - 4.0, CARTOUCHE_Y],
+        0.35,
+    );
+
+    for f in &faces {
+        pen.poly(
+            layer::ROOF,
+            f.iter().map(|p| sheet(*p)).collect(),
+            true,
+            Some(INK),
+            None,
+            0.35,
+        );
+    }
+
+    // Text height: 0.11 × module width on paper (stringforge), kept legible.
+    let h = if module_short_m.is_finite() {
+        (0.11 * module_short_m * scale).clamp(1.2, 3.5)
+    } else {
+        2.0
+    };
+
+    // Modules: fill, outline, number within the string.
+    let mut unstrung = 0;
+    let mut refs: Vec<&ModuleRef> = placed.keys().collect();
+    refs.sort_by_key(|r| (r.array, r.row, r.col));
+    for r in refs {
+        let m = &placed[r];
+        let pts: Vec<[f64; 2]> = m.corners.iter().map(|p| sheet(*p)).collect();
+        match colour_of.get(r) {
+            Some(&i) => {
+                let d = &drawn[i];
+                pen.poly(
+                    layer::STRING_COLOR,
+                    pts,
+                    true,
+                    Some(INK),
+                    Some(&d.color),
+                    0.18,
+                );
+                let n = d.modules.iter().position(|x| x == r).unwrap_or(0) + 1;
+                let c = sheet(m.centre);
+                // Above the wire, which runs through the centre.
+                let half = (m
+                    .corners
+                    .iter()
+                    .map(|p| p[1])
+                    .fold(f64::NEG_INFINITY, f64::max)
+                    - m.corners.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min))
+                    * scale
+                    / 2.0;
+                let size = (h * 0.9).min(half * 0.7);
+                pen.text_full(
+                    layer::LABELS,
+                    [c[0], c[1] - 0.25 * half],
+                    size,
+                    PlanAnchor::Middle,
+                    INK,
+                    false,
+                    PlanText::plain(n.to_string()),
+                );
+            }
+            None => {
+                unstrung += 1;
+                pen.poly(layer::UNUSED, pts, true, Some(GREY), Some(WHITE), 0.18);
+            }
+        }
+    }
+
+    // Wires and terminals.
+    let r_term = 1.6 * h * 0.6;
+    for d in &drawn {
+        let centres: Vec<[f64; 2]> = d
+            .modules
+            .iter()
+            .filter_map(|m| placed.get(m))
+            .map(|m| sheet(m.centre))
+            .collect();
+        let (Some(&first), Some(&last)) = (centres.first(), centres.last()) else {
+            continue;
+        };
+        let end = |a: [f64; 2], b: Option<&[f64; 2]>| -> [f64; 2] {
+            // Out of the end module, away from its neighbour.
+            let (dx, dy, dist) = match b {
+                Some(b) => {
+                    let (dx, dy) = (a[0] - b[0], a[1] - b[1]);
+                    let l = dx.hypot(dy);
+                    if l > 1e-9 {
+                        (dx / l, dy / l, l)
+                    } else {
+                        (0.0, -1.0, 2.0 * r_term)
+                    }
+                }
+                None => (0.0, -1.0, module_short_m * scale),
+            };
+            let t = (dist / 2.0).min(module_short_m * scale);
+            [a[0] + dx * t, a[1] + dy * t]
+        };
+        let plus = end(first, centres.get(1));
+        let minus = end(
+            last,
+            centres.len().checked_sub(2).and_then(|i| centres.get(i)),
+        );
+        let mut wire = vec![plus];
+        wire.extend(centres.iter().copied());
+        wire.push(minus);
+        pen.poly(layer::WIRING, wire, false, Some(INK), None, 0.35);
+        for (at, sign, colour) in [(plus, "+", PLUS), (minus, "-", MINUS)] {
+            pen.circle(layer::POLARITY, at, r_term, colour, Some(colour));
+            pen.text_full(
+                layer::POLARITY,
+                [at[0], at[1] + 0.35 * h],
+                h,
+                PlanAnchor::Middle,
+                WHITE,
+                true,
+                PlanText::plain(sign),
+            );
+            pen.text_full(
+                layer::LABELS,
+                [at[0], at[1] - r_term - 0.4 * h],
+                h,
+                PlanAnchor::Middle,
+                colour,
+                true,
+                PlanText::plain(d.label.clone()),
+            );
+        }
+    }
+
+    // North arrow (plan is north up).
+    let nx = SIDE_X + SIDE_W - 12.0;
+    pen.poly(
+        layer::NORTH,
+        vec![[nx, 12.0], [nx + 4.0, 26.0], [nx, 22.5], [nx - 4.0, 26.0]],
+        true,
+        Some(INK),
+        Some(INK),
+        0.25,
+    );
+    pen.text_full(
+        layer::NORTH,
+        [nx, 31.0],
+        4.0,
+        PlanAnchor::Middle,
+        INK,
+        true,
+        PlanText::plain("N"),
+    );
+    pen.text_full(
+        layer::TEXT,
+        [SIDE_X, 16.0],
+        5.0,
+        PlanAnchor::Start,
+        INK,
+        true,
+        PlanText::key("planType"),
+    );
+
+    // Inverter tables.
+    let rows: usize = project.wiring.inverters.len() * 2 + drawn.len();
+    let row_h = ((AREA[3] - 40.0 - 36.0) / rows.max(1) as f64).clamp(3.0, 6.0);
+    let cols = [22.0, 38.0, SIDE_W - 60.0];
+    let mut y = 40.0;
+    for (ii, inv) in project.wiring.inverters.iter().enumerate() {
+        let model = project
+            .components
+            .iter()
+            .find(|c| c.component.id == inv.component)
+            .map(|c| format!("{} {}", c.component.manufacturer, c.component.model))
+            .unwrap_or_else(|| inv.name.clone());
+        pen.rect(layer::TABLE, SIDE_X, y, SIDE_W, row_h, None);
+        pen.text_full(
+            layer::TABLE,
+            [SIDE_X + 1.5, y + row_h * 0.7],
+            (row_h * 0.5).min(2.8),
+            PlanAnchor::Start,
+            INK,
+            true,
+            PlanText::key("inverter")
+                .with("n", ErrorParam::Number((ii + 1) as f64))
+                .with("model", ErrorParam::Text(model.trim().to_string())),
+        );
+        y += row_h;
+        let mine: Vec<&Drawn> = drawn.iter().filter(|d| d.inv == ii).collect();
+        let mut last_mppt = None;
+        for d in mine {
+            let mut x = SIDE_X;
+            for w in cols {
+                pen.rect(layer::TABLE, x, y, w, row_h, None);
+                x += w;
+            }
+            let size = (row_h * 0.5).min(2.6);
+            if last_mppt != Some(d.mppt) {
+                pen.text_full(
+                    layer::TABLE,
+                    [SIDE_X + 1.5, y + row_h * 0.7],
+                    size,
+                    PlanAnchor::Start,
+                    INK,
+                    false,
+                    PlanText::key("mppt").with("n", ErrorParam::Number(f64::from(d.mppt + 1))),
+                );
+                last_mppt = Some(d.mppt);
+            }
+            pen.rect(
+                layer::TABLE,
+                SIDE_X + cols[0] + 1.0,
+                y + 0.6,
+                cols[1] - 2.0,
+                row_h - 1.2,
+                Some(&d.color),
+            );
+            pen.text_full(
+                layer::TABLE,
+                [SIDE_X + cols[0] + cols[1] / 2.0, y + row_h * 0.7],
+                size,
+                PlanAnchor::Middle,
+                INK,
+                true,
+                PlanText::plain(d.label.clone()),
+            );
+            pen.text_full(
+                layer::TABLE,
+                [SIDE_X + cols[0] + cols[1] + 1.5, y + row_h * 0.7],
+                size,
+                PlanAnchor::Start,
+                INK,
+                false,
+                PlanText::plain(format!("1 x {}", d.modules.len())),
+            );
+            y += row_h;
+        }
+        y += row_h;
+    }
+
+    // Legend.
+    let mut ly = y.max(AREA[3] - 30.0);
+    for (colour, sign, key) in [(PLUS, "+", "positive"), (MINUS, "-", "negative")] {
+        pen.circle(
+            layer::POLARITY,
+            [SIDE_X + 3.0, ly],
+            2.0,
+            colour,
+            Some(colour),
+        );
+        pen.text_full(
+            layer::POLARITY,
+            [SIDE_X + 3.0, ly + 1.0],
+            2.6,
+            PlanAnchor::Middle,
+            WHITE,
+            true,
+            PlanText::plain(sign),
+        );
+        pen.text(
+            [SIDE_X + 8.0, ly + 1.0],
+            2.6,
+            PlanAnchor::Start,
+            PlanText::key(key),
+        );
+        ly += 6.0;
+    }
+    if unstrung > 0 {
+        pen.poly(
+            layer::UNUSED,
+            vec![
+                [SIDE_X + 0.5, ly - 2.0],
+                [SIDE_X + 5.5, ly - 2.0],
+                [SIDE_X + 5.5, ly + 2.0],
+                [SIDE_X + 0.5, ly + 2.0],
+            ],
+            true,
+            Some(GREY),
+            Some(WHITE),
+            0.25,
+        );
+        pen.text(
+            [SIDE_X + 8.0, ly + 1.0],
+            2.6,
+            PlanAnchor::Start,
+            PlanText::key("unstrung"),
+        );
+    }
+
+    cartouche(&mut pen, project, title, placed.len());
+
+    StringPlan {
+        width: SHEET[0],
+        height: SHEET[1],
+        items: pen.items,
+        strings: drawn
+            .iter()
+            .map(|d| PlanString {
+                label: d.label.clone(),
+                color: d.color.clone(),
+                modules: d.modules.len() as u32,
+            })
+            .collect(),
+        unstrung,
+    }
+}
+
+/// Title block along the bottom of the sheet.
+#[allow(clippy::too_many_lines)]
+fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize) {
+    let y0 = CARTOUCHE_Y;
+    let y1 = SHEET[1] - MARGIN;
+    let x0 = MARGIN;
+    let x1 = SHEET[0] - MARGIN;
+    pen.line(layer::FRAME, [x0, y0], [x1, y0], 0.5);
+
+    // Company block.
+    let xa = 75.0;
+    pen.line(layer::FRAME, [xa, y0], [xa, y1], 0.35);
+    pen.text_full(
+        layer::FRAME,
+        [(x0 + xa) / 2.0, y0 + 15.0],
+        7.0,
+        PlanAnchor::Middle,
+        INK,
+        true,
+        PlanText::plain(COMPANY),
+    );
+    for (i, l) in COMPANY_ADDRESS.iter().enumerate() {
+        pen.text(
+            [(x0 + xa) / 2.0, y0 + 25.0 + 5.0 * i as f64],
+            2.6,
+            PlanAnchor::Middle,
+            PlanText::plain(*l),
+        );
+    }
+
+    // Project and revision block.
+    let xb = 235.0;
+    pen.line(layer::FRAME, [xb, y0], [xb, y1], 0.35);
+    pen.text_full(
+        layer::FRAME,
+        [xa + 3.0, y0 + 8.5],
+        5.0,
+        PlanAnchor::Start,
+        INK,
+        true,
+        PlanText::plain(project.name.clone()),
+    );
+    let address = project
+        .site
+        .location
+        .as_ref()
+        .map(|l| l.label.clone())
+        .unwrap_or_default();
+    pen.text(
+        [xa + 3.0, y0 + 15.5],
+        2.8,
+        PlanAnchor::Start,
+        PlanText::plain(address),
+    );
+    let ry = y0 + 22.0;
+    pen.line(layer::FRAME, [xa, ry], [xb, ry], 0.25);
+    pen.line(layer::FRAME, [xa, ry + 6.0], [xb, ry + 6.0], 0.25);
+    let widths = [18.0, 28.0, 40.0, xb - xa - 86.0];
+    let heads = ["index", "date", "author", "description"];
+    let description = if title.description.trim().is_empty() {
+        PlanText::key("creation")
+    } else {
+        PlanText::plain(title.description.clone())
+    };
+    let values = [
+        PlanText::plain(if title.index.trim().is_empty() {
+            "A".to_string()
+        } else {
+            title.index.clone()
+        }),
+        PlanText::plain(title.date.clone()),
+        PlanText::plain(title.author.clone()),
+        description,
+    ];
+    let mut x = xa;
+    for ((w, head), value) in widths.iter().zip(heads).zip(values) {
+        if x > xa {
+            pen.line(layer::FRAME, [x, ry], [x, y1], 0.25);
+        }
+        pen.text_full(
+            layer::FRAME,
+            [x + 1.5, ry + 4.2],
+            2.0,
+            PlanAnchor::Start,
+            INK,
+            true,
+            PlanText::key(head),
+        );
+        pen.text([x + 1.5, ry + 12.0], 2.6, PlanAnchor::Start, value);
+        x += w;
+    }
+
+    // Facts block: 3 columns × 4 rows of caption + value.
+    let module = project.arrays.iter().find_map(|a| {
+        let id = a.module?;
+        let c = project.components.iter().find(|c| c.component.id == id)?;
+        let pmax = match &c.component.spec {
+            ComponentSpec::Module(m) => m.electrical.as_ref().map(|e| e.pmax_w),
+            _ => None,
+        };
+        Some((
+            format!("{} {}", c.component.manufacturer, c.component.model),
+            pmax,
+        ))
+    });
+    let kwp: f64 = project
+        .arrays
+        .iter()
+        .map(|a| {
+            let pmax = a
+                .module
+                .and_then(|id| project.components.iter().find(|c| c.component.id == id))
+                .and_then(|c| match &c.component.spec {
+                    ComponentSpec::Module(m) => m.electrical.as_ref().map(|e| e.pmax_w),
+                    _ => None,
+                })
+                .unwrap_or(0.0);
+            let n = project
+                .modules
+                .iter()
+                .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
+                .count();
+            pmax * n as f64 / 1000.0
+        })
+        .sum();
+    let flat = project
+        .arrays
+        .iter()
+        .filter_map(|a| project.roof_faces.iter().find(|f| f.id == a.roof_face_id))
+        .all(|f| f.tilt_deg < 5.0);
+    let building_names: Vec<String> = {
+        let mut ids: Vec<_> = project
+            .arrays
+            .iter()
+            .filter_map(|a| project.roof_faces.iter().find(|f| f.id == a.roof_face_id))
+            .map(|f| f.building_id)
+            .collect();
+        ids.dedup();
+        project
+            .buildings
+            .iter()
+            .filter(|b| ids.contains(&b.id))
+            .map(|b| b.name.clone())
+            .collect()
+    };
+    let altitude = project
+        .site
+        .location
+        .as_ref()
+        .map_or_else(String::new, |l| format!("{:.0} m", l.altitude_m));
+    let modules_text = match &module {
+        Some((name, _)) => format!("{modules} x {}", name.trim()),
+        None => modules.to_string(),
+    };
+    let cells: [(&str, PlanText, f64, f64, f64); 9] = [
+        // (caption, value, column, row, column span)
+        (
+            "projectNo",
+            PlanText::plain(title.project_no.clone()),
+            0.0,
+            0.0,
+            1.0,
+        ),
+        ("planTypeCaption", PlanText::key("planType"), 1.0, 0.0, 1.0),
+        ("page", PlanText::plain("1 | 1"), 2.0, 0.0, 1.0),
+        (
+            "installType",
+            PlanText::key(if flat {
+                "installFlat"
+            } else {
+                "installPitched"
+            }),
+            0.0,
+            1.0,
+            1.0,
+        ),
+        ("modules", PlanText::plain(modules_text), 1.0, 1.0, 2.0),
+        (
+            "dcPower",
+            PlanText::key("kwp").with("kwp", number(kwp)),
+            0.0,
+            2.0,
+            1.0,
+        ),
+        (
+            "building",
+            PlanText::plain(building_names.join(", ")),
+            1.0,
+            2.0,
+            1.0,
+        ),
+        ("altitude", PlanText::plain(altitude), 2.0, 2.0, 1.0),
+        ("scaleCaption", PlanText::key("scale"), 0.0, 3.0, 3.0),
+    ];
+    let cw = (x1 - xb) / 3.0;
+    let rh = (y1 - y0) / 4.0;
+    for (caption, value, col, row, span) in cells {
+        let x = xb + col * cw;
+        let y = y0 + row * rh;
+        pen.poly(
+            layer::FRAME,
+            vec![
+                [x, y],
+                [x + cw * span, y],
+                [x + cw * span, y + rh],
+                [x, y + rh],
+            ],
+            true,
+            Some(INK),
+            None,
+            0.25,
+        );
+        pen.text_full(
+            layer::FRAME,
+            [x + 1.5, y + 3.2],
+            1.8,
+            PlanAnchor::Start,
+            INK,
+            true,
+            PlanText::key(caption),
+        );
+        pen.text([x + 1.5, y + rh - 2.2], 2.6, PlanAnchor::Start, value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn palette_shades() {
+        assert_eq!(string_color(0, 0, 0), "#D7263D");
+        assert_eq!(string_color(1, 1, 0), "#2E86DE");
+        let lighter = string_color(0, 0, 1);
+        assert_ne!(lighter, "#D7263D");
+        // Lighter: higher sum of channels.
+        let sum = |h: &str| {
+            let v = u32::from_str_radix(&h[1..], 16).unwrap();
+            ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255)
+        };
+        assert!(sum(&lighter) > sum("#D7263D"));
+        assert_eq!(lighten("#808080", 0.0), "#808080");
+    }
+}

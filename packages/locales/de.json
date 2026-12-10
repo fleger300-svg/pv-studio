@@ -1750,5 +1750,53 @@
         "evPhases": "Anschluss der Ladestation"
       }
     }
+  },
+  "stringPlan": {
+    "ui": {
+      "open": "Stringplan",
+      "title": "Stringplan",
+      "subtitle": "Hausformat A3 · freier Massstab",
+      "exportSvg": "SVG exportieren",
+      "exportDxf": "DXF exportieren",
+      "close": "Schliessen",
+      "fileName": "Stringplan",
+      "saved": "Stringplan gespeichert: {path}",
+      "cartouche": "Plankopf",
+      "strings": "Strings",
+      "noStrings": "Keine Strings: zuerst die Module verschalten (Register Verkabelung).",
+      "modules": "{count, plural, one {# Modul} other {# Module}}",
+      "unstrung": "{count, plural, one {# aktives Modul ist} other {# aktive Module sind}} keinem String zugeordnet (weiss im Plan).",
+      "drawing": "Stringplan",
+      "fields": {
+        "author": "Autor",
+        "projectNo": "Projekt-Nr.",
+        "index": "Index",
+        "description": "Beschreibung"
+      }
+    },
+    "inverter": "Wechselrichter {n}: {model}",
+    "mppt": "MPPT{n}",
+    "positive": "Plus-Verbindungen",
+    "negative": "Minus-Verbindungen",
+    "unstrung": "Modul nicht angeschlossen",
+    "planType": "Stringplan",
+    "planTypeCaption": "PLANART",
+    "index": "INDEX",
+    "date": "DATUM",
+    "author": "AUTOR",
+    "description": "BESCHREIBUNG",
+    "creation": "Erstellung",
+    "projectNo": "PROJEKT-NR.",
+    "page": "SEITE",
+    "installType": "ANLAGENTYP",
+    "installPitched": "Schrägdach",
+    "installFlat": "Flachdach",
+    "modules": "MODULE",
+    "dcPower": "DC-LEISTUNG",
+    "kwp": "{kwp} kWp",
+    "building": "GEBÄUDE",
+    "altitude": "HÖHE",
+    "scaleCaption": "MASSSTAB",
+    "scale": "Freier Massstab (nicht massstäblich)"
   }
 }

@@ -86,3 +86,15 @@ pub async fn export_dxf(
     std::fs::write(&target, dxf).map_err(failure)?;
     Ok(Some(target.display().to_string()))
 }
+
+/// The house string plan of the open project (A3 sheet; the front end renders and saves it
+/// as SVG or DXF through `save_drawing`).
+#[tauri::command]
+#[specta::specta]
+pub async fn string_plan(
+    state: tauri::State<'_, crate::state::AppState>,
+    title: pv_cad::strings::PlanTitle,
+) -> Result<pv_cad::strings::StringPlan, CommandError> {
+    let project = state.with(|s| Ok(s.project().clone()))?;
+    Ok(pv_cad::strings::string_plan(&project, &title))
+}
