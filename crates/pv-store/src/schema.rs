@@ -195,6 +195,21 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN quick_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v15: variants (as in PVsyst): whole copies of the project in the same file. The other
+    // tables hold the active variant; its row is refreshed when it is left.
+    r#"
+    CREATE TABLE variant (
+        id           TEXT PRIMARY KEY,
+        ord          INTEGER NOT NULL,
+        name         TEXT NOT NULL,
+        created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        active       INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
+        project_json TEXT NOT NULL CHECK (json_valid(project_json)),
+        figures_json TEXT CHECK (figures_json IS NULL OR json_valid(figures_json))
+    ) STRICT;
+    CREATE UNIQUE INDEX variant_one_active ON variant(active) WHERE active = 1;
+    "#,
 ];
 
 /// Latest schema version known to this build.
@@ -282,7 +297,8 @@ mod tests {
                 "component_snapshot",
                 "module_instance",
                 "project",
-                "roof_face"
+                "roof_face",
+                "variant"
             ]
         );
 

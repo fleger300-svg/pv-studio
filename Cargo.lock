@@ -2929,6 +2929,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-specta",
+ "uuid",
  "zeroize",
  "zip",
 ]

@@ -11,6 +11,9 @@ import { useReportStore } from '../report/ReportView';
 import { useQuoteStore } from '../quote/QuoteView';
 import { useNibtStore } from '../nibt/NibtView';
 import { useStringPlanStore } from '../stringPlan/StringPlanView';
+import { useVariantStore } from '../variants/VariantView';
+import { useEffect } from 'react';
+import { useProjectStore } from '../store/project';
 
 interface TopBarProps {
   projectName: string | null;
@@ -33,13 +36,27 @@ export function TopBar({ projectName }: TopBarProps) {
   const setNibtOpen = useNibtStore((s) => s.setOpen);
   const planOpen = useStringPlanStore((s) => s.open);
   const setPlanOpen = useStringPlanStore((s) => s.setOpen);
+  const variantsOpen = useVariantStore((s) => s.open);
+  const setVariantsOpen = useVariantStore((s) => s.setOpen);
+  const variantName = useVariantStore((s) => s.activeName);
+  const syncVariant = useVariantStore((s) => s.syncActive);
+  const projectPath = useProjectStore((s) => s.summary?.path ?? null);
+  useEffect(() => {
+    if (projectPath) void syncVariant();
+    else useVariantStore.setState({ activeName: null, open: false });
+  }, [projectPath, syncVariant]);
   const assistantOpen = useAssistantStore((s) => s.open);
   const setAssistantOpen = useAssistantStore((s) => s.setOpen);
 
   return (
     <header className="topbar">
       <h1 className="topbar__title">{t('app.title')}</h1>
-      <span className="topbar__project">{projectName ?? t('app.noProject')}</span>
+      <span className="topbar__project">
+        {projectName ?? t('app.noProject')}
+        {projectName !== null && variantName !== null && (
+          <span className="topbar__variant"> · {variantName}</span>
+        )}
+      </span>
       <div className="topbar__spacer" />
       {computing && (
         <span className="topbar__badge" role="status">
@@ -64,6 +81,7 @@ export function TopBar({ projectName }: TopBarProps) {
             if (!quoteOpen) {
               setNibtOpen(false);
               setPlanOpen(false);
+              setVariantsOpen(false);
             }
             setQuoteOpen(!quoteOpen);
           }}
@@ -78,6 +96,7 @@ export function TopBar({ projectName }: TopBarProps) {
             if (!nibtOpen) {
               setQuoteOpen(false);
               setPlanOpen(false);
+              setVariantsOpen(false);
             }
             setNibtOpen(!nibtOpen);
           }}
@@ -92,11 +111,27 @@ export function TopBar({ projectName }: TopBarProps) {
             if (!planOpen) {
               setQuoteOpen(false);
               setNibtOpen(false);
+              setVariantsOpen(false);
             }
             setPlanOpen(!planOpen);
           }}
         >
           {t('stringPlan.ui.open')}
+        </Button>
+        <Button
+          variant={variantsOpen ? 'primary' : 'secondary'}
+          aria-pressed={variantsOpen}
+          disabled={projectName === null}
+          onClick={() => {
+            if (!variantsOpen) {
+              setQuoteOpen(false);
+              setNibtOpen(false);
+              setPlanOpen(false);
+            }
+            setVariantsOpen(!variantsOpen);
+          }}
+        >
+          {t('variants.openButton')}
         </Button>
         <Button
           variant={assistantOpen ? 'primary' : 'secondary'}

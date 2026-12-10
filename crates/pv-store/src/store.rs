@@ -44,8 +44,8 @@ impl Author {
 
 /// An open `.pvproj` file and its in-memory model.
 pub struct ProjectStore {
-    conn: Connection,
-    project: Project,
+    pub(crate) conn: Connection,
+    pub(crate) project: Project,
     path: PathBuf,
 }
 
@@ -742,7 +742,7 @@ fn insert_modules(tx: &Transaction<'_>, modules: &[ModuleInstance]) -> Result<()
     Ok(())
 }
 
-fn insert_project(tx: &Transaction<'_>, p: &Project) -> Result<(), StoreError> {
+pub(crate) fn insert_project(tx: &Transaction<'_>, p: &Project) -> Result<(), StoreError> {
     tx.execute(
         "INSERT INTO project (id, name, pricing_json, wiring_json, site_json, consumption_json, quote_json, quick_json)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -1111,6 +1111,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN consumption_json;
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
+               DROP TABLE variant;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                PRAGMA user_version = 7;"#,
         )
@@ -1161,6 +1162,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN consumption_json;
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
+               DROP TABLE variant;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 3;"#,
             )
@@ -1256,6 +1258,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN consumption_json;
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
+               DROP TABLE variant;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 4;"#,
             )
@@ -1370,6 +1373,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN consumption_json;
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
+               DROP TABLE variant;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 1;"#,
             )

@@ -213,6 +213,11 @@
     },
     "pvsyst": {
       "invalid": "“{file}” is not a readable PVsyst module or inverter file (missing: {field})."
+    },
+    "variant": {
+      "unknown": "This variant no longer exists in the project.",
+      "active": "The variant being edited cannot be deleted: open another variant first.",
+      "nameEmpty": "Give the variant a name."
     }
   },
   "hud": {
@@ -1869,6 +1874,47 @@
       "SW": "SW",
       "W": "W",
       "NW": "NW"
+    }
+  },
+  "variants": {
+    "openButton": "Variants",
+    "title": "Project variants",
+    "subtitle": "Several versions of the same installation, compared side by side",
+    "busy": "Computing…",
+    "recompute": "Recompute the other variants",
+    "close": "Close",
+    "newTitle": "New variant",
+    "baseName": "Name of the current version",
+    "baseDefault": "Base variant",
+    "newName": "Name of the new variant",
+    "newDefault": "Variant {n}",
+    "newHint": "The new variant is a copy of the project as it is now; it becomes the variant being edited. The undo history starts over.",
+    "create": "Create the variant",
+    "storedHint": "The figures of the variant being edited are computed now; those of the others date from when you left them. The price of the other variants is only updated by opening them.",
+    "current": "Current project",
+    "activeBadge": "editing",
+    "renameLabel": "New name",
+    "open": "Open “{name}”",
+    "rename": "Rename",
+    "delete": "Delete",
+    "confirmDelete": "Confirm deletion",
+    "live": "Figures up to date",
+    "storedAt": "Figures of {date}",
+    "rows": {
+      "modules": "Modules",
+      "peakKwp": "Peak power (kWp)",
+      "moduleLabels": "Module model",
+      "inverters": "Inverters",
+      "inverterAcKw": "Inverter AC power (kW)",
+      "yieldKwh": "Annual yield (kWh)",
+      "specificYield": "Specific yield (kWh/kWp)",
+      "performanceRatio": "Performance ratio (%)",
+      "batteryKwh": "Usable battery (kWh)",
+      "selfConsumption": "Self-consumption rate (%)",
+      "autarky": "Autarky rate (%)",
+      "quoteTotal": "Price incl. VAT (CHF)",
+      "npv": "Net present value (CHF)",
+      "payback": "Payback (years)"
     }
   }
 }

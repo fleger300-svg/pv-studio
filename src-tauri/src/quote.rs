@@ -242,6 +242,30 @@ pub struct QuoteReport {
     pub input: QuoteInput,
 }
 
+/// The quote of `project` with the last bill of materials of the pipeline (the open
+/// project's) and `catalog`.
+pub(crate) fn quote_of(
+    state: &AppState,
+    project: &pv_model::Project,
+    catalog: &Catalog,
+) -> QuoteReport {
+    let bom = current_bom(state);
+    // The battery is chosen from the library, not frozen into the project: its name.
+    let battery_name = project
+        .consumption
+        .battery
+        .as_ref()
+        .and_then(|b| b.component)
+        .and_then(|id| state.with_library(|lib| Ok(lib.get(id)?)).ok().flatten())
+        .map(|e| library_name(&e.component));
+    let cables = pv_pipeline::batch::cables_of(project);
+    let input = pv_quote::input_with_names(project, catalog, &cables, bom.as_ref(), &|_| {
+        battery_name.clone()
+    });
+    let quote = pv_quote::compute(&input, &project.quote, catalog);
+    QuoteReport { quote, input }
+}
+
 /// Computes the quote of the open project.
 #[tauri::command]
 #[specta::specta]
@@ -251,22 +275,9 @@ pub async fn quote_compute(
 ) -> Result<QuoteReport, CommandError> {
     let catalog = load(&app)?.ok_or_else(|| CommandError::new(keys::QUOTE_NO_CATALOG))?;
     let project = state.with(|store| Ok(store.project().clone()))?;
-    let bom = current_bom(&state);
-    // The battery is chosen from the library, not frozen into the project: its name.
-    let battery_name = project
-        .consumption
-        .battery
-        .as_ref()
-        .and_then(|b| b.component)
-        .and_then(|id| state.with_library(|lib| Ok(lib.get(id)?)).ok().flatten())
-        .map(|e| library_name(&e.component));
     tauri::async_runtime::spawn_blocking(move || {
-        let cables = pv_pipeline::batch::cables_of(&project);
-        let input = pv_quote::input_with_names(&project, &catalog, &cables, bom.as_ref(), &|_| {
-            battery_name.clone()
-        });
-        let quote = pv_quote::compute(&input, &project.quote, &catalog);
-        QuoteReport { quote, input }
+        let state = app.state::<AppState>();
+        quote_of(&state, &project, &catalog)
     })
     .await
     .map_err(failure)

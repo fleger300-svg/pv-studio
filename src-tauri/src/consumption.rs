@@ -23,7 +23,7 @@ fn internal(e: impl ToString) -> CommandError {
 
 /// PV production and consumption of the project [kWh per step: quarter hours for a measured
 /// curve that has them, else hours], with the reconstructed hours.
-fn series(project: &Project) -> Result<(Vec<f64>, Vec<f64>, u32), CommandError> {
+pub(crate) fn series(project: &Project) -> Result<(Vec<f64>, Vec<f64>, u32), CommandError> {
     let profile = project
         .consumption
         .profile

@@ -19,6 +19,7 @@ mod roof_model;
 mod settings;
 mod site;
 mod state;
+mod variants;
 mod wiring;
 
 use std::sync::Arc;
@@ -79,6 +80,13 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::accept_updates,
             library::library_extract_datasheet,
             library::library_import_pvsyst,
+            variants::variant_list,
+            variants::variant_add,
+            variants::variant_open,
+            variants::variant_rename,
+            variants::variant_delete,
+            variants::variant_refresh,
+            variants::variant_active,
             settings::api_key_status,
             settings::set_api_key,
             settings::delete_api_key,

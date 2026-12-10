@@ -89,6 +89,26 @@ impl AppState {
         f(store)
     }
 
+    /// Runs `f`, which replaces the open project's model in place (another variant
+    /// opened); the compute thread then rebuilds its graph, as on opening a project.
+    ///
+    /// # Errors
+    /// `errors.project.notOpen`, or whatever `f` returns (nothing is sent then).
+    pub fn with_reloaded<T>(
+        &self,
+        f: impl FnOnce(&mut ProjectStore) -> Result<T, CommandError>,
+    ) -> Result<T, CommandError> {
+        let mut guard = self.lock();
+        let store = guard
+            .as_mut()
+            .ok_or_else(|| CommandError::new(keys::PROJECT_NOT_OPEN))?;
+        let out = f(store)?;
+        if let Some(c) = self.compute.get() {
+            c.link().open(self.next_seq(), store.project());
+        }
+        Ok(out)
+    }
+
     /// Installs the component library.
     pub fn set_library(&self, library: LibraryStore) {
         *self.library.lock().unwrap_or_else(PoisonError::into_inner) = Some(library);

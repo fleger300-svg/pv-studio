@@ -213,6 +213,11 @@
     },
     "pvsyst": {
       "invalid": "« {file} » n’est pas un fichier PVsyst de module ou d’onduleur lisible (manque : {field})."
+    },
+    "variant": {
+      "unknown": "Cette variante n’existe plus dans le projet.",
+      "active": "La variante en cours ne peut pas être supprimée : ouvrez d’abord une autre variante.",
+      "nameEmpty": "Donnez un nom à la variante."
     }
   },
   "hud": {
@@ -1869,6 +1874,47 @@
       "SW": "SO",
       "W": "O",
       "NW": "NO"
+    }
+  },
+  "variants": {
+    "openButton": "Variantes",
+    "title": "Variantes du projet",
+    "subtitle": "Plusieurs versions de la même installation, comparées côte à côte",
+    "busy": "Calcul…",
+    "recompute": "Recalculer les autres variantes",
+    "close": "Fermer",
+    "newTitle": "Nouvelle variante",
+    "baseName": "Nom de la version actuelle",
+    "baseDefault": "Variante de base",
+    "newName": "Nom de la nouvelle variante",
+    "newDefault": "Variante {n}",
+    "newHint": "La nouvelle variante est une copie du projet tel qu’il est maintenant ; elle devient la variante en cours. L’historique d’annulation repart à zéro.",
+    "create": "Créer la variante",
+    "storedHint": "Les chiffres de la variante en cours sont calculés maintenant ; ceux des autres datent du moment où vous les avez quittées. Le prix des autres variantes n’est mis à jour qu’en les ouvrant.",
+    "current": "Projet actuel",
+    "activeBadge": "en cours",
+    "renameLabel": "Nouveau nom",
+    "open": "Ouvrir « {name} »",
+    "rename": "Renommer",
+    "delete": "Supprimer",
+    "confirmDelete": "Confirmer la suppression",
+    "live": "Chiffres à jour",
+    "storedAt": "Chiffres du {date}",
+    "rows": {
+      "modules": "Modules",
+      "peakKwp": "Puissance crête (kWc)",
+      "moduleLabels": "Modèle de module",
+      "inverters": "Onduleurs",
+      "inverterAcKw": "Puissance AC des onduleurs (kW)",
+      "yieldKwh": "Production annuelle (kWh)",
+      "specificYield": "Productible spécifique (kWh/kWc)",
+      "performanceRatio": "Indice de performance (%)",
+      "batteryKwh": "Batterie utile (kWh)",
+      "selfConsumption": "Taux d’autoconsommation (%)",
+      "autarky": "Taux d’autarcie (%)",
+      "quoteTotal": "Prix TTC (CHF)",
+      "npv": "Valeur actuelle nette (CHF)",
+      "payback": "Retour sur investissement (ans)"
     }
   }
 }

@@ -133,6 +133,34 @@ export const commands = {
 	 *  `path` for automation); `None` when cancelled. The component is left unverified.
 	 */
 	libraryImportPvsyst: (path: string | null) => typedError<PvsystImport_Serialize | null, CommandError>(__TAURI_INVOKE("library_import_pvsyst", { path })),
+	/**  The project's variants with their figures (the active one's computed now). */
+	variantList: () => typedError<VariantList_Serialize, CommandError>(__TAURI_INVOKE("variant_list")),
+	/**
+	 *  Saves the project as it stands in its variant (the first time, as a variant named
+	 *  `base_name`), then makes a copy of it named `name` the variant being edited. The undo
+	 *  history is cleared.
+	 */
+	variantAdd: (baseName: string, name: string) => typedError<string, CommandError>(__TAURI_INVOKE("variant_add", { baseName, name })),
+	/**
+	 *  Saves the variant being edited, then opens variant `id` (the 3-D model, wiring,
+	 *  consumption… everything is replaced; the undo history is cleared).
+	 */
+	variantOpen: (id: string) => typedError<ProjectSummary_Serialize, CommandError>(__TAURI_INVOKE("variant_open", { id })),
+	/**  Renames variant `id`. */
+	variantRename: (id: string, name: string) => typedError<null, CommandError>(__TAURI_INVOKE("variant_rename", { id, name })),
+	/**  Deletes variant `id` (not the one being edited). */
+	variantDelete: (id: string) => typedError<null, CommandError>(__TAURI_INVOKE("variant_delete", { id })),
+	/**
+	 *  Recomputes the stored figures of the variants not being edited from their copies (the
+	 *  simulation and consumption study only: their quote needs their bill of materials and
+	 *  stays as it was).
+	 */
+	variantRefresh: () => typedError<null, CommandError>(__TAURI_INVOKE("variant_refresh")),
+	/**
+	 *  Name of the variant being edited (`None` while the project has no variants): cheap, for
+	 *  the title bar.
+	 */
+	variantActive: () => typedError<string | null, CommandError>(__TAURI_INVOKE("variant_active")),
 	apiKeyStatus: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("api_key_status")),
 	/**  Stores the key typed by the user in the credential store (replacing the previous one). */
 	setApiKey: (key: string) => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("set_api_key", { key })),
@@ -6162,6 +6190,134 @@ export type Usage = {
 	outputTokens: number,
 	cacheReadTokens: number,
 	cacheWriteTokens: number,
+};
+
+/**  Key figures of a variant. */
+export type VariantFigures = VariantFigures_Serialize | VariantFigures_Deserialize;
+
+/**  Key figures of a variant. */
+export type VariantFigures_Deserialize = {
+	/**
+	 *  Modules laid out (active), and their peak power [kWp] (`None` when no module has
+	 *  electrical data); fields typed in by hand count when there is no 3-D layout.
+	 */
+	modules: number,
+	peakKwp?: number | null,
+	/**  Module models used, most modules first. */
+	moduleLabels: string[],
+	/**  Inverters, « 2 × model », and their total AC power [kW] (`None` without inverter). */
+	inverters: string[],
+	inverterAcKw?: number | null,
+	/**
+	 *  Simulated AC yield [kWh], specific yield [kWh/kWp] and performance ratio [-]; `None`
+	 *  without weather or modules.
+	 */
+	yieldKwh?: number | null,
+	specificYield?: number | null,
+	performanceRatio?: number | null,
+	/**
+	 *  Self-consumption and autarky rates [-], net present value [CHF] and payback
+	 *  [years]; `None` without a consumption profile.
+	 */
+	selfConsumptionRate?: number | null,
+	autarkyRate?: number | null,
+	npvChf?: number | null,
+	paybackYears?: number | null,
+	/**  Usable battery capacity [kWh], when the variant has a battery. */
+	batteryKwh?: number | null,
+	/**
+	 *  Client price incl. VAT [CHF] from the pricing workbook; `None` when no workbook is
+	 *  loaded.
+	 */
+	quoteTotalChf?: number | null,
+};
+
+/**  Key figures of a variant. */
+export type VariantFigures_Serialize = {
+	/**
+	 *  Modules laid out (active), and their peak power [kWp] (`None` when no module has
+	 *  electrical data); fields typed in by hand count when there is no 3-D layout.
+	 */
+	modules: number,
+	peakKwp?: number | null,
+	/**  Module models used, most modules first. */
+	moduleLabels: string[],
+	/**  Inverters, « 2 × model », and their total AC power [kW] (`None` without inverter). */
+	inverters: string[],
+	inverterAcKw?: number | null,
+	/**
+	 *  Simulated AC yield [kWh], specific yield [kWh/kWp] and performance ratio [-]; `None`
+	 *  without weather or modules.
+	 */
+	yieldKwh?: number | null,
+	specificYield?: number | null,
+	performanceRatio?: number | null,
+	/**
+	 *  Self-consumption and autarky rates [-], net present value [CHF] and payback
+	 *  [years]; `None` without a consumption profile.
+	 */
+	selfConsumptionRate?: number | null,
+	autarkyRate?: number | null,
+	npvChf?: number | null,
+	paybackYears?: number | null,
+	/**  Usable battery capacity [kWh], when the variant has a battery. */
+	batteryKwh?: number | null,
+	/**
+	 *  Client price incl. VAT [CHF] from the pricing workbook; `None` when no workbook is
+	 *  loaded.
+	 */
+	quoteTotalChf?: number | null,
+};
+
+/**  One variant of the project. */
+export type VariantInfo = VariantInfo_Serialize | VariantInfo_Deserialize;
+
+/**  One variant of the project. */
+export type VariantInfo_Deserialize = {
+	id: string,
+	name: string,
+	createdAt: string,
+	updatedAt: string,
+	/**  The variant being edited. */
+	active: boolean,
+	/**  Live for the active variant; as stored when the others were left. */
+	figures?: VariantFigures_Deserialize | null,
+};
+
+/**  One variant of the project. */
+export type VariantInfo_Serialize = {
+	id: string,
+	name: string,
+	createdAt: string,
+	updatedAt: string,
+	/**  The variant being edited. */
+	active: boolean,
+	/**  Live for the active variant; as stored when the others were left. */
+	figures?: VariantFigures_Serialize | null,
+};
+
+/**
+ *  The project's variants (empty until the first one is made) and the figures of the
+ *  project as it stands.
+ */
+export type VariantList = VariantList_Serialize | VariantList_Deserialize;
+
+/**
+ *  The project's variants (empty until the first one is made) and the figures of the
+ *  project as it stands.
+ */
+export type VariantList_Deserialize = {
+	variants: VariantInfo_Deserialize[],
+	current: VariantFigures_Deserialize,
+};
+
+/**
+ *  The project's variants (empty until the first one is made) and the figures of the
+ *  project as it stands.
+ */
+export type VariantList_Serialize = {
+	variants: VariantInfo_Serialize[],
+	current: VariantFigures_Serialize,
 };
 
 /**

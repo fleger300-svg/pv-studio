@@ -9,6 +9,8 @@ mod schema;
 mod store;
 #[cfg(test)]
 mod test_support;
+mod variants;
 
 pub use error::StoreError;
 pub use store::{Author, BomSnapshotRecord, ProjectStore};
+pub use variants::VariantRecord;

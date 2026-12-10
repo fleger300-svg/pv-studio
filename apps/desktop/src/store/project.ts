@@ -20,7 +20,7 @@ export interface ProjectCounters {
 }
 
 /** What is being opened (buttons show it as busy). */
-export type Loading = StressPreset | 'new' | 'open' | 'import';
+export type Loading = StressPreset | 'new' | 'open' | 'import' | 'variant';
 
 /** What a PV*SOL import left out, and PV Studio's simulation next to PV*SOL's. */
 export interface PvsolReport {
@@ -52,6 +52,11 @@ interface ProjectState {
   openProject: (path?: string) => Promise<void>;
   /** Imports a PV*SOL project into a new file (native dialogs; paths for automation). */
   importPvsol: (source?: string, target?: string) => Promise<void>;
+  /**
+   * Opens another variant of the project: the model is replaced as on opening a project,
+   * but the workflow step is kept.
+   */
+  openVariant: (id: string) => Promise<void>;
   /** Report of the last PV*SOL import, shown until closed. */
   pvsolReport: PvsolReport | null;
   closePvsolReport: () => void;
@@ -79,11 +84,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     summary: ProjectSummary,
     preset: StressPreset | null,
     openStartedAt: number,
+    keepStep = false,
   ) => {
     const modules = await loadModules();
     const { canUndo, canRedo, activeModuleCount } = summary;
     useSelectionStore.getState().clear();
-    useWorkflowStore.getState().setStep(initialStep(summary.arrays.length));
+    if (!keepStep) useWorkflowStore.getState().setStep(initialStep(summary.arrays.length));
     // Real project files go to the home screen's list (not the synthetic stress projects).
     if (preset === null && summary.path) useRecentStore.getState().add(summary.path, summary.name);
     set({
@@ -105,13 +111,14 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       /** When the measured open started (defaults to the start of the action). */
       startedAt?: number;
     }>,
+    keepStep = false,
   ) => {
     if (get().loading) return;
     set({ loading, error: null });
     try {
       const actionStartedAt = performance.now();
       const { summary, preset, startedAt } = await open();
-      if (summary) await adopt(summary, preset, startedAt ?? actionStartedAt);
+      if (summary) await adopt(summary, preset, startedAt ?? actionStartedAt, keepStep);
       else set({ loading: null });
     } catch (e) {
       set({ error: toCommandError(e), loading: null });
@@ -162,6 +169,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         });
         return { summary: result.summary, preset: null };
       }),
+
+    openVariant: (id) =>
+      opening(
+        'variant',
+        async () => ({ summary: await unwrap(api.variantOpen(id)), preset: get().preset }),
+        true,
+      ),
 
     closePvsolReport: () => {
       set({ pvsolReport: null });

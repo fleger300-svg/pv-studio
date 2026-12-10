@@ -213,6 +213,11 @@
     },
     "pvsyst": {
       "invalid": "„{file}“ ist keine lesbare PVsyst-Modul- oder Wechselrichterdatei (fehlt: {field})."
+    },
+    "variant": {
+      "unknown": "Diese Variante gibt es im Projekt nicht mehr.",
+      "active": "Die bearbeitete Variante kann nicht gelöscht werden: Öffnen Sie zuerst eine andere Variante.",
+      "nameEmpty": "Geben Sie der Variante einen Namen."
     }
   },
   "hud": {
@@ -1869,6 +1874,47 @@
       "SW": "SW",
       "W": "W",
       "NW": "NW"
+    }
+  },
+  "variants": {
+    "openButton": "Varianten",
+    "title": "Projektvarianten",
+    "subtitle": "Mehrere Versionen derselben Anlage, nebeneinander verglichen",
+    "busy": "Berechnung…",
+    "recompute": "Andere Varianten neu berechnen",
+    "close": "Schliessen",
+    "newTitle": "Neue Variante",
+    "baseName": "Name der aktuellen Version",
+    "baseDefault": "Basisvariante",
+    "newName": "Name der neuen Variante",
+    "newDefault": "Variante {n}",
+    "newHint": "Die neue Variante ist eine Kopie des Projekts im jetzigen Zustand; sie wird zur bearbeiteten Variante. Der Rückgängig-Verlauf beginnt von vorn.",
+    "create": "Variante erstellen",
+    "storedHint": "Die Kennzahlen der bearbeiteten Variante werden jetzt berechnet, die der anderen stammen vom Zeitpunkt, an dem Sie sie verlassen haben. Der Preis der anderen Varianten wird nur beim Öffnen aktualisiert.",
+    "current": "Aktuelles Projekt",
+    "activeBadge": "in Bearbeitung",
+    "renameLabel": "Neuer Name",
+    "open": "„{name}“ öffnen",
+    "rename": "Umbenennen",
+    "delete": "Löschen",
+    "confirmDelete": "Löschen bestätigen",
+    "live": "Kennzahlen aktuell",
+    "storedAt": "Kennzahlen vom {date}",
+    "rows": {
+      "modules": "Module",
+      "peakKwp": "Spitzenleistung (kWp)",
+      "moduleLabels": "Modultyp",
+      "inverters": "Wechselrichter",
+      "inverterAcKw": "AC-Leistung der Wechselrichter (kW)",
+      "yieldKwh": "Jahresertrag (kWh)",
+      "specificYield": "Spezifischer Ertrag (kWh/kWp)",
+      "performanceRatio": "Performance Ratio (%)",
+      "batteryKwh": "Nutzbare Batterie (kWh)",
+      "selfConsumption": "Eigenverbrauchsquote (%)",
+      "autarky": "Autarkiegrad (%)",
+      "quoteTotal": "Preis inkl. MWST (CHF)",
+      "npv": "Kapitalwert (CHF)",
+      "payback": "Amortisation (Jahre)"
     }
   }
 }

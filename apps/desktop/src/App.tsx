@@ -3,6 +3,7 @@ import { ReportView } from './report/ReportView';
 import { QuoteView } from './quote/QuoteView';
 import { NibtView } from './nibt/NibtView';
 import { StringPlanView } from './stringPlan/StringPlanView';
+import { VariantView } from './variants/VariantView';
 import { useTranslation } from 'react-i18next';
 import { TopBar } from './shell/TopBar';
 import { WorkflowSteps } from './shell/WorkflowSteps';
@@ -101,6 +102,9 @@ export function App() {
         </ErrorBoundary>
         <ErrorBoundary>
           <StringPlanView />
+        </ErrorBoundary>
+        <ErrorBoundary>
+          <VariantView />
         </ErrorBoundary>
         <Toasts />
         <AssistantPanel />

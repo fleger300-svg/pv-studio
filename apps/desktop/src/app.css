@@ -1689,3 +1689,22 @@ body,
   max-height: 14rem;
   color: var(--color-text);
 }
+
+/* Project variants: one column per variant. */
+.variants__table th[scope='col'] {
+  vertical-align: bottom;
+}
+.variants__name {
+  display: block;
+  font-weight: 600;
+}
+.variants__actions {
+  vertical-align: top;
+}
+.variants__actions > * {
+  display: block;
+  margin: 0 0 0.35rem auto;
+}
+.topbar__variant {
+  color: var(--pv-text-muted, inherit);
+}
