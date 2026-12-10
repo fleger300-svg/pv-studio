@@ -9,6 +9,7 @@ import { useStaticsStore } from '../store/statics';
 import { useAssistantStore } from '../assistant/AssistantPanel';
 import { useReportStore } from '../report/ReportView';
 import { useQuoteStore } from '../quote/QuoteView';
+import { useNibtStore } from '../nibt/NibtView';
 
 interface TopBarProps {
   projectName: string | null;
@@ -27,6 +28,8 @@ export function TopBar({ projectName }: TopBarProps) {
   const setReportOpen = useReportStore((s) => s.setOpen);
   const quoteOpen = useQuoteStore((s) => s.open);
   const setQuoteOpen = useQuoteStore((s) => s.setOpen);
+  const nibtOpen = useNibtStore((s) => s.open);
+  const setNibtOpen = useNibtStore((s) => s.setOpen);
   const assistantOpen = useAssistantStore((s) => s.open);
   const setAssistantOpen = useAssistantStore((s) => s.setOpen);
 
@@ -55,10 +58,22 @@ export function TopBar({ projectName }: TopBarProps) {
           aria-pressed={quoteOpen}
           disabled={projectName === null}
           onClick={() => {
+            if (!quoteOpen) setNibtOpen(false);
             setQuoteOpen(!quoteOpen);
           }}
         >
           {t('quote.open')}
+        </Button>
+        <Button
+          variant={nibtOpen ? 'primary' : 'secondary'}
+          aria-pressed={nibtOpen}
+          disabled={projectName === null}
+          onClick={() => {
+            if (!nibtOpen) setQuoteOpen(false);
+            setNibtOpen(!nibtOpen);
+          }}
+        >
+          {t('nibt.ui.open')}
         </Button>
         <Button
           variant={assistantOpen ? 'primary' : 'secondary'}

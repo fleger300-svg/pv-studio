@@ -4,6 +4,7 @@ import type {
   Wiring_Serialize,
   WiringSettings,
 } from '../bindings';
+import { normalizeNibt } from '../nibt/model';
 import { runCommand } from '../commands/runCommand';
 
 /** As `pv_model::WiringSettings::default()`. */
@@ -56,6 +57,7 @@ export function normalizeWiring(raw: ProjectSummary['wiring']): Wiring_Serialize
       moduleMaxFuseA: c?.moduleMaxFuseA ?? DEFAULT_CABLING.moduleMaxFuseA,
       lightningProtection: c?.lightningProtection ?? DEFAULT_CABLING.lightningProtection,
     },
+    nibt: normalizeNibt(raw.nibt),
   };
 }
 

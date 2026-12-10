@@ -2759,6 +2759,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pv-nibt"
+version = "0.1.0"
+dependencies = [
+ "pv-electrical",
+ "pv-model",
+ "serde",
+ "serde_json",
+ "specta",
+]
+
+[[package]]
 name = "pv-pipeline"
 version = "0.1.0"
 dependencies = [
@@ -2894,6 +2905,7 @@ dependencies = [
  "pv-layout",
  "pv-library",
  "pv-model",
+ "pv-nibt",
  "pv-pipeline",
  "pv-pvsol",
  "pv-quote",

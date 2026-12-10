@@ -142,6 +142,7 @@ fn an_undersized_inverter_clips() {
             strings: Vec::new(),
             settings: WiringSettings::default(),
             cabling: pv_model::CablingSettings::default(),
+            nibt: pv_model::NibtSettings::default(),
         }),
     }
     .apply(&mut p)
@@ -227,6 +228,7 @@ fn two_strings_on_one_tracker(a: usize, b: usize) -> Project {
         strings: vec![string(&modules[..a]), string(&modules[a..a + b])],
         settings: WiringSettings::default(),
         cabling: pv_model::CablingSettings::default(),
+        nibt: pv_model::NibtSettings::default(),
     };
     p
 }

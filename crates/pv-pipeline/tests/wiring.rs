@@ -44,6 +44,7 @@ fn with_inverter() -> (Project, pv_model::component::InverterSpec) {
         strings: vec![],
         settings: WiringSettings::default(),
         cabling: pv_model::CablingSettings::default(),
+        nibt: pv_model::NibtSettings::default(),
     };
     Command::SetWiring {
         wiring: Box::new(wiring),

@@ -217,6 +217,16 @@ export const commands = {
 	/**  Computes the quote of the open project. */
 	quoteCompute: () => typedError<QuoteReport_Serialize, CommandError>(__TAURI_INVOKE("quote_compute")),
 	/**
+	 *  Evaluates the protections of the open project and draws its single-line diagram; `date`
+	 *  goes into the title block.
+	 */
+	nibtReport: (date: string) => typedError<NibtReport_Serialize, CommandError>(__TAURI_INVOKE("nibt_report", { date })),
+	/**
+	 *  Saves a drawing the front end built (`kind`: `dxf` or `svg`). Without `path`, asks where
+	 *  (native dialog, `suggested_name` pre-filled); `None` when the user cancels.
+	 */
+	saveDrawing: (suggestedName: string, kind: string, text: string, path: string | null) => typedError<string | null, CommandError>(__TAURI_INVOKE("save_drawing", { suggestedName, kind, text, path })),
+	/**
 	 *  Shading of each module of the open project over its weather year (share of its
 	 *  irradiation lost to the horizon and to the near shading), for the 3-D view.
 	 */
@@ -403,6 +413,11 @@ export type AeroZoneSpec = {
 	uplift: PairCoefficientsSpec,
 	sliding: PairCoefficientsSpec,
 };
+
+/**  Side of the Alps (critical DC length, NIBT 7.12.4.4.3). */
+export type AlpsSide = "north" | "south";
+
+export type Anchor = "start" | "middle" | "end";
 
 /**  What the front end may know about the key. */
 export type ApiKeyStatus = ApiKeyStatus_Serialize | ApiKeyStatus_Deserialize;
@@ -1002,6 +1017,20 @@ export type Bom_Serialize = {
  */
 export type Building = Building_Serialize | Building_Deserialize;
 
+/**  Building category of NIBT 4.4.3.4 (surge protection at the origin). */
+export type BuildingCategory = "villa" | 
+/**  Multi-family housing. */
+"multi" | 
+/**  Public or cultural building. */
+"public" | 
+/**  Safety installations (> 300 people, emergency lighting, fire detection). */
+"safety" | "medical" | 
+/**
+ *  Commercial / industrial with increased risk (≥ 20 people housed, fire or explosion
+ *  risk, farm at risk).
+ */
+"risk" | "commercial";
+
 /**  Identifies a building. */
 export type BuildingId = string;
 
@@ -1069,6 +1098,56 @@ export type Building_Serialize = {
 	roof?: RoofSpec_Serialize | null,
 	/**  Site data for the statics; `None` until the site step fills it. */
 	site?: SiteParams | null,
+};
+
+/**  Surge protection built into an inverter. */
+export type BuiltinSpd = "none" | "I" | "II" | "I+II";
+
+export type CableKind = 
+/**  Three-phase (5 conductors with PE). */
+"Ac3" | 
+/**  Single-phase (3 conductors with PE). */
+"Ac1" | "Dc";
+
+/**  A sized cable. */
+export type CableResult = CableResult_Serialize | CableResult_Deserialize;
+
+/**  A sized cable. */
+export type CableResult_Deserialize = {
+	sectionMm2: number,
+	lengthM?: number | null,
+	iBA: number,
+	/**  Corrected ampacity [A]. */
+	iZA?: number | null,
+	vdPct?: number | null,
+	peMm2: number,
+	kind: CableKind,
+	/**  Section chosen by hand. */
+	manual: boolean,
+	/**  Identical cables in parallel (supply). */
+	parallel: number,
+	label: string,
+	notes: Msg[],
+	errors: Msg[],
+};
+
+/**  A sized cable. */
+export type CableResult_Serialize = {
+	sectionMm2: number,
+	lengthM: number | null,
+	iBA: number,
+	/**  Corrected ampacity [A]. */
+	iZA: number | null,
+	vdPct: number | null,
+	peMm2: number,
+	kind: CableKind,
+	/**  Section chosen by hand. */
+	manual: boolean,
+	/**  Identical cables in parallel (supply). */
+	parallel: number,
+	label: string,
+	notes: Msg[],
+	errors: Msg[],
 };
 
 /**  Cable to order, per kind and section. */
@@ -1332,6 +1411,31 @@ export type Choice_Deserialize = {
 export type Choice_Serialize = {
 	summary: ComponentSummary_Serialize,
 	issues: CommandError[],
+};
+
+/**  A final circuit from the board. */
+export type Circuit = Circuit_Serialize | Circuit_Deserialize;
+
+export type CircuitKind = { kind: "inverter"; index: number } | 
+/**  AC-coupled battery inverter. */
+{ kind: "battery" } | { kind: "ev" };
+
+/**  A final circuit from the board. */
+export type Circuit_Deserialize = {
+	kind: CircuitKind,
+	iBA: number,
+	mcbA?: number | null,
+	rcd?: [RcdType, number] | null,
+	cable?: CableResult_Deserialize | null,
+};
+
+/**  A final circuit from the board. */
+export type Circuit_Serialize = {
+	kind: CircuitKind,
+	iBA: number,
+	mcbA?: number | null,
+	rcd?: [RcdType, number] | null,
+	cable?: CableResult_Serialize | null,
 };
 
 /**  A serialisable model change. */
@@ -1831,6 +1935,71 @@ export type DesignItem_Serialize = {
 	picked: boolean,
 };
 
+/**  A protective device and why. */
+export type Device = Device_Serialize | Device_Deserialize;
+
+export type DeviceId = 
+/**  DC surge protection at the inverter. */
+"dcSpd" | 
+/**  Second DC surge protection at the DC entry of the building. */
+"dcSpdEntry" | "stringFuses" | 
+/**  Combiner box with DC surge protection type I+II (GAK). */
+"combinerBox" | "dcIsolator" | 
+/**  AC surge protection at the origin (main board). */
+"acSpdOrigin" | 
+/**  AC surge protection near the inverter. */
+"acSpdInverter" | 
+/**  Back-up fuse of the origin surge protection. */
+"spdBackup" | 
+/**  Breaker (and RCD) of an inverter circuit. */
+"inverterProtection" | 
+/**  Rotary AC isolator. */
+"rotary" | 
+/**  RCD and breaker of the EV charger. */
+"evRcd";
+
+/**  A protective device and why. */
+export type Device_Deserialize = {
+	id: DeviceId,
+	/**  Index of the inverter it belongs to; `None`: the building side. */
+	inverter?: number | null,
+	label: Msg,
+	status: Status,
+	nibtRef: string,
+	reason: Msg[],
+	spd?: SpdType | null,
+	/**  Built into the inverter: not drawn as a separate device. */
+	builtin: boolean,
+	/**  Already installed (existing surge protection at the origin): not drawn. */
+	existing: boolean,
+	ratingA?: number | null,
+	/**  Connection of the surge protection: `4+0` or `3+1`. */
+	scheme?: string | null,
+	selectable: boolean,
+	selected: boolean,
+};
+
+/**  A protective device and why. */
+export type Device_Serialize = {
+	id: DeviceId,
+	/**  Index of the inverter it belongs to; `None`: the building side. */
+	inverter: number | null,
+	label: Msg,
+	status: Status,
+	nibtRef: string,
+	reason: Msg[],
+	spd?: SpdType | null,
+	/**  Built into the inverter: not drawn as a separate device. */
+	builtin: boolean,
+	/**  Already installed (existing surge protection at the origin): not drawn. */
+	existing: boolean,
+	ratingA?: number | null,
+	/**  Connection of the surge protection: `4+0` or `3+1`. */
+	scheme?: string | null,
+	selectable: boolean,
+	selected: boolean,
+};
+
 /**
  *  What a part's quantity is counted from (closed set: the bill-of-materials engine knows how
  *  to count each of them on a laid-out field).
@@ -1935,6 +2104,63 @@ export type DroneSurvey_Serialize = {
 	level: [number, number, number],
 	/**  Typical gap to swisstopo's surface model after registration (median deviation) [m]. */
 	spreadM: number,
+};
+
+/**  Something the drawing connects to the green PE / equipotential line. */
+export type EarthNode = EarthNode_Serialize | EarthNode_Deserialize;
+
+/**  Something the drawing connects to the green PE / equipotential line. */
+export type EarthNode_Deserialize = {
+	id: string,
+	label: Msg,
+	peLinked: boolean,
+	peMm2?: number | null,
+	note?: Msg | null,
+};
+
+/**  Something the drawing connects to the green PE / equipotential line. */
+export type EarthNode_Serialize = {
+	id: string,
+	label: Msg,
+	peLinked: boolean,
+	peMm2?: number | null,
+	note?: Msg | null,
+};
+
+/**  Earthing system of the building. */
+export type Earthing = "TN-S" | "TN-C-S" | "TT";
+
+/**  Earthing of the diagram. */
+export type EarthingModel = EarthingModel_Serialize | EarthingModel_Deserialize;
+
+/**  Earthing of the diagram. */
+export type EarthingModel_Deserialize = {
+	earthing?: Earthing | null,
+	foundationToMet: boolean,
+	metMm2?: number | null,
+	/**  PEN split drawn at the main board (TN-C-S). */
+	penSplitDrawn: boolean,
+	penAfterSplit: boolean,
+	cableLabels: string[],
+	nodes: EarthNode_Deserialize[],
+	/**  The PV structure is bonded to the lightning protection. */
+	lpsBondRequired: boolean,
+	lpsBondDrawn: boolean,
+};
+
+/**  Earthing of the diagram. */
+export type EarthingModel_Serialize = {
+	earthing: Earthing | null,
+	foundationToMet: boolean,
+	metMm2?: number | null,
+	/**  PEN split drawn at the main board (TN-C-S). */
+	penSplitDrawn: boolean,
+	penAfterSplit: boolean,
+	cableLabels: string[],
+	nodes: EarthNode_Serialize[],
+	/**  The PV structure is bonded to the lightning protection. */
+	lpsBondRequired: boolean,
+	lpsBondDrawn: boolean,
 };
 
 /**  A ballasted east-west mounting system of the library, for the east-west picker. */
@@ -2169,6 +2395,74 @@ export type EquipmentSpec_Serialize = {
 /**  A parameter of a translated error message. */
 export type ErrorParam = number | string;
 
+/**  An EV charger fed from the board. */
+export type EvCharger = EvCharger_Serialize | EvCharger_Deserialize;
+
+/**  An EV charger fed from the board. */
+export type EvCharger_Deserialize = {
+	model?: string,
+	powerKw?: number,
+	/**  1 or 3. */
+	phases?: number,
+	/**  Built-in 6 mA DC fault detection (RDC-DD); `None`: not confirmed. */
+	rdcDd?: boolean | null,
+	cableM?: number | null,
+	/**  RCD type chosen; `None`: the recommended one. */
+	rcdType?: RcdType | null,
+};
+
+/**  An EV charger fed from the board. */
+export type EvCharger_Serialize = {
+	model: string,
+	powerKw: number,
+	/**  1 or 3. */
+	phases: number,
+	/**  Built-in 6 mA DC fault detection (RDC-DD); `None`: not confirmed. */
+	rdcDd?: boolean | null,
+	cableM?: number | null,
+	/**  RCD type chosen; `None`: the recommended one. */
+	rcdType?: RcdType | null,
+};
+
+/**  Result of the evaluation. */
+export type Evaluation = Evaluation_Serialize | Evaluation_Deserialize;
+
+/**  Result of the evaluation. */
+export type Evaluation_Deserialize = {
+	devices: Device_Deserialize[],
+	warnings: Msg[],
+	errors: Msg[],
+	circuits: Circuit_Deserialize[],
+	generators: GeneratorValues_Deserialize[],
+	lCritM: number,
+	dcSpdRequired: boolean,
+	dcSpdType?: SpdType | null,
+	/**  Connection of the AC surge protections. */
+	spdScheme: string,
+	mainCable: CableResult_Deserialize,
+	/**  Earthing of the drawing and its checks. */
+	earthing: EarthingModel_Deserialize,
+	earthingFailures: Msg[],
+};
+
+/**  Result of the evaluation. */
+export type Evaluation_Serialize = {
+	devices: Device_Serialize[],
+	warnings: Msg[],
+	errors: Msg[],
+	circuits: Circuit_Serialize[],
+	generators: GeneratorValues_Serialize[],
+	lCritM: number,
+	dcSpdRequired: boolean,
+	dcSpdType?: SpdType | null,
+	/**  Connection of the AC surge protections. */
+	spdScheme: string,
+	mainCable: CableResult_Serialize,
+	/**  Earthing of the drawing and its checks. */
+	earthing: EarthingModel_Serialize,
+	earthingFailures: Msg[],
+};
+
 /**  Expansion joint placed by the user (the architecture's `expansion_joint`). */
 export type ExpansionJointSpec = {
 	axis: JointAxis,
@@ -2397,6 +2691,29 @@ export type FrozenBom_Serialize = {
 	pricing: Pricing,
 };
 
+/**  Figures of one inverter's generator. */
+export type GeneratorValues = GeneratorValues_Serialize | GeneratorValues_Deserialize;
+
+/**  Figures of one inverter's generator. */
+export type GeneratorValues_Deserialize = {
+	uOcColdV: number,
+	uMppHotV: number,
+	/**  Reverse current into a faulty string [A]. */
+	reverseCurrentA: number,
+	stringCable: CableResult_Deserialize,
+	mainCable: CableResult_Deserialize,
+};
+
+/**  Figures of one inverter's generator. */
+export type GeneratorValues_Serialize = {
+	uOcColdV: number,
+	uMppHotV: number,
+	/**  Reverse current into a faulty string [A]. */
+	reverseCurrentA: number,
+	stringCable: CableResult_Serialize,
+	mainCable: CableResult_Serialize,
+};
+
 /**  Geographic position of the project. */
 export type GeoLocation = {
 	/**  Address or place, as found (« Rue du Lac 1, 1003 Lausanne »). */
@@ -2498,6 +2815,9 @@ export type ImportSheet = {
 	rows: ImportCell[][],
 };
 
+/**  Reference installation method of the AC cables (IEC 60364-5-52 / NIBT 5.2.3). */
+export type InstallMethod = "A1" | "A2" | "B1" | "B2" | "C" | "E";
+
 /**  AC side. */
 export type InverterAc = InverterAc_Serialize | InverterAc_Deserialize;
 
@@ -2579,6 +2899,55 @@ export type InverterDc_Serialize = {
 	maxShortCircuitCurrentTotalA?: number | null,
 	/**  One per MPPT (asymmetric trackers are common). */
 	trackers: Tracker_Serialize[],
+};
+
+/**  The facts of one inverter. */
+export type InverterFacts = InverterFacts_Serialize | InverterFacts_Deserialize;
+
+/**  The facts of one inverter. */
+export type InverterFacts_Deserialize = {
+	brand?: string,
+	model?: string,
+	uDcMaxV?: number | null,
+	mpptCount?: number | null,
+	iMaxPerMpptA?: number | null,
+	iAcMaxA?: number | null,
+	dcSwitchIntegrated?: boolean | null,
+	dcSpd?: BuiltinSpd | null,
+	acSpd?: BuiltinSpd | null,
+	rcd?: RecommendedRcd_Deserialize | null,
+	/**  Built-in 6 mA DC fault detection, or no DC fault current possible. */
+	rdcDd?: boolean | null,
+	/**
+	 *  Compatible batteries (models); `None`: the datasheet does not say, empty: no battery
+	 *  port.
+	 */
+	batteries?: string[] | null,
+	/**  The facts come (partly) from the Younergy list. */
+	fromList?: boolean,
+};
+
+/**  The facts of one inverter. */
+export type InverterFacts_Serialize = {
+	brand: string,
+	model: string,
+	uDcMaxV?: number | null,
+	mpptCount?: number | null,
+	iMaxPerMpptA?: number | null,
+	iAcMaxA?: number | null,
+	dcSwitchIntegrated?: boolean | null,
+	dcSpd?: BuiltinSpd | null,
+	acSpd?: BuiltinSpd | null,
+	rcd?: RecommendedRcd_Serialize | null,
+	/**  Built-in 6 mA DC fault detection, or no DC fault current possible. */
+	rdcDd?: boolean | null,
+	/**
+	 *  Compatible batteries (models); `None`: the datasheet does not say, empty: no battery
+	 *  port.
+	 */
+	batteries?: string[] | null,
+	/**  The facts come (partly) from the Younergy list. */
+	fromList: boolean,
 };
 
 /**  Identifies an inverter of a project. */
@@ -2730,6 +3099,8 @@ export type Issue = {
 	params: { [key in string]: ErrorParam },
 };
 
+export type Item = { type: "line"; layer: Layer; a: [number, number]; b: [number, number]; dashed: boolean } | { type: "rect"; layer: Layer; at: [number, number]; size: [number, number]; dashed: boolean } | { type: "circle"; layer: Layer; c: [number, number]; r: number } | { type: "text"; layer: Layer; at: [number, number]; size: number; anchor: Anchor; text: Label };
+
 /**  Direction of an expansion joint line. */
 export type JointAxis = 
 /**  Line `u = position`: cuts the rails running along `u`. */
@@ -2748,6 +3119,21 @@ export type KeyCheck =
 
 /**  Where the key in use comes from. */
 export type KeySource = "environment" | "credentialStore";
+
+/**  A text: a message to translate or a plain designation. */
+export type Label = { kind: "plain"; value: string } | { kind: "msg"; value: Msg };
+
+export type Layer = 
+/**  DC conductors (red). */
+"dc" | 
+/**  AC conductors (black). */
+"ac" | 
+/**  PE / equipotential bonding (green). */
+"pe" | 
+/**  Devices and boxes. */
+"device" | "text" | 
+/**  Sheet frame and title block. */
+"frame";
 
 /**  Where the grid is anchored when the engine searches the best offset. */
 export type LayoutAnchor = 
@@ -2781,6 +3167,13 @@ export type Lifting = { kind: "none" } |
 { kind: "crane"; name: string } | 
 /**  Drone: 200 panels per hour, 1'700 CHF per day, −10 % above 5 days. */
 { kind: "drone" };
+
+/**  External lightning protection system (SPF / LPS) of the building. */
+export type LightningProtection = "none" | 
+/**  Present, separation distance `s` kept between it and the PV. */
+"separationKept" | 
+/**  Present, separation distance not kept: the PV is bonded to it. */
+"separationNotKept";
 
 /**  A line corrected by hand: each value given replaces the automatic one. */
 export type LineOverride = LineOverride_Serialize | LineOverride_Deserialize;
@@ -3280,6 +3673,135 @@ export type MountingSystemSpec_Serialize = {
 	approval?: Approval | null,
 	/**  The system's rail in other bar lengths (rail parts), offered to each field. */
 	railOptions: ComponentId[],
+};
+
+export type Msg = {
+	key: string,
+	params: { [key in string]: ErrorParam },
+};
+
+/**  Protections, diagram and the inverter facts they used. */
+export type NibtReport = NibtReport_Serialize | NibtReport_Deserialize;
+
+/**  Protections, diagram and the inverter facts they used. */
+export type NibtReport_Deserialize = {
+	evaluation: Evaluation_Deserialize,
+	diagram: Sld,
+	/**  Per inverter of the evaluation, with the inverter unit's name. */
+	inverters: ([string, InverterFacts_Deserialize])[],
+	/**  Inverter units left out (no component, no strings or no module data). */
+	skipped: string[],
+};
+
+/**  Protections, diagram and the inverter facts they used. */
+export type NibtReport_Serialize = {
+	evaluation: Evaluation_Serialize,
+	diagram: Sld,
+	/**  Per inverter of the evaluation, with the inverter unit's name. */
+	inverters: ([string, InverterFacts_Serialize])[],
+	/**  Inverter units left out (no component, no strings or no module data). */
+	skipped: string[],
+};
+
+/**  Site facts for the protections and the single-line diagram. */
+export type NibtSettings = NibtSettings_Serialize | NibtSettings_Deserialize;
+
+/**  Site facts for the protections and the single-line diagram. */
+export type NibtSettings_Deserialize = {
+	earthing?: Earthing,
+	building?: BuildingCategory,
+	/**  The installation is worth more than 50 × the surge protection (4.4.3.4). */
+	valueAbove50xSpd?: boolean,
+	alps?: AlpsSide,
+	lightning?: LightningProtection,
+	/**  Service fuse (coupe-surintensité d'introduction) [A]. */
+	serviceFuseA?: number,
+	/**  Subscriber breaker [A]. */
+	subscriberBreakerA?: number,
+	/**  Supply cable section [mm²] and identical cables in parallel. */
+	mainCableMm2?: number,
+	mainCableParallel?: number,
+	mainCableLengthM?: number | null,
+	/**  Foundation earth conductor to the main earthing bar [mm²]. */
+	foundationEarthMm2?: number,
+	/**  Unshielded DC run inside the building, from the DC entry to the inverters [m]. */
+	dcInsideM?: number,
+	/**  Distance from the inverters to the surge protection at the origin [m]. */
+	inverterToOriginM?: number,
+	installMethod?: InstallMethod,
+	ambientC?: number,
+	/**  Circuits grouped with the inverter line. */
+	groupedCircuits?: number,
+	/**  Surge protection already at the origin, if any. */
+	existingOriginSpd?: SpdType | null,
+	/**  The grid operator asks for an AC surge protection at the origin, of this type. */
+	gridOperatorSpd?: SpdType | null,
+	/**  An RCD upstream of the surge protection (3+1 connection). */
+	rcdUpstreamOfSpd?: boolean,
+	/**  Largest upstream protection the surge protection allows [A]. */
+	spdMaxBackupA?: number,
+	/**
+	 *  RCD of the inverter circuits chosen by hand (type and sensitivity), else the
+	 *  datasheet's.
+	 */
+	inverterRcd?: [RcdType, number] | null,
+	/**  DC surge protection type I+II in a combiner box (Younergy standard). */
+	combinerBox?: boolean,
+	batteryCoupling?: BatteryCoupling,
+	/**  AC power of an AC-coupled battery inverter [kW]. */
+	batteryAcKw?: number,
+	batteryRcd?: [RcdType, number] | null,
+	ev?: EvCharger_Deserialize | null,
+	meterNumber?: string,
+};
+
+/**  Site facts for the protections and the single-line diagram. */
+export type NibtSettings_Serialize = {
+	earthing: Earthing,
+	building: BuildingCategory,
+	/**  The installation is worth more than 50 × the surge protection (4.4.3.4). */
+	valueAbove50xSpd: boolean,
+	alps: AlpsSide,
+	lightning: LightningProtection,
+	/**  Service fuse (coupe-surintensité d'introduction) [A]. */
+	serviceFuseA: number,
+	/**  Subscriber breaker [A]. */
+	subscriberBreakerA: number,
+	/**  Supply cable section [mm²] and identical cables in parallel. */
+	mainCableMm2: number,
+	mainCableParallel: number,
+	mainCableLengthM?: number | null,
+	/**  Foundation earth conductor to the main earthing bar [mm²]. */
+	foundationEarthMm2: number,
+	/**  Unshielded DC run inside the building, from the DC entry to the inverters [m]. */
+	dcInsideM: number,
+	/**  Distance from the inverters to the surge protection at the origin [m]. */
+	inverterToOriginM: number,
+	installMethod: InstallMethod,
+	ambientC: number,
+	/**  Circuits grouped with the inverter line. */
+	groupedCircuits: number,
+	/**  Surge protection already at the origin, if any. */
+	existingOriginSpd?: SpdType | null,
+	/**  The grid operator asks for an AC surge protection at the origin, of this type. */
+	gridOperatorSpd?: SpdType | null,
+	/**  An RCD upstream of the surge protection (3+1 connection). */
+	rcdUpstreamOfSpd: boolean,
+	/**  Largest upstream protection the surge protection allows [A]. */
+	spdMaxBackupA: number,
+	/**
+	 *  RCD of the inverter circuits chosen by hand (type and sensitivity), else the
+	 *  datasheet's.
+	 */
+	inverterRcd?: [RcdType, number] | null,
+	/**  DC surge protection type I+II in a combiner box (Younergy standard). */
+	combinerBox: boolean,
+	batteryCoupling: BatteryCoupling,
+	/**  AC power of an AC-coupled battery inverter [kW]. */
+	batteryAcKw: number,
+	batteryRcd?: [RcdType, number] | null,
+	ev?: EvCharger_Serialize | null,
+	meterNumber: string,
 };
 
 /**  Kind of an obstacle on the roof. */
@@ -4407,6 +4929,26 @@ export type RailSectionSpec = {
 	deflectionLimitM: number,
 };
 
+/**  Residual current device type. */
+export type RcdType = "A" | "F" | "B";
+
+/**  RCD the manufacturer recommends. */
+export type RecommendedRcd = RecommendedRcd_Serialize | RecommendedRcd_Deserialize;
+
+/**  RCD the manufacturer recommends. */
+export type RecommendedRcd_Deserialize = {
+	type?: RcdType | null,
+	ma?: number | null,
+	text?: string | null,
+};
+
+/**  RCD the manufacturer recommends. */
+export type RecommendedRcd_Serialize = {
+	type?: RcdType | null,
+	ma?: number | null,
+	text?: string | null,
+};
+
 /**
  *  Statics of fields that changed (architecture: « Chaque résultat arrive par événement
  *  result:ready, avec son empreinte d'entrées »).
@@ -4960,8 +5502,18 @@ export type SizeResult_Serialize = {
 	paybackYears?: number | null,
 };
 
+/**  The diagram. */
+export type Sld = {
+	width: number,
+	height: number,
+	items: Item[],
+};
+
 /**  Snow exposure (coefficient C_e). */
 export type SnowExposure = "windswept" | "normal" | "sheltered";
+
+/**  Surge protection type. */
+export type SpdType = "1" | "2" | "1+2";
 
 /**  What the front end loads when it (re)attaches to a project. */
 export type StaticsSnapshot = StaticsSnapshot_Serialize | StaticsSnapshot_Deserialize;
@@ -4979,6 +5531,10 @@ export type StaticsSnapshot_Serialize = {
 	seq: number,
 	fields: FieldReport_Serialize[],
 };
+
+export type Status = "mandatory" | 
+/**  Younergy standard (not required by the NIBT): drawn when selected. */
+"companyStandard" | "optional" | "notRequired";
 
 /**  State of a step: `None` when nothing is left to do there. */
 export type StepHealth = StepHealth_Serialize | StepHealth_Deserialize;
@@ -5419,6 +5975,8 @@ export type Wiring_Deserialize = {
 	strings: PvString_Deserialize[],
 	settings?: WiringSettings,
 	cabling?: CablingSettings_Deserialize,
+	/**  Site facts for the NIBT protections and the single-line diagram. */
+	nibt?: NibtSettings_Deserialize,
 };
 
 /**  Inverters, strings and settings of a project. */
@@ -5427,6 +5985,8 @@ export type Wiring_Serialize = {
 	strings: PvString_Serialize[],
 	settings: WiringSettings,
 	cabling: CablingSettings_Serialize,
+	/**  Site facts for the NIBT protections and the single-line diagram. */
+	nibt: NibtSettings_Serialize,
 };
 
 /**  Results of the simulation. */

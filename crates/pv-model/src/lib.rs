@@ -17,6 +17,7 @@ pub mod geometry;
 pub mod ids;
 pub mod layout;
 pub mod mounting;
+pub mod nibt;
 pub mod pricing;
 pub mod project;
 pub mod quick;
@@ -50,6 +51,10 @@ pub use mounting::{
     AeroZoneSpec, BallastSpec, CpEntrySpec, CpSpec, Driver, FixationSpec, MembraneKind,
     MountingSystem, PairCoefficientsSpec, PartRule, RailLayerKind, RailOption, RailSectionSpec,
     RailStatics, WindZone,
+};
+pub use nibt::{
+    AlpsSide, BatteryCoupling, BuildingCategory, Earthing, EvCharger, InstallMethod,
+    LightningProtection, NibtSettings, RcdType, SpdType,
 };
 pub use pricing::{ManufacturerDiscount, Pricing};
 pub use project::{

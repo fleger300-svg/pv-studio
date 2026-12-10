@@ -10,6 +10,7 @@ mod drone;
 mod export;
 mod layout;
 mod library;
+mod nibt;
 mod production;
 mod pvsol;
 mod quote;
@@ -110,6 +111,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             quote::quote_catalog_status,
             quote::quote_products,
             quote::quote_compute,
+            nibt::nibt_report,
+            nibt::save_drawing,
             production::module_shading,
             production::roof_shading,
             production::surroundings_view,

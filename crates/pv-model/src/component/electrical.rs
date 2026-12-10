@@ -232,10 +232,11 @@ impl OptimizerSpec {
 
 // --- Batteries -------------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum BatteryCoupling {
     /// On the battery port of a hybrid inverter.
+    #[default]
     Dc,
     /// With its own power conversion system.
     Ac,

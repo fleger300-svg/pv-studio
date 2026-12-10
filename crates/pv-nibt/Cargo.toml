@@ -1,0 +1,18 @@
+[package]
+name = "pv-nibt"
+description = "PV Studio NIBT 2025 (SN 411000) protections, cables, earthing and single-line diagram"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pv-electrical.workspace = true
+pv-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+
+[lints]
+workspace = true

@@ -187,6 +187,9 @@ pub struct Wiring {
     pub settings: WiringSettings,
     #[serde(default)]
     pub cabling: CablingSettings,
+    /// Site facts for the NIBT protections and the single-line diagram.
+    #[serde(default)]
+    pub nibt: crate::nibt::NibtSettings,
 }
 
 impl Wiring {
@@ -234,6 +237,9 @@ impl Wiring {
         }
         if !self.cabling.valid() {
             return Err(invalid("cabling"));
+        }
+        if let Some(field) = self.nibt.invalid_field() {
+            return Err(invalid(field));
         }
         let mut ids = Vec::new();
         for inv in &self.inverters {

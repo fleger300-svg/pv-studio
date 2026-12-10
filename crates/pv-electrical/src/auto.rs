@@ -149,6 +149,7 @@ pub fn auto_string(project: &Project) -> Wiring {
         strings,
         settings: w.settings,
         cabling: w.cabling.clone(),
+        nibt: w.nibt.clone(),
     }
 }
 
