@@ -5,6 +5,7 @@
 //! inside its block leaves the counters unchanged and the bill of materials is not
 //! recomputed.
 
+use pv_bom::east_west::{pair_runs, rail_pieces, PairCell};
 use pv_bom::{compute_with, Bom, FaceRef, FieldCounts, TopRail};
 use pv_graph::{Ctx, Derived, GraphError, Instance};
 use pv_model::{Driver, ModuleState};
@@ -73,7 +74,9 @@ impl Derived for FieldCountsNode {
         let modules = uses(|d| matches!(d, Driver::Module));
         let blocks = uses(|d| matches!(d, Driver::BallastBlock));
         let runs = uses(|d| matches!(d, Driver::PairRun { .. }));
-        if rails {
+        // East-west fields: no rails from the hardware, the rail lines follow the pairs.
+        let paired = array.layout.paired_with.is_some();
+        if rails && !paired {
             if let Some(hw) = ctx.get::<Hardware>(i)?.as_ref() {
                 counts.top_rails = hw
                     .rails
@@ -110,8 +113,22 @@ impl Derived for FieldCountsNode {
                 u32::try_from(ms.iter().filter(|m| m.state == ModuleState::Active).count())
                     .unwrap_or(u32::MAX);
         }
-        if runs {
-            counts.pair_runs = pair_runs(ctx, i, &array)?;
+        if paired && (runs || rails) {
+            if let Some(cells) = paired_cells(ctx, i, &array)? {
+                if runs {
+                    counts.pair_runs = pair_runs(&cells);
+                }
+                if rails {
+                    // A pair: two modules and the gap at the peak; the pitch holds it.
+                    let (hu, _) = array.half_footprint();
+                    let pair = 4.0 * hu + array.layout.module_gap_u_m;
+                    let pitch = array.layout.row_pitch_m.unwrap_or(pair).max(pair);
+                    counts.bottom_rails = rail_pieces(&cells, pitch, pair)
+                        .into_iter()
+                        .map(mm)
+                        .collect();
+                }
+            }
         }
         if blocks {
             counts.ballast_blocks = ctx
@@ -124,21 +141,21 @@ impl Derived for FieldCountsNode {
     }
 }
 
-/// Pairs of each continuous east-west run of a paired field, counted on the half with the
-/// smaller id (like the ballast; the other half counts none): cells of either half in the
-/// same row and adjacent columns, split where the mounting block of the field changes
-/// (expansion joint).
-fn pair_runs(
+/// The pairs of a paired (east-west) field, read on the half with the smaller id (like the
+/// ballast; the other half counts none): cells of either half, with the mounting block of
+/// the field (`None` for a cell only the other half has). `None`: not paired, or the other
+/// half.
+fn paired_cells(
     ctx: &mut Ctx<'_>,
     i: Instance,
     array: &pv_model::PanelArray,
-) -> Result<Vec<u32>, GraphError> {
+) -> Result<Option<Vec<PairCell>>, GraphError> {
     use std::collections::{BTreeMap, HashMap};
     let Some(partner) = array.layout.paired_with else {
-        return Ok(Vec::new());
+        return Ok(None);
     };
     if partner < array.id {
-        return Ok(Vec::new());
+        return Ok(None);
     }
     let own = ctx.get::<ModulesIn>(i)?;
     let other = ctx.get::<ModulesIn>(Instance::Array(partner))?;
@@ -149,7 +166,6 @@ fn pair_runs(
         .zip(&field.structure.block_of)
         .map(|(id, &b)| (*id, b))
         .collect();
-    // (row, col) → block (None for a cell only the other half has).
     let mut cells: BTreeMap<(u32, u32), Option<usize>> = BTreeMap::new();
     for m in own.iter().filter(|m| m.state == ModuleState::Active) {
         cells.insert((m.row, m.col), block_of.get(&m.id).copied());
@@ -157,24 +173,13 @@ fn pair_runs(
     for m in other.iter().filter(|m| m.state == ModuleState::Active) {
         cells.entry((m.row, m.col)).or_insert(None);
     }
-    let mut runs: Vec<u32> = Vec::new();
-    let mut prev: Option<((u32, u32), Option<usize>)> = None;
-    for (&(row, col), &block) in &cells {
-        let continues = prev.is_some_and(|((r, c), b)| {
-            r == row && c + 1 == col && (b.is_none() || block.is_none() || b == block)
-        });
-        match runs.last_mut() {
-            Some(n) if continues => *n += 1,
-            _ => runs.push(1),
-        }
-        prev = Some((
-            (row, col),
-            block.or(prev.and_then(|p| p.1).filter(|_| continues)),
-        ));
-    }
-    Ok(runs)
+    Ok(Some(
+        cells
+            .into_iter()
+            .map(|((row, col), block)| PairCell { row, col, block })
+            .collect(),
+    ))
 }
-
 kind!(
     /// Bill of materials of the project (watched: recomputed automatically).
     ProjectBom,

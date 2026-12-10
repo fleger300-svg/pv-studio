@@ -44,6 +44,28 @@ fn price(component: ComponentId, supplier: &str, cents: i64, from: &str) -> Pric
 }
 
 #[test]
+fn untouched_base_components_follow_the_catalogue() {
+    let mut lib = LibraryStore::open_in_memory().expect("open");
+    let current = |lib: &LibraryStore| lib.get(presets::K2_D_DOME).expect("get").expect("dome");
+    // An older base catalogue: D-Dome without its rail options.
+    let mut old = current(&lib).component;
+    let pv_model::ComponentSpec::MountingSystem(spec) = &mut old.spec else {
+        panic!("system")
+    };
+    spec.rail_options.clear();
+    lib.update(old, ChangeAuthor::Seed, "base catalogue")
+        .expect("old");
+    assert_eq!(lib.seed().expect("seed"), 1, "brought up to date");
+    assert_eq!(current(&lib).component.spec, presets::k2_d_dome().spec);
+    // Edited by the user: kept.
+    let mut mine = current(&lib).component;
+    mine.label = "My D-Dome".into();
+    lib.update(mine, ChangeAuthor::User, "renamed")
+        .expect("edit");
+    assert_eq!(lib.seed().expect("seed"), 0);
+    assert_eq!(current(&lib).component.label, "My D-Dome");
+}
+#[test]
 fn base_catalogue_is_seeded_once_and_rebuilds_k2_single_rail() {
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("library.sqlite");
@@ -219,7 +241,13 @@ fn search_filters_on_generated_columns() {
                 ..SearchQuery::default()
             }
         ),
-        ["SingleRail 36; 2.40 m", "SingleRail 36; 4.80 m"]
+        [
+            "K2 BasicRail 22; 2.40 m",
+            "K2 BasicRail 22; 4.80 m",
+            "K2 BasicRail 22; 5.95 m",
+            "SingleRail 36; 2.40 m",
+            "SingleRail 36; 4.80 m"
+        ]
     );
     // `%` is a literal, not a wildcard.
     assert!(q(

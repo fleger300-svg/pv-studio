@@ -225,11 +225,22 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
                     .with_text("article", c.article_no.clone())
                     .with_text("driver", driver_name(&rule.driver)));
             }
+            // The rail of a layer: the structure's, else (a ballasted system with rails, such
+            // as D-Dome) the bars the system counts on that layer.
             let layer = |l: RailLayerKind| {
-                layer_rail.map(|(top, bottom)| match l {
-                    RailLayerKind::Top => top,
-                    RailLayerKind::Bottom => bottom,
-                })
+                layer_rail
+                    .map(|(top, bottom)| match l {
+                        RailLayerKind::Top => top,
+                        RailLayerKind::Bottom => bottom,
+                    })
+                    .or_else(|| {
+                        spec.parts.iter().find_map(|r| match r.driver {
+                            Driver::RailBars { layer, .. } if layer == l => {
+                                find_part(lookup, r.part).ok().map(|(_, p)| p)
+                            }
+                            _ => None,
+                        })
+                    })
             };
             match rule.driver {
                 Driver::RailBars { stock_length_m, .. } => check_stock(c, stock_length_m, Some(p))?,

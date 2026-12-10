@@ -37,6 +37,10 @@ pub const K2_MK2: ComponentId = seed_id(0x010a);
 pub const K2_BOLT_M8X20: ComponentId = seed_id(0x010b);
 pub const K2_MULTI_MONTI: ComponentId = seed_id(0x010c);
 pub const K2_SINGLE_RAIL_36_240: ComponentId = seed_id(0x010d);
+pub const K2_BASIC_RAIL_22: ComponentId = seed_id(0x010e);
+pub const K2_BASIC_RAIL_22_240: ComponentId = seed_id(0x010f);
+pub const K2_BASIC_RAIL_22_595: ComponentId = seed_id(0x0110);
+pub const K2_DOME_FLAT_CONNECTOR: ComponentId = seed_id(0x0111);
 pub const K2_SINGLE_RAIL: ComponentId = seed_id(0x0201);
 pub const K2_D_DOME: ComponentId = seed_id(0x0202);
 
@@ -300,14 +304,43 @@ pub fn k2_d_dome_parts() -> Vec<Component> {
             100,
             PartKind::Other,
         ),
+        basic_rail(K2_BASIC_RAIL_22, "2004278", 4.8, 3.179),
+        basic_rail(K2_BASIC_RAIL_22_240, "2003460", 2.4, 1.544),
+        // Mass not listed in the reports read: pro rata of the 4.80 m bar.
+        basic_rail(K2_BASIC_RAIL_22_595, "2004279", 5.95, 3.941),
+        // As the K2 Base lists print it (successor set: 2005290).
+        part(
+            K2_DOME_FLAT_CONNECTOR,
+            "1006039",
+            "Dome FlatConnector Set",
+            0.194,
+            10,
+            PartKind::Splice,
+        ),
     ]
+}
+
+fn basic_rail(id: ComponentId, no: &str, stock_length_m: f64, mass: f64) -> Component {
+    part(
+        id,
+        no,
+        &format!("K2 BasicRail 22; {stock_length_m:.2} m"),
+        mass,
+        20,
+        PartKind::Rail {
+            stock_length_m,
+            section: RailSectionSpec::k2_basic_rail_22(),
+        },
+    )
 }
 
 #[must_use]
 pub fn k2_d_dome() -> Component {
     // Per continuous east-west run of n pairs (K2 Base lists, 23 zones): Peak = SD = 2(n+1),
     // EC = 8, MC = 4(n−1) (MC + EC = 2 × Peak), MK2 = M8x20 = 2 × Peak (no Porter on the
-    // concrete-block variant), one concrete screw per block.
+    // concrete-block variant), one concrete screw per block. BasicRail 22 lines along the
+    // pairs (`pv_bom::east_west`) in 4.80 m bars, 1 cm lost per cut as K2 counts it, one
+    // FlatConnector per joint.
     let run = |part, base, per_pair| PartRuleRef {
         part,
         driver: Driver::PairRun { base, per_pair },
@@ -339,6 +372,23 @@ pub fn k2_d_dome() -> Component {
                 run(K2_MK2, 4, 4),
                 run(K2_BOLT_M8X20, 4, 4),
                 PartRuleRef {
+                    part: K2_BASIC_RAIL_22,
+                    driver: Driver::RailBars {
+                        layer: RailLayerKind::Bottom,
+                        stock_length_m: 4.8,
+                        kerf_m: 0.01,
+                    },
+                    per: 1,
+                },
+                PartRuleRef {
+                    part: K2_DOME_FLAT_CONNECTOR,
+                    driver: Driver::RailJoint {
+                        layer: RailLayerKind::Bottom,
+                        stock_length_m: 4.8,
+                    },
+                    per: 1,
+                },
+                PartRuleRef {
                     part: K2_MULTI_MONTI,
                     driver: Driver::BallastBlock,
                     per: 1,
@@ -346,7 +396,7 @@ pub fn k2_d_dome() -> Component {
             ],
             compatibility: SystemCompatibility::default(),
             approval: None,
-            rail_options: Vec::new(),
+            rail_options: vec![K2_BASIC_RAIL_22_240, K2_BASIC_RAIL_22_595],
         })),
     )
 }
@@ -407,10 +457,12 @@ mod tests {
             MountingSystem::k2_single_rail()
         );
         let dome = resolve_mounting(&k2_d_dome(), &module, snaps.as_slice()).expect("d-dome");
-        assert_eq!(dome.parts.len(), 7);
+        assert_eq!(dome.parts.len(), 9);
+        assert_eq!(dome.rail_lengths(), vec![4.8, 2.4, 5.95]);
         assert_eq!(
             MountingSystem {
                 parts: Vec::new(),
+                rail_options: Vec::new(),
                 ..dome
             },
             MountingSystem {

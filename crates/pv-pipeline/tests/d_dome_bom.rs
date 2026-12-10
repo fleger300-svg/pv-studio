@@ -1,6 +1,7 @@
 //! L3: K2 D-Dome bill of materials on project B (east-west, concrete blocks): per continuous
 //! east-west run of n pairs, Peak = SD = 2(n+1), EC = 8, MC = 4(n−1), MK2 = M8x20 = 2 × Peak,
-//! one concrete screw per ballast block; counted once per east-west system.
+//! one concrete screw per ballast block; counted once per east-west system. BasicRail 22 lines
+//! along the pairs in 4.80 m bars with one FlatConnector per joint (`pv_bom::east_west`).
 
 #![allow(dead_code)]
 
@@ -11,21 +12,47 @@ use pv_model::component::{presets, resolve_mounting, ComponentSnapshot};
 use pv_pipeline::nodes::ballast::Ballast;
 use pv_pipeline::nodes::bom::{FieldCountsNode, ProjectBom};
 
-fn dome_rules() -> Vec<pv_model::PartRule> {
-    let snaps: Vec<ComponentSnapshot> = presets::all()
+fn snapshots() -> Vec<ComponentSnapshot> {
+    presets::all()
         .into_iter()
         .map(|component| ComponentSnapshot {
             component,
             price: None,
         })
-        .collect();
-    resolve_mounting(
+        .collect()
+}
+
+/// Project B with the D-Dome of the base catalogue on both halves.
+fn project() -> pv_model::Project {
+    let snaps = snapshots();
+    // The legacy path cannot carry rails on a ballasted system: build without them, then
+    // point both halves at the catalogue's system.
+    let rules = resolve_mounting(
         &presets::k2_d_dome(),
         &presets::lr7_54hvh_490m(),
         snaps.as_slice(),
     )
     .expect("d-dome")
     .parts
+    .into_iter()
+    .filter(|r| {
+        !matches!(
+            r.driver,
+            pv_model::Driver::RailBars { .. } | pv_model::Driver::RailJoint { .. }
+        )
+    })
+    .collect();
+    let mut p = ref_b_east_west_with_parts(rules);
+    for s in snaps {
+        if p.component(s.component.id).is_none() {
+            p.components.push(s);
+        }
+    }
+    p.components.sort_by_key(|s| s.component.id);
+    for a in &mut p.arrays {
+        a.mounting = Some(presets::K2_D_DOME);
+    }
+    p
 }
 
 fn qty(bom: &pv_bom::Bom, no: &str) -> u64 {
@@ -39,7 +66,7 @@ fn qty(bom: &pv_bom::Bom, no: &str) -> u64 {
 
 #[test]
 fn d_dome_quantities_follow_the_k2_rules() {
-    let p = ref_b_east_west_with_parts(dome_rules());
+    let p = project();
     let mut g = graph_for(&p);
     let (a, b) = (array(0, &p), array(1, &p));
     let ca = g.get::<FieldCountsNode>(a).unwrap();
@@ -82,5 +109,29 @@ fn d_dome_quantities_follow_the_k2_rules() {
         .sum();
     assert!(blocks > 0);
     assert_eq!(qty(&bom, "2002570"), blocks);
-    println!("runs {runs:?}: Peak {peak}, MC {mc}, EC {ec}, blocks {blocks}");
+
+    // Rails: counted on the same half as the runs, a line per row boundary and edge.
+    let rails = if ca.pair_runs.is_empty() {
+        assert!(ca.bottom_rails.is_empty());
+        cb.bottom_rails.clone()
+    } else {
+        assert!(cb.bottom_rails.is_empty());
+        ca.bottom_rails.clone()
+    };
+    assert!(!rails.is_empty());
+    // A rail holds k pairs: (k − 1) × 2.46 m + one pair.
+    let pair = (rails.iter().copied().fold(f64::MAX, f64::min) * 1000.0).round() / 1000.0;
+    for l in &rails {
+        let k = (l - pair) / 2.46;
+        assert!((k - k.round()).abs() < 1e-6, "{l} m");
+    }
+    let joints: u64 = rails.iter().map(|&l| pv_bom::cutting::joints(l, 4.8)).sum();
+    assert_eq!(qty(&bom, "1006039"), joints);
+    let bars = pv_bom::cutting::cut("2004278", &rails, 4.8, 0.01)
+        .unwrap()
+        .bar_count();
+    assert_eq!(qty(&bom, "2004278"), bars);
+    println!(
+        "runs {runs:?}: Peak {peak}, MC {mc}, EC {ec}, blocks {blocks}; rails {rails:?}: {bars} bars, {joints} FlatConnector"
+    );
 }

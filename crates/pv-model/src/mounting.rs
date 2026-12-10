@@ -60,6 +60,22 @@ impl RailSectionSpec {
             deflection_limit_m: 0.011_925,
         }
     }
+
+    /// K2 BasicRail 22 (section values of the K2 Base report). The material, partial factor
+    /// and deflection limit are not printed: those of SingleRail 36 (6063 alloy), unused by
+    /// the D-Dome statics.
+    #[must_use]
+    pub fn k2_basic_rail_22() -> Self {
+        Self {
+            name: "K2 BasicRail 22".into(),
+            area_cm2: 2.380,
+            iy_cm4: 1.52,
+            iz_cm4: 7.74,
+            wy_cm3: 1.08,
+            wz_cm3: 2.46,
+            ..Self::k2_single_rail_36()
+        }
+    }
 }
 
 /// Design resistance of one roof fixation [kN].

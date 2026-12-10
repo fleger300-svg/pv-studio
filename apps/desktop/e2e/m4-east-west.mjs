@@ -56,6 +56,22 @@ check(
   halves[0].moduleCount > 0 && halves[0].moduleCount === halves[1].moduleCount,
   `${halves[0].moduleCount} pairs`,
 );
+// Bill of materials: K2 D-Dome counts BasicRail 22 bars and a FlatConnector per joint.
+const qty = (bom, no) =>
+  bom.total.lines.filter((l) => l.articleNo === no).reduce((n, l) => n + l.quantity, 0);
+const bom = await waitFor(
+  page,
+  async () => {
+    const r = await invoke(page, 'get_bom');
+    const b = r?.outcome.status === 'ok' ? r.outcome.bom : null;
+    return b && qty(b, '2004125') > 0 ? b : null;
+  },
+  'D-Dome bill of materials',
+  120000,
+);
+const [peak, rails, flat] = ['2004125', '2004278', '1006039'].map((n) => qty(bom, n));
+check(rails > 0, `BasicRail 22 4.80 m: ${rails} bars (Peak ${peak})`);
+check(flat > 0 && rails > flat / 2, `Dome FlatConnector: ${flat}`);
 await page.waitForTimeout(1500);
 await page.screenshot({ path: path.join(out, 'm4-east-west.png') });
 
