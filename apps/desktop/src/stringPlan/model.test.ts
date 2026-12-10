@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { StringPlan_Serialize } from '../bindings';
-import { aciRgb, nearestAci, PLAN_LAYERS, toDxf, toSvg } from './model';
+import { aciRgb, nearestAci, PLAN_LAYERS, scanFill, toDxf, toSvg } from './model';
 
 const t = ((key: string, p?: Record<string, unknown>) =>
   p && 'kwp' in p ? `${String(p.kwp)} kWc` : key) as unknown as TFunction;
@@ -51,6 +51,24 @@ const plan: StringPlan_Serialize = {
 };
 
 describe('string plan drawing', () => {
+  it('fills rings even-odd in strips', () => {
+    const outer: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ];
+    const hole: [number, number][] = [
+      [3, 3],
+      [7, 3],
+      [7, 7],
+      [3, 7],
+    ];
+    const strips = scanFill([outer, hole], 1);
+    const area = strips.reduce((a, [x0, x1, ya, yb]) => a + (x1 - x0) * (yb - ya), 0);
+    expect(area).toBeCloseTo(100 - 16, 6);
+  });
+
   it('maps colours to the nearest AutoCAD index', () => {
     expect(aciRgb(1)).toEqual([255, 0, 0]);
     expect(aciRgb(10)).toEqual([255, 0, 0]);

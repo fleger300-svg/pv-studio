@@ -35,8 +35,7 @@ const SIDE_W: f64 = 94.0;
 /// Top of the title block.
 const CARTOUCHE_Y: f64 = 252.0;
 
-/// Company line of the title block.
-pub const COMPANY: &str = "Younergy";
+/// Company address of the title block (under the logo).
 pub const COMPANY_ADDRESS: [&str; 2] = ["Route de Marcolet 37", "1023 Crissier"];
 
 /// Plus / minus terminal colours (stringforge `layers.yaml`).
@@ -69,7 +68,8 @@ pub mod layer {
     pub const NORTH: &str = "PV-NORTH";
     pub const FRAME: &str = "PV-FRAME";
     pub const TEXT: &str = "PV-TEXT";
-    pub const ALL: [&str; 11] = [
+    pub const LOGO: &str = "PV-LOGO";
+    pub const ALL: [&str; 12] = [
         ROOF,
         MODULES,
         STRING_COLOR,
@@ -81,6 +81,7 @@ pub mod layer {
         NORTH,
         FRAME,
         TEXT,
+        LOGO,
     ];
 }
 
@@ -139,6 +140,12 @@ pub enum PlanItem {
         #[specta(optional)]
         fill: Option<String>,
         width: f64,
+    },
+    /// Filled region of several rings, even-odd (holes inside letters).
+    Shape {
+        layer: String,
+        rings: Vec<Vec<[f64; 2]>>,
+        fill: String,
     },
     Circle {
         layer: String,
@@ -793,6 +800,31 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     }
 }
 
+/// The company logo, `width` mm wide, top-left at `at`.
+fn logo(pen: &mut Pen, at: [f64; 2], width: f64) {
+    let pts = crate::logo::RINGS.iter().flat_map(|r| r.iter());
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    for p in pts {
+        for k in 0..2 {
+            lo[k] = lo[k].min(p[k]);
+            hi[k] = hi[k].max(p[k]);
+        }
+    }
+    let s = width / (hi[0] - lo[0]);
+    pen.items.push(PlanItem::Shape {
+        layer: layer::LOGO.into(),
+        rings: crate::logo::RINGS
+            .iter()
+            .map(|r| {
+                r.iter()
+                    .map(|p| [at[0] + (p[0] - lo[0]) * s, at[1] + (p[1] - lo[1]) * s])
+                    .collect()
+            })
+            .collect(),
+        fill: crate::logo::COLOR.into(),
+    });
+}
+
 /// Title block along the bottom of the sheet.
 #[allow(clippy::too_many_lines)]
 fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize) {
@@ -805,18 +837,10 @@ fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize
     // Company block.
     let xa = 75.0;
     pen.line(layer::FRAME, [xa, y0], [xa, y1], 0.35);
-    pen.text_full(
-        layer::FRAME,
-        [(x0 + xa) / 2.0, y0 + 15.0],
-        7.0,
-        PlanAnchor::Middle,
-        INK,
-        true,
-        PlanText::plain(COMPANY),
-    );
+    logo(pen, [x0 + 6.0, y0 + 4.0], xa - x0 - 12.0);
     for (i, l) in COMPANY_ADDRESS.iter().enumerate() {
         pen.text(
-            [(x0 + xa) / 2.0, y0 + 25.0 + 5.0 * i as f64],
+            [(x0 + xa) / 2.0, y0 + 30.0 + 4.5 * i as f64],
             2.6,
             PlanAnchor::Middle,
             PlanText::plain(*l),

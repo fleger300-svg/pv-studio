@@ -65,7 +65,8 @@ fn string_plan_of_project_a() {
             .filter(|i| match i {
                 PlanItem::Poly { layer, .. }
                 | PlanItem::Circle { layer, .. }
-                | PlanItem::Text { layer, .. } => layer == l,
+                | PlanItem::Text { layer, .. }
+                | PlanItem::Shape { layer, .. } => layer == l,
             })
             .count()
     };
@@ -95,12 +96,14 @@ fn string_plan_of_project_a() {
     assert_eq!(plan.strings.len(), p.wiring.strings.len());
     assert_eq!(plan.strings[0].label, "1.1.1");
     assert!(on(layer::TABLE) > 0 && on(layer::ROOF) > 0 && on(layer::NORTH) > 0);
+    assert_eq!(on(layer::LOGO), 1);
     // Everything on the A3 sheet.
     for i in &plan.items {
         let pts: Vec<[f64; 2]> = match i {
             PlanItem::Poly { points, .. } => points.clone(),
             PlanItem::Circle { c, .. } => vec![*c],
             PlanItem::Text { at, .. } => vec![*at],
+            PlanItem::Shape { rings, .. } => rings.concat(),
         };
         for q in pts {
             assert!(

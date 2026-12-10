@@ -4178,10 +4178,14 @@ export type PlanAnchor = "start" | "middle" | "end";
 export type PlanItem = PlanItem_Serialize | PlanItem_Deserialize;
 
 /**  One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`). */
-export type PlanItem_Deserialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
+export type PlanItem_Deserialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | 
+/**  Filled region of several rings, even-odd (holes inside letters). */
+{ type: "shape"; layer: string; rings: (([number, number])[])[]; fill: string } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
 
 /**  One drawing primitive (sheet millimetres, y down; colours `#RRGGBB`). */
-export type PlanItem_Serialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
+export type PlanItem_Serialize = { type: "poly"; layer: string; points: ([number, number])[]; closed: boolean; stroke?: string | null; fill?: string | null; width: number } | 
+/**  Filled region of several rings, even-odd (holes inside letters). */
+{ type: "shape"; layer: string; rings: (([number, number])[])[]; fill: string } | { type: "circle"; layer: string; c: [number, number]; r: number; stroke?: string | null; fill?: string | null } | { type: "text"; layer: string; at: [number, number]; size: number; anchor: PlanAnchor; color: string; bold: boolean; text: PlanText };
 
 /**  One string of the plan (for the view's list). */
 export type PlanString = {

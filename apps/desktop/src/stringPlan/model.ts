@@ -34,6 +34,12 @@ function itemSvg(it: PlanItem, t: TFunction): string {
       const tag = it.closed ? 'polygon' : 'polyline';
       return `<${tag} points="${pts}" fill="${it.fill ?? 'none'}" stroke="${it.stroke ?? 'none'}" stroke-width="${n(it.width)}" stroke-linejoin="round"/>`;
     }
+    case 'shape': {
+      const path = it.rings
+        .map((r) => `M${r.map((p) => `${n(p[0])},${n(p[1])}`).join('L')}Z`)
+        .join('');
+      return `<path d="${path}" fill="${it.fill}" fill-rule="evenodd"/>`;
+    }
     case 'circle':
       return `<circle cx="${n(it.c[0])}" cy="${n(it.c[1])}" r="${n(it.r)}" fill="${it.fill ?? 'none'}" stroke="${it.stroke ?? 'none'}" stroke-width="0.2"/>`;
     case 'text':
@@ -110,6 +116,42 @@ export function nearestAci(hex: string): number {
   }
   aciCache.set(hex, best);
   return best;
+}
+
+/** Height of the horizontal strips that fill a shape in DXF, mm. */
+const SCAN_STEP = 0.1;
+
+/**
+ * Even-odd fill of `rings` as horizontal strips `[x0, x1, yTop, yBottom]` of height `step`
+ * (DXF R12 has no hatch with holes).
+ */
+export function scanFill(
+  rings: [number, number][][],
+  step: number,
+): [number, number, number, number][] {
+  const ys = rings.flat().map((p) => p[1]);
+  if (ys.length === 0) return [];
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const strips: [number, number, number, number][] = [];
+  for (let ya = top; ya < bottom; ya += step) {
+    const yb = Math.min(ya + step, bottom);
+    const yc = (ya + yb) / 2;
+    const xs: number[] = [];
+    for (const r of rings)
+      r.forEach((a, i) => {
+        const b = r[(i + 1) % r.length] ?? a;
+        if (a[1] <= yc !== b[1] <= yc)
+          xs.push(a[0] + ((yc - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+      });
+    xs.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x0 = xs[i] ?? 0;
+      const x1 = xs[i + 1] ?? 0;
+      if (x1 > x0) strips.push([x0, x1, ya, yb]);
+    }
+  }
+  return strips;
 }
 
 /** DXF R12 text: non-ASCII characters as `\U+XXXX`. */
@@ -217,6 +259,32 @@ export function toDxf(d: StringPlan_Serialize, t: TFunction, layers: string[]): 
         }
         break;
       }
+      case 'shape': {
+        const colour = nearestAci(it.fill);
+        for (const [x0, x1, ya, yb] of scanFill(it.rings, SCAN_STEP))
+          solid(it.layer, colour, [
+            [x0, ya],
+            [x1, ya],
+            [x1, yb],
+            [x0, yb],
+          ]);
+        for (const r of it.rings) {
+          pair(0, 'POLYLINE');
+          pair(8, it.layer);
+          int(62, colour);
+          int(66, 1);
+          int(70, 1);
+          for (const p of r) {
+            pair(0, 'VERTEX');
+            pair(8, it.layer);
+            pair(10, p[0]);
+            pair(20, y(p[1]));
+          }
+          pair(0, 'SEQEND');
+          pair(8, it.layer);
+        }
+        break;
+      }
       case 'circle': {
         const [cx, cy] = it.c;
         if (it.fill) {
@@ -284,4 +352,5 @@ export const PLAN_LAYERS = [
   'PV-NORTH',
   'PV-FRAME',
   'PV-TEXT',
+  'PV-LOGO',
 ];
