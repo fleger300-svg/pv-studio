@@ -98,3 +98,74 @@ pub async fn string_plan(
     let project = state.with(|s| Ok(s.project().clone()))?;
     Ok(pv_cad::strings::string_plan(&project, &title))
 }
+
+/// The house ballast plan of the open project: blocks per position from the statics of every
+/// east-west field, edge strips from the wind zones of their roofs.
+#[tauri::command]
+#[specta::specta]
+pub async fn ballast_plan(
+    state: tauri::State<'_, crate::state::AppState>,
+    title: pv_cad::strings::PlanTitle,
+) -> Result<pv_cad::ballast::BallastSheet, CommandError> {
+    use pv_cad::ballast::{ballast_plan, BallastField, BallastPosition, EdgeZone};
+    use pv_graph::Instance;
+    use pv_pipeline::nodes::{ballast::Ballast, components::MountingNode, geometry::ZoneGeom};
+
+    let project = state.with(|s| Ok(s.project().clone()))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut graph = pv_pipeline::new_graph();
+        pv_pipeline::sync_project(&mut graph, &project).map_err(failure)?;
+        let mut fields = Vec::new();
+        let mut zones: Vec<EdgeZone> = Vec::new();
+        for a in &project.arrays {
+            let i = Instance::Array(a.id);
+            // A field whose statics fail is left out (the health view reports it).
+            let Ok(plan) = graph.get::<Ballast>(i) else {
+                continue;
+            };
+            let Some(plan) = plan.as_ref() else {
+                continue;
+            };
+            let Ok(mounting) = graph.get::<MountingNode>(i) else {
+                continue;
+            };
+            let Some(spec) = mounting.as_ref().as_ref().and_then(|m| m.ballast.clone()) else {
+                continue;
+            };
+            let mut blocks = vec![0; plan.pairs.len()];
+            for g in &plan.groups {
+                for &(pos, n) in &g.blocks_per_position {
+                    if let Some(b) = blocks.get_mut(pos) {
+                        *b += n;
+                    }
+                }
+            }
+            fields.push(BallastField {
+                array: a.id,
+                product: format!("{} {}", spec.manufacturer, spec.product),
+                block_name: spec.block_name.clone(),
+                block_mass_kg: spec.block_mass_kg,
+                positions: plan
+                    .pairs
+                    .iter()
+                    .zip(blocks)
+                    .map(|(p, blocks)| BallastPosition {
+                        modules: std::iter::once(p.module).chain(p.partner).collect(),
+                        blocks,
+                    })
+                    .collect(),
+            });
+            if !zones.iter().any(|z| z.face == a.roof_face_id) {
+                if let Ok(g) = graph.get::<ZoneGeom>(Instance::Face(a.roof_face_id)) {
+                    zones.push(EdgeZone {
+                        face: a.roof_face_id,
+                        strip_m: g.strip(),
+                    });
+                }
+            }
+        }
+        Ok(ballast_plan(&project, &fields, &zones, &title))
+    })
+    .await
+    .map_err(failure)?
+}

@@ -1753,8 +1753,8 @@
   },
   "stringPlan": {
     "ui": {
-      "open": "Stringplan",
-      "title": "Stringplan",
+      "open": "Pläne",
+      "title": "Pläne",
       "subtitle": "Hausformat A3 · freier Massstab",
       "exportSvg": "SVG exportieren",
       "exportDxf": "DXF exportieren",
@@ -1772,7 +1772,16 @@
         "projectNo": "Projekt-Nr.",
         "index": "Index",
         "description": "Beschreibung"
-      }
+      },
+      "ballastFileName": "Ballastplan",
+      "kinds": {
+        "strings": "Stringplan",
+        "ballast": "Ballastplan"
+      },
+      "ballastFields": "Ballastierte Felder",
+      "noBallast": "Kein ballastiertes Feld (Ost-West-System auf Flachdach): nichts zu ballastieren.",
+      "blocks": "{count, plural, one {# Stein} other {# Steine}} · {kg} kg",
+      "ballastTotal": "Total: {count, plural, one {# Stein} other {# Steine}}, {kg} kg"
     },
     "inverter": "Wechselrichter {n}: {model}",
     "mppt": "MPPT{n}",
@@ -1797,6 +1806,16 @@
     "building": "GEBÄUDE",
     "altitude": "HÖHE",
     "scaleCaption": "MASSSTAB",
-    "scale": "Freier Massstab (nicht massstäblich)"
+    "scale": "Freier Massstab (nicht massstäblich)",
+    "ballastPlan": "Ballastplan",
+    "ballastField": "Feld {n}: {product}",
+    "ballastRow": "{blocks, plural, one {# Stein} other {# Steine}} × {positions} Positionen",
+    "ballastBlock": "Block: {name} ({kg} kg)",
+    "ballastTotal": "Total: {blocks} Steine · {kg} kg",
+    "noBallast": "Kein ballastiertes Feld",
+    "oneBlock": "1 Stein",
+    "twoBlocks": "2 Steine",
+    "threeBlocks": "3 Steine und mehr",
+    "edgeZone": "Randzone (e/10 = {m} m)"
   }
 }

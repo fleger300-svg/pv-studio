@@ -59,8 +59,9 @@ check(new Set(plan.strings.map((s) => s.color)).size === nStrings, 'one colour p
 const wires = plan.items.filter((i) => i.type === 'poly' && i.layer === 'PV-STRING-WIRING');
 check(wires.length === nStrings, 'one wire per string');
 
-await page.getByRole('button', { name: 'Plan de string' }).click();
-await page.getByRole('heading', { name: 'Plan de string' }).waitFor();
+await page.getByRole('button', { name: 'Plans', exact: true }).click();
+await page.getByRole('heading', { name: 'Plans' }).waitFor();
+await page.getByRole('button', { name: 'Plan de string', exact: true }).click();
 await page.locator('.nibt__drawing svg').waitFor();
 const html = await page.locator('.nibt__drawing').innerHTML();
 check(!html.includes('stringPlan.'), 'every text translated');

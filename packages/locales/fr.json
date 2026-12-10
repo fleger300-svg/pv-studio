@@ -1753,8 +1753,8 @@
   },
   "stringPlan": {
     "ui": {
-      "open": "Plan de string",
-      "title": "Plan de string",
+      "open": "Plans",
+      "title": "Plans",
       "subtitle": "Format maison A3 · échelle libre",
       "exportSvg": "Exporter SVG",
       "exportDxf": "Exporter DXF",
@@ -1772,7 +1772,16 @@
         "projectNo": "N° de projet",
         "index": "Indice",
         "description": "Description"
-      }
+      },
+      "ballastFileName": "Plan de lestage",
+      "kinds": {
+        "strings": "Plan de string",
+        "ballast": "Plan de lestage"
+      },
+      "ballastFields": "Champs lestés",
+      "noBallast": "Aucun champ lesté (système est-ouest sur toit plat) : rien à lester.",
+      "blocks": "{count, plural, one {# pierre} other {# pierres}} · {kg} kg",
+      "ballastTotal": "Total : {count, plural, one {# pierre} other {# pierres}}, {kg} kg"
     },
     "inverter": "Onduleur {n} : {model}",
     "mppt": "MPPT{n}",
@@ -1797,6 +1806,16 @@
     "building": "BÂTIMENT",
     "altitude": "ALTITUDE",
     "scaleCaption": "ÉCHELLE",
-    "scale": "Échelle libre (non normée)"
+    "scale": "Échelle libre (non normée)",
+    "ballastPlan": "Plan de lestage",
+    "ballastField": "Champ {n} : {product}",
+    "ballastRow": "{blocks, plural, one {# pierre} other {# pierres}} × {positions} positions",
+    "ballastBlock": "Bloc : {name} ({kg} kg)",
+    "ballastTotal": "Total : {blocks} pierres · {kg} kg",
+    "noBallast": "Aucun champ lesté",
+    "oneBlock": "1 pierre",
+    "twoBlocks": "2 pierres",
+    "threeBlocks": "3 pierres et plus",
+    "edgeZone": "Zone de bord (e/10 = {m} m)"
   }
 }

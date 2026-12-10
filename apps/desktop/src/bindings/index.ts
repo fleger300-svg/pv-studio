@@ -151,6 +151,11 @@ export const commands = {
 	 */
 	stringPlan: (title: PlanTitle_Deserialize) => typedError<StringPlan_Serialize, CommandError>(__TAURI_INVOKE("string_plan", { title })),
 	/**
+	 *  The house ballast plan of the open project: blocks per position from the statics of every
+	 *  east-west field, edge strips from the wind zones of their roofs.
+	 */
+	ballastPlan: (title: PlanTitle_Deserialize) => typedError<BallastSheet_Serialize, CommandError>(__TAURI_INVOKE("ballast_plan", { title })),
+	/**
 	 *  Imports a PV*SOL project into a new `.pvproj` and opens it. Without `source` / `target`,
 	 *  asks with the native « Ouvrir » / « Enregistrer sous » dialogs (`path`s for automation);
 	 *  `None` when the user cancels. An existing file is never replaced.
@@ -688,6 +693,40 @@ export type AssistantReply_Serialize = {
 	 *  yet decided); `None` when nothing changed.
 	 */
 	proposal?: Proposal_Serialize | null,
+};
+
+/**  Summary of one field (for the view). */
+export type BallastFieldSummary = {
+	product: string,
+	blockName: string,
+	blockMassKg: number,
+	/**  (blocks per position, positions), ascending. */
+	positions: ([number, number])[],
+	blocks: number,
+	massKg: number,
+};
+
+/**  The sheet. */
+export type BallastSheet = BallastSheet_Serialize | BallastSheet_Deserialize;
+
+/**  The sheet. */
+export type BallastSheet_Deserialize = {
+	width: number,
+	height: number,
+	items: PlanItem_Deserialize[],
+	fields: BallastFieldSummary[],
+	totalBlocks: number,
+	totalMassKg: number,
+};
+
+/**  The sheet. */
+export type BallastSheet_Serialize = {
+	width: number,
+	height: number,
+	items: PlanItem_Serialize[],
+	fields: BallastFieldSummary[],
+	totalBlocks: number,
+	totalMassKg: number,
 };
 
 /**  Ballast data of an aerodynamic (east-west) system. */
@@ -4206,7 +4245,7 @@ export type PlanTitle_Deserialize = {
 	date?: string,
 	author?: string,
 	projectNo?: string,
-	/**  Revision index (`A`, `B`, …). */
+	/**  Revision index (`A`, `B`, â€¦). */
 	index?: string,
 	description?: string,
 };
@@ -4216,7 +4255,7 @@ export type PlanTitle_Serialize = {
 	date: string,
 	author: string,
 	projectNo: string,
-	/**  Revision index (`A`, `B`, …). */
+	/**  Revision index (`A`, `B`, â€¦). */
 	index: string,
 	description: string,
 };

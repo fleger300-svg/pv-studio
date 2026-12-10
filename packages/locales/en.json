@@ -1753,8 +1753,8 @@
   },
   "stringPlan": {
     "ui": {
-      "open": "String plan",
-      "title": "String plan",
+      "open": "Plans",
+      "title": "Plans",
       "subtitle": "House A3 format · free scale",
       "exportSvg": "Export SVG",
       "exportDxf": "Export DXF",
@@ -1772,7 +1772,16 @@
         "projectNo": "Project no.",
         "index": "Revision",
         "description": "Description"
-      }
+      },
+      "ballastFileName": "Ballast plan",
+      "kinds": {
+        "strings": "String plan",
+        "ballast": "Ballast plan"
+      },
+      "ballastFields": "Ballasted fields",
+      "noBallast": "No ballasted field (east-west system on a flat roof): nothing to ballast.",
+      "blocks": "{count, plural, one {# block} other {# blocks}} · {kg} kg",
+      "ballastTotal": "Total: {count, plural, one {# block} other {# blocks}}, {kg} kg"
     },
     "inverter": "Inverter {n}: {model}",
     "mppt": "MPPT{n}",
@@ -1797,6 +1806,16 @@
     "building": "BUILDING",
     "altitude": "ALTITUDE",
     "scaleCaption": "SCALE",
-    "scale": "Free scale (not to scale)"
+    "scale": "Free scale (not to scale)",
+    "ballastPlan": "Ballast plan",
+    "ballastField": "Field {n}: {product}",
+    "ballastRow": "{blocks, plural, one {# block} other {# blocks}} × {positions} positions",
+    "ballastBlock": "Block: {name} ({kg} kg)",
+    "ballastTotal": "Total: {blocks} blocks · {kg} kg",
+    "noBallast": "No ballasted field",
+    "oneBlock": "1 block",
+    "twoBlocks": "2 blocks",
+    "threeBlocks": "3 blocks or more",
+    "edgeZone": "Edge zone (e/10 = {m} m)"
   }
 }

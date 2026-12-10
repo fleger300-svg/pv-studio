@@ -1,6 +1,9 @@
 import type { TFunction } from 'i18next';
 import type { PlanItem, PlanText, StringPlan_Serialize } from '../bindings';
 
+/** What every house sheet has (string plan, ballast plan). */
+export type Sheet = Pick<StringPlan_Serialize, 'width' | 'height' | 'items'>;
+
 /** Translates a plan text (plain, or an i18n key with parameters). */
 export function planText(t: TFunction, x: PlanText): string {
   return x.kind === 'plain' ? x.value : t(x.key, x.params);
@@ -17,7 +20,7 @@ function n(v: number): string {
 const ANCHOR = { start: 'start', middle: 'middle', end: 'end' } as const;
 
 /** The sheet as a standalone SVG document (millimetres). */
-export function toSvg(d: StringPlan_Serialize, t: TFunction): string {
+export function toSvg(d: Sheet, t: TFunction): string {
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${n(d.width)}mm" height="${n(d.height)}mm" viewBox="0 0 ${n(d.width)} ${n(d.height)}" font-family="Arial, Helvetica, sans-serif">`,
     `<rect x="0" y="0" width="${n(d.width)}" height="${n(d.height)}" fill="#ffffff"/>`,
@@ -168,7 +171,7 @@ function dxfText(s: string): string {
  * The sheet as DXF (AutoCAD R12 ASCII, millimetres, y up). Fills are SOLID entities and
  * filled circles donuts, in the nearest AutoCAD colour.
  */
-export function toDxf(d: StringPlan_Serialize, t: TFunction, layers: string[]): string {
+export function toDxf(d: Sheet, t: TFunction, layers: string[]): string {
   const o: string[] = [];
   const pair = (code: number, v: string | number) => {
     o.push(String(code), typeof v === 'number' ? v.toFixed(4) : v);
@@ -353,4 +356,6 @@ export const PLAN_LAYERS = [
   'PV-FRAME',
   'PV-TEXT',
   'PV-LOGO',
+  'PV-BALLAST',
+  'PV-EDGE-ZONE',
 ];

@@ -1,24 +1,24 @@
-//! House-format string plan (Younergy « Plan de string »): an A3 sheet in millimetres, y
+//! House-format string plan (Younergy Â« Plan de string Â»): an A3 sheet in millimetres, y
 //! down, that the front end renders as SVG and DXF.
 //!
 //! - the roof faces that carry modules (and the other faces of their buildings);
 //! - every active module filled with its string's colour: one hue per MPPT, lighter shades
-//!   for the further strings of the same MPPT (the colleague's « distinct » palette, side A
+//!   for the further strings of the same MPPT (the colleague's Â« distinct Â» palette, side A
 //!   for odd inverters, side B for even ones); modules on no string stay white;
-//! - the string's wire through the module centres in string order, a red « + » terminal at
-//!   its first module and a blue « − » one at its last, both labelled `inverter.mppt.string`;
+//! - the string's wire through the module centres in string order, a red Â« + Â» terminal at
+//!   its first module and a blue Â« âˆ’ Â» one at its last, both labelled `inverter.mppt.string`;
 //! - a north arrow, one table per inverter (MPPT, colour, `strings x modules`) and a legend;
 //! - the title block (cartouche) at the bottom: project, address, revision row, project
 //!   number, plan type, installation type, modules, DC power, building, altitude, page,
 //!   free scale, company address.
 //!
-//! The plan is scaled to fit (« échelle libre »). Texts are plain strings or i18n keys
-//! (`stringPlan.…`) that the front end translates.
+//! The plan is scaled to fit (Â« Ã©chelle libre Â»). Texts are plain strings or i18n keys
+//! (`stringPlan.â€¦`) that the front end translates.
 
 use std::collections::{BTreeMap, HashMap};
 
 use pv_model::component::ComponentSpec;
-use pv_model::{ErrorParam, ModuleRef, ModuleState, Project};
+use pv_model::{ErrorParam, ModuleId, ModuleRef, ModuleState, Project, RoofFace, RoofFaceId};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -28,12 +28,12 @@ use crate::plan;
 pub const SHEET: [f64; 2] = [420.0, 297.0];
 const MARGIN: f64 = 5.0;
 /// Drawing area of the plan (x0, y0, x1, y1).
-const AREA: [f64; 4] = [12.0, 12.0, 308.0, 246.0];
+pub(crate) const AREA: [f64; 4] = [12.0, 12.0, 308.0, 246.0];
 /// Right column (north arrow, tables, legend).
-const SIDE_X: f64 = 316.0;
-const SIDE_W: f64 = 94.0;
+pub(crate) const SIDE_X: f64 = 316.0;
+pub(crate) const SIDE_W: f64 = 94.0;
 /// Top of the title block.
-const CARTOUCHE_Y: f64 = 252.0;
+pub(crate) const CARTOUCHE_Y: f64 = 252.0;
 
 /// Company address of the title block (under the logo).
 pub const COMPANY_ADDRESS: [&str; 2] = ["Route de Marcolet 37", "1023 Crissier"];
@@ -41,11 +41,11 @@ pub const COMPANY_ADDRESS: [&str; 2] = ["Route de Marcolet 37", "1023 Crissier"]
 /// Plus / minus terminal colours (stringforge `layers.yaml`).
 pub const PLUS: &str = "#D21414";
 pub const MINUS: &str = "#143CD2";
-const INK: &str = "#000000";
-const GREY: &str = "#8A8F98";
-const WHITE: &str = "#FFFFFF";
+pub(crate) const INK: &str = "#000000";
+pub(crate) const GREY: &str = "#8A8F98";
+pub(crate) const WHITE: &str = "#FFFFFF";
 
-/// « distinct » palette of stringforge: one colour per MPPT.
+/// Â« distinct Â» palette of stringforge: one colour per MPPT.
 pub const SIDE_A: [&str; 8] = [
     "#D7263D", "#F46036", "#F9C80E", "#9B2335", "#C77D18", "#FF8C61", "#E8A33D", "#8C4A1E",
 ];
@@ -99,11 +99,11 @@ pub enum PlanText {
 }
 
 impl PlanText {
-    fn plain(s: impl Into<String>) -> Self {
+    pub(crate) fn plain(s: impl Into<String>) -> Self {
         Self::Plain { value: s.into() }
     }
 
-    fn key(name: &str) -> Self {
+    pub(crate) fn key(name: &str) -> Self {
         Self::Key {
             key: format!("stringPlan.{name}"),
             params: BTreeMap::new(),
@@ -111,7 +111,7 @@ impl PlanText {
     }
 
     #[must_use]
-    fn with(mut self, name: &str, v: ErrorParam) -> Self {
+    pub(crate) fn with(mut self, name: &str, v: ErrorParam) -> Self {
         if let Self::Key { params, .. } = &mut self {
             params.insert(name.into(), v);
         }
@@ -196,17 +196,17 @@ pub struct PlanTitle {
     pub date: String,
     pub author: String,
     pub project_no: String,
-    /// Revision index (`A`, `B`, …).
+    /// Revision index (`A`, `B`, â€¦).
     pub index: String,
     pub description: String,
 }
 
-struct Pen {
-    items: Vec<PlanItem>,
+pub(crate) struct Pen {
+    pub items: Vec<PlanItem>,
 }
 
 impl Pen {
-    fn poly(
+    pub(crate) fn poly(
         &mut self,
         layer: &str,
         points: Vec<[f64; 2]>,
@@ -225,7 +225,7 @@ impl Pen {
         });
     }
 
-    fn rect(&mut self, layer: &str, x: f64, y: f64, w: f64, h: f64, fill: Option<&str>) {
+    pub(crate) fn rect(&mut self, layer: &str, x: f64, y: f64, w: f64, h: f64, fill: Option<&str>) {
         self.poly(
             layer,
             vec![[x, y], [x + w, y], [x + w, y + h], [x, y + h]],
@@ -236,11 +236,18 @@ impl Pen {
         );
     }
 
-    fn line(&mut self, layer: &str, a: [f64; 2], b: [f64; 2], width: f64) {
+    pub(crate) fn line(&mut self, layer: &str, a: [f64; 2], b: [f64; 2], width: f64) {
         self.poly(layer, vec![a, b], false, Some(INK), None, width);
     }
 
-    fn circle(&mut self, layer: &str, c: [f64; 2], r: f64, stroke: &str, fill: Option<&str>) {
+    pub(crate) fn circle(
+        &mut self,
+        layer: &str,
+        c: [f64; 2],
+        r: f64,
+        stroke: &str,
+        fill: Option<&str>,
+    ) {
         self.items.push(PlanItem::Circle {
             layer: layer.into(),
             c,
@@ -251,7 +258,7 @@ impl Pen {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn text_full(
+    pub(crate) fn text_full(
         &mut self,
         layer: &str,
         at: [f64; 2],
@@ -272,7 +279,7 @@ impl Pen {
         });
     }
 
-    fn text(&mut self, at: [f64; 2], size: f64, anchor: PlanAnchor, text: PlanText) {
+    pub(crate) fn text(&mut self, at: [f64; 2], size: f64, anchor: PlanAnchor, text: PlanText) {
         self.text_full(layer::TEXT, at, size, anchor, INK, false, text);
     }
 }
@@ -341,12 +348,198 @@ struct Drawn<'a> {
 }
 
 /// Module rectangle in plan metres (counter-clockwise corners) and its centre.
-struct Placed {
-    corners: [[f64; 2]; 4],
-    centre: [f64; 2],
+pub(crate) struct Placed {
+    pub corners: [[f64; 2]; 4],
+    pub centre: [f64; 2],
 }
 
-fn number(v: f64) -> ErrorParam {
+/// What every sheet shares: the active modules and roof faces in plan metres, and the fit of
+/// the plan into the drawing area (north up).
+pub(crate) struct Base {
+    pub placed: HashMap<ModuleRef, Placed>,
+    pub ids: HashMap<ModuleId, ModuleRef>,
+    /// Faces drawn: those of the buildings that carry modules (all faces without modules).
+    pub faces: Vec<(RoofFaceId, Vec<[f64; 2]>)>,
+    pub module_short_m: f64,
+    pub scale: f64,
+    mid: [f64; 2],
+}
+
+impl Base {
+    pub fn of(project: &Project) -> Self {
+        let mut placed = HashMap::new();
+        let mut ids = HashMap::new();
+        let mut module_short_m = f64::INFINITY;
+        for a in &project.arrays {
+            let Some(face) = project.roof_faces.iter().find(|f| f.id == a.roof_face_id) else {
+                continue;
+            };
+            let (hu, hv) = a.half_footprint();
+            module_short_m = module_short_m.min(2.0 * hu.min(hv));
+            for m in project
+                .modules
+                .iter()
+                .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
+            {
+                let r = ModuleRef {
+                    array: a.id,
+                    row: m.row,
+                    col: m.col,
+                };
+                ids.insert(m.id, r);
+                placed.insert(
+                    r,
+                    Placed {
+                        corners: [
+                            plan(face, m.u - hu, m.v - hv),
+                            plan(face, m.u + hu, m.v - hv),
+                            plan(face, m.u + hu, m.v + hv),
+                            plan(face, m.u - hu, m.v + hv),
+                        ],
+                        centre: plan(face, m.u, m.v),
+                    },
+                );
+            }
+        }
+        let used: Vec<_> = project
+            .arrays
+            .iter()
+            .filter(|a| placed.keys().any(|r| r.array == a.id))
+            .map(|a| a.roof_face_id)
+            .collect();
+        let buildings: Vec<_> = project
+            .roof_faces
+            .iter()
+            .filter(|f| used.contains(&f.id))
+            .map(|f| f.building_id)
+            .collect();
+        let faces: Vec<(RoofFaceId, Vec<[f64; 2]>)> = project
+            .roof_faces
+            .iter()
+            .filter(|f| buildings.is_empty() || buildings.contains(&f.building_id))
+            .map(|f| (f.id, face_outline(f)))
+            .collect();
+        let mut lo = [f64::INFINITY; 2];
+        let mut hi = [f64::NEG_INFINITY; 2];
+        for p in faces
+            .iter()
+            .flat_map(|f| f.1.iter())
+            .chain(placed.values().flat_map(|m: &Placed| m.corners.iter()))
+        {
+            for k in 0..2 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        let (aw, ah) = (AREA[2] - AREA[0], AREA[3] - AREA[1]);
+        let (scale, mid) = if lo[0].is_finite() {
+            let (bw, bh) = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
+            (
+                (aw / bw).min(ah / bh) * 0.94,
+                [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+            )
+        } else {
+            (1.0, [0.0, 0.0])
+        };
+        Self {
+            placed,
+            ids,
+            faces,
+            module_short_m,
+            scale,
+            mid,
+        }
+    }
+
+    /// Plan metres â†’ sheet millimetres.
+    pub fn sheet(&self, p: [f64; 2]) -> [f64; 2] {
+        let cx = (AREA[0] + AREA[2]) / 2.0;
+        let cy = (AREA[1] + AREA[3]) / 2.0;
+        [
+            cx + (p[0] - self.mid[0]) * self.scale,
+            cy - (p[1] - self.mid[1]) * self.scale,
+        ]
+    }
+
+    /// Sheet frame, right column rule, roof faces, north arrow and the sheet title
+    /// (`stringPlan.<title_key>`).
+    pub fn draw_frame(&self, pen: &mut Pen, title_key: &str) {
+        pen.poly(
+            layer::FRAME,
+            vec![
+                [MARGIN, MARGIN],
+                [SHEET[0] - MARGIN, MARGIN],
+                [SHEET[0] - MARGIN, SHEET[1] - MARGIN],
+                [MARGIN, SHEET[1] - MARGIN],
+            ],
+            true,
+            Some(INK),
+            None,
+            0.5,
+        );
+        pen.line(
+            layer::FRAME,
+            [SIDE_X - 4.0, MARGIN],
+            [SIDE_X - 4.0, CARTOUCHE_Y],
+            0.35,
+        );
+        for (_, f) in &self.faces {
+            pen.poly(
+                layer::ROOF,
+                f.iter().map(|p| self.sheet(*p)).collect(),
+                true,
+                Some(INK),
+                None,
+                0.35,
+            );
+        }
+        let nx = SIDE_X + SIDE_W - 12.0;
+        pen.poly(
+            layer::NORTH,
+            vec![[nx, 12.0], [nx + 4.0, 26.0], [nx, 22.5], [nx - 4.0, 26.0]],
+            true,
+            Some(INK),
+            Some(INK),
+            0.25,
+        );
+        pen.text_full(
+            layer::NORTH,
+            [nx, 31.0],
+            4.0,
+            PlanAnchor::Middle,
+            INK,
+            true,
+            PlanText::plain("N"),
+        );
+        pen.text_full(
+            layer::TEXT,
+            [SIDE_X, 16.0],
+            5.0,
+            PlanAnchor::Start,
+            INK,
+            true,
+            PlanText::key(title_key),
+        );
+    }
+}
+
+/// Outline of a face in plan metres.
+pub(crate) fn face_outline(f: &RoofFace) -> Vec<[f64; 2]> {
+    let uv = f.outline.as_ref().map_or_else(
+        || {
+            vec![
+                [0.0, 0.0],
+                [f.width_m, 0.0],
+                [f.width_m, f.height_m],
+                [0.0, f.height_m],
+            ]
+        },
+        |o| o.vertices_uv.clone(),
+    );
+    uv.iter().map(|p| plan(f, p[0], p[1])).collect()
+}
+
+pub(crate) fn number(v: f64) -> ErrorParam {
     ErrorParam::Number((v * 100.0).round() / 100.0)
 }
 
@@ -381,138 +574,14 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         .flat_map(|(i, d)| d.modules.iter().map(move |m| (*m, i)))
         .collect();
 
-    // Active modules in plan metres.
-    let mut placed: HashMap<ModuleRef, Placed> = HashMap::new();
-    let mut module_short_m = f64::INFINITY;
-    for a in &project.arrays {
-        let Some(face) = project.roof_faces.iter().find(|f| f.id == a.roof_face_id) else {
-            continue;
-        };
-        let (hu, hv) = a.half_footprint();
-        module_short_m = module_short_m.min(2.0 * hu.min(hv));
-        for m in project
-            .modules
-            .iter()
-            .filter(|m| m.array_id == a.id && m.state == ModuleState::Active)
-        {
-            placed.insert(
-                ModuleRef {
-                    array: a.id,
-                    row: m.row,
-                    col: m.col,
-                },
-                Placed {
-                    corners: [
-                        plan(face, m.u - hu, m.v - hv),
-                        plan(face, m.u + hu, m.v - hv),
-                        plan(face, m.u + hu, m.v + hv),
-                        plan(face, m.u - hu, m.v + hv),
-                    ],
-                    centre: plan(face, m.u, m.v),
-                },
-            );
-        }
-    }
-
-    // Faces drawn: those of the buildings that carry modules (all faces without modules).
-    let used_faces: Vec<_> = project
-        .arrays
-        .iter()
-        .filter(|a| {
-            project
-                .modules
-                .iter()
-                .any(|m| m.array_id == a.id && m.state == ModuleState::Active)
-        })
-        .map(|a| a.roof_face_id)
-        .collect();
-    let buildings: Vec<_> = project
-        .roof_faces
-        .iter()
-        .filter(|f| used_faces.contains(&f.id))
-        .map(|f| f.building_id)
-        .collect();
-    let faces: Vec<Vec<[f64; 2]>> = project
-        .roof_faces
-        .iter()
-        .filter(|f| buildings.is_empty() || buildings.contains(&f.building_id))
-        .map(|f| {
-            let uv = f.outline.as_ref().map_or_else(
-                || {
-                    vec![
-                        [0.0, 0.0],
-                        [f.width_m, 0.0],
-                        [f.width_m, f.height_m],
-                        [0.0, f.height_m],
-                    ]
-                },
-                |o| o.vertices_uv.clone(),
-            );
-            uv.iter().map(|p| plan(f, p[0], p[1])).collect()
-        })
-        .collect();
-
-    // Fit: bounding box of faces and modules into the drawing area, north up.
-    let mut lo = [f64::INFINITY; 2];
-    let mut hi = [f64::NEG_INFINITY; 2];
-    for p in faces
-        .iter()
-        .flatten()
-        .chain(placed.values().flat_map(|m| m.corners.iter()))
-    {
-        for k in 0..2 {
-            lo[k] = lo[k].min(p[k]);
-            hi[k] = hi[k].max(p[k]);
-        }
-    }
-    let (aw, ah) = (AREA[2] - AREA[0], AREA[3] - AREA[1]);
-    let cx = (AREA[0] + AREA[2]) / 2.0;
-    let cy = (AREA[1] + AREA[3]) / 2.0;
-    let (scale, mid) = if lo[0].is_finite() {
-        let (bw, bh) = ((hi[0] - lo[0]).max(1.0), (hi[1] - lo[1]).max(1.0));
-        (
-            (aw / bw).min(ah / bh) * 0.94,
-            [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
-        )
-    } else {
-        (1.0, [0.0, 0.0])
-    };
-    let sheet = |p: [f64; 2]| [cx + (p[0] - mid[0]) * scale, cy - (p[1] - mid[1]) * scale];
-
+    let base = Base::of(project);
+    let (placed, scale) = (&base.placed, base.scale);
+    let module_short_m = base.module_short_m;
+    let sheet = |p: [f64; 2]| base.sheet(p);
     let mut pen = Pen { items: Vec::new() };
-    // Sheet frame.
-    pen.poly(
-        layer::FRAME,
-        vec![
-            [MARGIN, MARGIN],
-            [SHEET[0] - MARGIN, MARGIN],
-            [SHEET[0] - MARGIN, SHEET[1] - MARGIN],
-            [MARGIN, SHEET[1] - MARGIN],
-        ],
-        true,
-        Some(INK),
-        None,
-        0.5,
-    );
-    pen.line(
-        layer::FRAME,
-        [SIDE_X - 4.0, MARGIN],
-        [SIDE_X - 4.0, CARTOUCHE_Y],
-        0.35,
-    );
+    base.draw_frame(&mut pen, "planType");
 
-    for f in &faces {
-        pen.poly(
-            layer::ROOF,
-            f.iter().map(|p| sheet(*p)).collect(),
-            true,
-            Some(INK),
-            None,
-            0.35,
-        );
-    }
-
-    // Text height: 0.11 × module width on paper (stringforge), kept legible.
+    // Text height: 0.11 Ã— module width on paper (stringforge), kept legible.
     let h = if module_short_m.is_finite() {
         (0.11 * module_short_m * scale).clamp(1.2, 3.5)
     } else {
@@ -626,35 +695,6 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             );
         }
     }
-
-    // North arrow (plan is north up).
-    let nx = SIDE_X + SIDE_W - 12.0;
-    pen.poly(
-        layer::NORTH,
-        vec![[nx, 12.0], [nx + 4.0, 26.0], [nx, 22.5], [nx - 4.0, 26.0]],
-        true,
-        Some(INK),
-        Some(INK),
-        0.25,
-    );
-    pen.text_full(
-        layer::NORTH,
-        [nx, 31.0],
-        4.0,
-        PlanAnchor::Middle,
-        INK,
-        true,
-        PlanText::plain("N"),
-    );
-    pen.text_full(
-        layer::TEXT,
-        [SIDE_X, 16.0],
-        5.0,
-        PlanAnchor::Start,
-        INK,
-        true,
-        PlanText::key("planType"),
-    );
 
     // Inverter tables.
     let rows: usize = project.wiring.inverters.len() * 2 + drawn.len();
@@ -782,7 +822,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         );
     }
 
-    cartouche(&mut pen, project, title, placed.len());
+    cartouche(&mut pen, project, title, placed.len(), "planType");
 
     StringPlan {
         width: SHEET[0],
@@ -801,7 +841,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
 }
 
 /// The company logo, `width` mm wide, top-left at `at`.
-fn logo(pen: &mut Pen, at: [f64; 2], width: f64) {
+pub(crate) fn logo(pen: &mut Pen, at: [f64; 2], width: f64) {
     let pts = crate::logo::RINGS.iter().flat_map(|r| r.iter());
     let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
     for p in pts {
@@ -827,7 +867,13 @@ fn logo(pen: &mut Pen, at: [f64; 2], width: f64) {
 
 /// Title block along the bottom of the sheet.
 #[allow(clippy::too_many_lines)]
-fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize) {
+pub(crate) fn cartouche(
+    pen: &mut Pen,
+    project: &Project,
+    title: &PlanTitle,
+    modules: usize,
+    plan_type: &str,
+) {
     let y0 = CARTOUCHE_Y;
     let y1 = SHEET[1] - MARGIN;
     let x0 = MARGIN;
@@ -909,7 +955,7 @@ fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize
         x += w;
     }
 
-    // Facts block: 3 columns × 4 rows of caption + value.
+    // Facts block: 3 columns Ã— 4 rows of caption + value.
     let module = project.arrays.iter().find_map(|a| {
         let id = a.module?;
         let c = project.components.iter().find(|c| c.component.id == id)?;
@@ -980,7 +1026,7 @@ fn cartouche(pen: &mut Pen, project: &Project, title: &PlanTitle, modules: usize
             0.0,
             1.0,
         ),
-        ("planTypeCaption", PlanText::key("planType"), 1.0, 0.0, 1.0),
+        ("planTypeCaption", PlanText::key(plan_type), 1.0, 0.0, 1.0),
         ("page", PlanText::plain("1 | 1"), 2.0, 0.0, 1.0),
         (
             "installType",

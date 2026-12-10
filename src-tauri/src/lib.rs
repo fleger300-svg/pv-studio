@@ -88,6 +88,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             settings::test_ollama_key,
             export::export_dxf,
             export::string_plan,
+            export::ballast_plan,
             pvsol::import_pvsol,
             commands::get_module_buffer,
             commands::get_module_buffer_for,

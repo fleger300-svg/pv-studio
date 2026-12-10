@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { Button, Panel } from '@pv/ui';
-import type { PlanTitle_Deserialize, StringPlan_Serialize } from '../bindings';
+import type {
+  BallastSheet_Serialize,
+  PlanTitle_Deserialize,
+  StringPlan_Serialize,
+} from '../bindings';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
@@ -10,15 +14,23 @@ import { useToastStore } from '../store/toast';
 import { PLAN_LAYERS, toDxf, toSvg } from './model';
 
 /** String plan view state (UI only). */
+export type PlanKind = 'strings' | 'ballast';
+
 interface StringPlanViewState {
   open: boolean;
+  kind: PlanKind;
   setOpen: (open: boolean) => void;
+  setKind: (kind: PlanKind) => void;
 }
 
 export const useStringPlanStore = create<StringPlanViewState>()((set) => ({
   open: false,
+  kind: 'strings',
   setOpen: (open) => {
     set({ open });
+  },
+  setKind: (kind) => {
+    set({ kind });
   },
 }));
 
@@ -54,14 +66,16 @@ function storeTitle(projectId: string, f: TitleFields) {
 }
 
 /**
- * House-format string plan (« Plan de string »): A3 sheet with the modules coloured per
- * string, the wires and terminals, the inverter tables and the title block; SVG preview,
- * DXF / SVG export.
+ * House-format plans on an A3 sheet with the Younergy title block: the string plan (modules
+ * coloured per string, wires and terminals, inverter tables) and the ballast plan (blocks
+ * per position of east-west fields, edge zones); SVG preview, DXF / SVG export.
  */
 export function StringPlanView() {
   const { t, i18n } = useTranslation();
   const open = useStringPlanStore((s) => s.open);
   const setOpen = useStringPlanStore((s) => s.setOpen);
+  const kind = useStringPlanStore((s) => s.kind);
+  const setKind = useStringPlanStore((s) => s.setKind);
   const summary = useProjectStore((s) => s.summary);
   const projectId = summary?.projectId ?? '';
   const [stored, setStored] = useState<{ id: string; f: TitleFields } | null>(null);
@@ -71,36 +85,42 @@ export function StringPlanView() {
     [stored, projectId],
   );
   const [plan, setPlan] = useState<StringPlan_Serialize | null>(null);
+  const [ballast, setBallast] = useState<BallastSheet_Serialize | null>(null);
 
   useEffect(() => {
     if (!open || !summary) return;
-    const date = new Date().toLocaleDateString('fr-CH');
-    unwrap(api.stringPlan({ ...fields, date }))
-      .then(setPlan)
-      .catch((e: unknown) => {
-        setPlan(null);
-        report(e);
-      });
-  }, [open, summary, fields]);
+    const title = { ...fields, date: new Date().toLocaleDateString('fr-CH') };
+    if (kind === 'strings')
+      unwrap(api.stringPlan(title))
+        .then(setPlan)
+        .catch((e: unknown) => {
+          setPlan(null);
+          report(e);
+        });
+    else
+      unwrap(api.ballastPlan(title))
+        .then(setBallast)
+        .catch((e: unknown) => {
+          setBallast(null);
+          report(e);
+        });
+  }, [open, summary, fields, kind]);
 
+  const sheet = kind === 'strings' ? plan : ballast;
   const svg = useMemo(
-    () => (plan ? toSvg(plan, t) : ''),
+    () => (sheet ? toSvg(sheet, t) : ''),
     // The texts follow the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [plan, t, i18n.language],
+    [sheet, t, i18n.language],
   );
 
-  const save = async (kind: 'dxf' | 'svg', path: string | null = null) => {
-    if (!plan || !summary) return;
-    const text = kind === 'dxf' ? toDxf(plan, t, PLAN_LAYERS) : svg;
+  const save = async (format: 'dxf' | 'svg', path: string | null = null) => {
+    if (!sheet || !summary) return;
+    const text = format === 'dxf' ? toDxf(sheet, t, PLAN_LAYERS) : svg;
+    const name = t(kind === 'strings' ? 'stringPlan.ui.fileName' : 'stringPlan.ui.ballastFileName');
     try {
       const saved = await unwrap(
-        api.saveDrawing(
-          `${summary.name} - ${t('stringPlan.ui.fileName')}.${kind}`,
-          kind,
-          text,
-          path,
-        ),
+        api.saveDrawing(`${summary.name} - ${name}.${format}`, format, text, path),
       );
       if (saved)
         useToastStore.getState().push({ key: 'stringPlan.ui.saved', params: { path: saved } });
@@ -115,7 +135,7 @@ export function StringPlanView() {
     const w = window as unknown as {
       __pvStringPlanSave?: (kind: 'dxf' | 'svg', p: string) => Promise<void>;
     };
-    w.__pvStringPlanSave = (kind, p) => save(kind, p);
+    w.__pvStringPlanSave = (format, p) => save(format, p);
     return () => {
       delete w.__pvStringPlanSave;
     };
@@ -132,11 +152,23 @@ export function StringPlanView() {
       <header className="library__bar">
         <h2 className="library__title">{t('stringPlan.ui.title')}</h2>
         <span className="quote__source">{t('stringPlan.ui.subtitle')}</span>
+        {(['strings', 'ballast'] as const).map((k) => (
+          <Button
+            key={k}
+            variant={kind === k ? 'primary' : 'secondary'}
+            aria-pressed={kind === k}
+            onClick={() => {
+              setKind(k);
+            }}
+          >
+            {t(`stringPlan.ui.kinds.${k}`)}
+          </Button>
+        ))}
         <div className="topbar__spacer" />
-        <Button variant="secondary" disabled={!plan} onClick={() => void save('svg')}>
+        <Button variant="secondary" disabled={!sheet} onClick={() => void save('svg')}>
           {t('stringPlan.ui.exportSvg')}
         </Button>
-        <Button variant="secondary" disabled={!plan} onClick={() => void save('dxf')}>
+        <Button variant="secondary" disabled={!sheet} onClick={() => void save('dxf')}>
           {t('stringPlan.ui.exportDxf')}
         </Button>
         <Button
@@ -161,7 +193,7 @@ export function StringPlanView() {
               />
             ))}
           </Panel>
-          {plan && (
+          {kind === 'strings' && plan && (
             <Panel title={t('stringPlan.ui.strings')}>
               {plan.strings.length === 0 && (
                 <p className="quote__note">{t('stringPlan.ui.noStrings')}</p>
@@ -184,9 +216,10 @@ export function StringPlanView() {
               )}
             </Panel>
           )}
+          {kind === 'ballast' && ballast && <BallastFields sheet={ballast} />}
         </div>
         <div className="quote__main">
-          {plan && (
+          {sheet && (
             <div
               className="nibt__drawing"
               role="img"
@@ -197,6 +230,33 @@ export function StringPlanView() {
         </div>
       </div>
     </section>
+  );
+}
+
+function BallastFields({ sheet }: { sheet: BallastSheet_Serialize }) {
+  const { t } = useTranslation();
+  return (
+    <Panel title={t('stringPlan.ui.ballastFields')}>
+      {sheet.fields.length === 0 && <p className="quote__note">{t('stringPlan.ui.noBallast')}</p>}
+      <ul className="obstacle-list string-plan__list">
+        {sheet.fields.map((f, i) => (
+          <li key={i} className="obstacle-list__item">
+            <span>{f.product}</span>
+            <span className="string-plan__count">
+              {t('stringPlan.ui.blocks', { count: f.blocks, kg: Math.round(f.massKg) })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {sheet.fields.length > 0 && (
+        <p className="quote__note">
+          {t('stringPlan.ui.ballastTotal', {
+            count: sheet.totalBlocks,
+            kg: Math.round(sheet.totalMassKg),
+          })}
+        </p>
+      )}
+    </Panel>
   );
 }
 
