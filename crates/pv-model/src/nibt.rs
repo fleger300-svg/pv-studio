@@ -101,6 +101,8 @@ pub enum InstallMethod {
     #[default]
     C,
     E,
+    /// Single-core cables in ducts in the ground (trench).
+    D1,
 }
 
 /// An EV charger fed from the board.

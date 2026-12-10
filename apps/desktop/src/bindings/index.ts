@@ -1152,10 +1152,17 @@ export type CableResult_Serialize = {
 
 /**  Cable to order, per kind and section. */
 export type CableTotal = {
-	/**  `dc` (solar cable, per conductor) or `ac` (multi-core cable). */
+	/**
+	 *  `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mmÂ² earth
+	 *  cable along the DC cables), or a containment: `tube`, `meshTray`, `duct`.
+	 */
 	kind: string,
-	/**  Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC. */
+	/**
+	 *  Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1â€“L3, N, PE) for AC;
+	 *  0 for a containment.
+	 */
 	cores: number,
+	/**  Section [mmÂ²]; containment: tube outer diameter or tray / duct width [mm]. */
 	sectionMm2: number,
 	lengthM: number,
 };
@@ -1168,6 +1175,8 @@ export type CablingReport_Deserialize = {
 	strings: StringCable[],
 	fuses: TrackerFuses_Deserialize[],
 	ac: AcLine[],
+	/**  Per inverter, what carries its DC cables. */
+	containments: InverterContainment[],
 	totals: CableTotal[],
 	losses: InverterCableLoss[],
 	/**  Problems of the design. */
@@ -1181,6 +1190,8 @@ export type CablingReport_Serialize = {
 	strings: StringCable[],
 	fuses: TrackerFuses_Serialize[],
 	ac: AcLine[],
+	/**  Per inverter, what carries its DC cables. */
+	containments: InverterContainment[],
 	totals: CableTotal[],
 	losses: InverterCableLoss[],
 	/**  Problems of the design. */
@@ -1221,6 +1232,19 @@ export type CablingSettings_Deserialize = {
 	 *  larger bonding conductor).
 	 */
 	lightningProtection?: boolean,
+	/**  How the solar cables run on the roof. */
+	dcInstall?: DcInstall,
+	/**  Air temperature around the solar cables on the roof [°C]. */
+	dcAmbientC?: number,
+	/**  What carries an inverter's DC cables from the roof to it. */
+	containment?: Containment,
+	/**  Air (ground for a buried tube) temperature along the containment [°C]. */
+	containmentAmbientC?: number,
+	/**
+	 *  Insulation of the AC cables (their installation method, temperature and grouping are
+	 *  the NIBT site facts).
+	 */
+	acInsulation?: Insulation,
 };
 
 /**  Design settings of the cabling (cable lengths, sections, protections). */
@@ -1252,6 +1276,19 @@ export type CablingSettings_Serialize = {
 	 *  larger bonding conductor).
 	 */
 	lightningProtection: boolean,
+	/**  How the solar cables run on the roof. */
+	dcInstall: DcInstall,
+	/**  Air temperature around the solar cables on the roof [°C]. */
+	dcAmbientC: number,
+	/**  What carries an inverter's DC cables from the roof to it. */
+	containment: Containment,
+	/**  Air (ground for a buried tube) temperature along the containment [°C]. */
+	containmentAmbientC: number,
+	/**
+	 *  Insulation of the AC cables (their installation method, temperature and grouping are
+	 *  the NIBT site facts).
+	 */
+	acInsulation: Insulation,
 };
 
 /**  One year of the study. */
@@ -1826,6 +1863,50 @@ export type ConsumptionSummary_Serialize = {
 	priceCurve?: PriceCurveSummary | null,
 };
 
+/**  A size of a containment. */
+export type ContainerSize = {
+	/**  Tube: outer diameter; tray / duct: width [mm]. */
+	outerMm: number,
+	/**  Tube: inner diameter; tray / duct: height [mm]. */
+	innerMm: number,
+};
+
+/**  What carries the DC cables of an inverter from the roof to it. */
+export type Containment = 
+/**  Corrugated PE tube in the building. */
+"tube" | 
+/**  Corrugated PE tube buried in a trench. */
+"tubeInGround" | 
+/**  Open mesh tray (Lanz). */
+"meshTray" | 
+/**  Closed cable duct (Bettermann RKSM / MKSM). */
+"duct";
+
+/**  The containment of one inverter's DC cables. */
+export type ContainmentFit = {
+	kind: Containment,
+	size: ContainerSize,
+	/**  Containments of this size in parallel. */
+	runs: number,
+	/**  DC circuits (strings) in the fullest one. */
+	circuits: number,
+	/**  Fill of the fullest one [%] and the limit. */
+	fillPct: number,
+	fillLimitPct: number,
+	/**  Grouping factor of the circuits in it. */
+	kGroup: number,
+	/**
+	 *  Capacity of the smallest section in it after derating [A], and the current it must
+	 *  carry (`1.25 · I_SC`).
+	 */
+	iZA: number,
+	iBA: number,
+	/**  The cables fit inside (no size fits them otherwise). */
+	fits: boolean,
+	/**  Layout of the fullest one. */
+	cables: PlacedCable[],
+};
+
 /**  Explicit pressure coefficients of one zone. */
 export type CpEntrySpec = {
 	zone: WindZone,
@@ -1888,6 +1969,17 @@ export type CrossRailSpec_Serialize = {
 
 /**  Currency of a price (ISO 4217). */
 export type Currency = "CHF" | "EUR";
+
+/**  How the solar cables run on the roof (KBE Solar DB+ / EN 50618 capacity columns). */
+export type DcInstall = 
+/**  Single cable in free air. */
+"air" | 
+/**  Single cable on a surface. */
+"surface" | 
+/**  The two loaded cables touching, on a surface. */
+"touching" | 
+/**  In a duct in the ground. */
+"soil";
 
 /**  Translated descriptions; a missing language falls back to the manufacturer's label. */
 export type Descriptions = Descriptions_Serialize | Descriptions_Deserialize;
@@ -2816,7 +2908,16 @@ export type ImportSheet = {
 };
 
 /**  Reference installation method of the AC cables (IEC 60364-5-52 / NIBT 5.2.3). */
-export type InstallMethod = "A1" | "A2" | "B1" | "B2" | "C" | "E";
+export type InstallMethod = "A1" | "A2" | "B1" | "B2" | "C" | "E" | 
+/**  Single-core cables in ducts in the ground (trench). */
+"D1";
+
+/**  Insulation of the AC cable (sets its capacity column and its resistance). */
+export type Insulation = 
+/**  Halogen free, 70 °C. */
+"hf70" | 
+/**  Halogen free, 90 °C (FG16M16, Younergy's AC cable). */
+"hf90" | "xlpe" | "pvc" | "rubber70" | "rubber85";
 
 /**  AC side. */
 export type InverterAc = InverterAc_Serialize | InverterAc_Deserialize;
@@ -2852,6 +2953,14 @@ export type InverterCableLoss = {
 	acLossFraction: number,
 	/**  That AC power [W]. */
 	acPowerW: number,
+};
+
+/**  The containment of one inverter's DC cables. */
+export type InverterContainment = {
+	inverter: InverterId,
+	/**  Route from the array to the inverter [m]. */
+	lengthM: number,
+	fit: ContainmentFit,
 };
 
 /**  DC side. */
@@ -4024,6 +4133,17 @@ export type Place = {
 	label: string,
 	latDeg: number,
 	lonDeg: number,
+};
+
+/**  One cable drawn in the section. */
+export type PlacedCable = {
+	/**  `dc+`, `dc-` or `pe`. */
+	kind: string,
+	/**  Centre: tube from its centre; tray from its bottom-left inner corner, y up [mm]. */
+	x: number,
+	y: number,
+	r: number,
+	sectionMm2: number,
 };
 
 export type PlatformInfo = {

@@ -1660,3 +1660,15 @@ body,
   width: 100%;
   height: auto;
 }
+
+/* Cable route of an inverter: figures and the cross-section. */
+.containment {
+  display: grid;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.containment__section {
+  width: 100%;
+  max-height: 14rem;
+  color: var(--color-text);
+}

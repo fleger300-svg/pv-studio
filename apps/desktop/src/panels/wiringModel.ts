@@ -27,6 +27,21 @@ export const DEFAULT_CABLING: CablingSettings_Serialize = {
   defaultAcLengthM: 10,
   moduleMaxFuseA: 20,
   lightningProtection: false,
+  dcInstall: 'touching',
+  dcAmbientC: 55,
+  containment: 'tube',
+  containmentAmbientC: 30,
+  acInsulation: 'hf90',
+};
+
+/** Label key of a line of the cable to order, per kind. */
+export const CABLE_TOTAL_KEYS: Record<string, string> = {
+  dc: 'cabling.totalDc',
+  ac: 'cabling.totalAc',
+  earth: 'cabling.totalEarth',
+  tube: 'cabling.totalTube',
+  meshTray: 'cabling.totalTray',
+  duct: 'cabling.totalDuct',
 };
 
 /** Height of a wall-mounted inverter above the ground [m]. */
@@ -56,6 +71,11 @@ export function normalizeWiring(raw: ProjectSummary['wiring']): Wiring_Serialize
       defaultAcLengthM: c?.defaultAcLengthM ?? DEFAULT_CABLING.defaultAcLengthM,
       moduleMaxFuseA: c?.moduleMaxFuseA ?? DEFAULT_CABLING.moduleMaxFuseA,
       lightningProtection: c?.lightningProtection ?? DEFAULT_CABLING.lightningProtection,
+      dcInstall: c?.dcInstall ?? DEFAULT_CABLING.dcInstall,
+      dcAmbientC: c?.dcAmbientC ?? DEFAULT_CABLING.dcAmbientC,
+      containment: c?.containment ?? DEFAULT_CABLING.containment,
+      containmentAmbientC: c?.containmentAmbientC ?? DEFAULT_CABLING.containmentAmbientC,
+      acInsulation: c?.acInsulation ?? DEFAULT_CABLING.acInsulation,
     },
     nibt: normalizeNibt(raw.nibt),
   };

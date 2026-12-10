@@ -243,18 +243,22 @@ fn bill_of_materials_lists_the_cable_to_order() {
     let r = cabling(&p);
     let mut g = graph_for(&p);
     let bom = g.get::<ProjectBom>(pv_graph::Instance::Project).unwrap();
-    // On the Total only, one line per cable, by the metre.
+    // On the Total only, one line per cable or containment, by the metre.
+    assert!(
+        r.totals.iter().any(|t| t.kind == "tube") && r.totals.iter().any(|t| t.kind == "earth")
+    );
     for t in &r.totals {
+        let article = pv_bom::cables::cable_article(&pv_bom::CableRun {
+            kind: t.kind.clone(),
+            cores: t.cores,
+            section_mm2: t.section_mm2,
+            length_m: t.length_m,
+        });
         let line = bom
             .total
             .lines
             .iter()
-            .find(|l| {
-                l.label
-                    .contains(&format!("{}×", if t.kind == "dc" { 1 } else { t.cores }))
-                    && l.label.contains(&format!("{} mm²", t.section_mm2))
-                    && (l.manufacturer == "KBE") == (t.kind == "dc")
-            })
+            .find(|l| l.article_no == article.article_no)
             .unwrap_or_else(|| panic!("no line for {t:?}"));
         assert_eq!(f64::from(line.quantity), t.length_m);
     }

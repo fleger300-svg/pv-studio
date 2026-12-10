@@ -77,6 +77,11 @@ fn iz_row(method: InstallMethod) -> [f64; 16] {
             18.5, 25.0, 34.0, 43.0, 60.0, 80.0, 101.0, 126.0, 153.0, 196.0, 238.0, 276.0, 318.0,
             362.0, 424.0, 486.0,
         ],
+        // In ducts in the ground (B.52.4 column D1, ground at 20 °C).
+        InstallMethod::D1 => [
+            18.0, 24.0, 30.0, 38.0, 50.0, 64.0, 82.0, 98.0, 116.0, 143.0, 169.0, 192.0, 217.0,
+            243.0, 280.0, 316.0,
+        ],
     }
 }
 
@@ -361,6 +366,7 @@ pub fn size_ac_cable(
 }
 
 /// DC cable for `n_parallel` strings. The drop uses the loop length (2·L) at I_MPP.
+/// `min_mm2`: the section is at least this (the one the cabling orders).
 #[must_use]
 pub fn size_dc_cable(
     i_sc: f64,
@@ -369,6 +375,7 @@ pub fn size_dc_cable(
     u_mpp_hot_v: Option<f64>,
     i_mpp: f64,
     max_vd_pct: f64,
+    min_mm2: Option<f64>,
 ) -> CableResult {
     let n = f64::from(n_parallel.max(1));
     let i_b = 1.25 * i_sc * n;
@@ -383,7 +390,7 @@ pub fn size_dc_cable(
     let mut s = DC_SECTIONS
         .iter()
         .copied()
-        .find(|x| *x >= DC_MIN_MM2 && iz_dc(*x) >= i_b)
+        .find(|x| *x >= DC_MIN_MM2.max(min_mm2.unwrap_or(0.0)) - 1e-9 && iz_dc(*x) >= i_b)
         .unwrap_or(last);
     let before = s;
     while vd(s).is_some_and(|v| v > max_vd_pct) && s < last {
@@ -453,7 +460,7 @@ mod tests {
 
     #[test]
     fn dc_is_at_least_6_mm2() {
-        let r = size_dc_cable(15.43, 1, Some(20.0), Some(330.0), 14.73, 1.0);
+        let r = size_dc_cable(15.43, 1, Some(20.0), Some(330.0), 14.73, 1.0, None);
         assert!((r.section_mm2 - 6.0).abs() < 1e-9);
         assert_eq!(r.label, "H1Z2Z2-K 1×6 mm² – L = 20 m");
     }

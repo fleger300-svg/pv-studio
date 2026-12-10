@@ -71,4 +71,7 @@ pub use weather::{
     wgs84_to_lv95, DroneSurvey, GeoLocation, Horizon, ProjectSite, ShadingObject,
     ShadingObjectKind, Surroundings, WeatherYear, HOURS_PER_YEAR,
 };
-pub use wiring::{CablingSettings, InverterUnit, ModuleRef, PvString, Wiring, WiringSettings};
+pub use wiring::{
+    CablingSettings, Containment, DcInstall, Insulation, InverterUnit, ModuleRef, PvString, Wiring,
+    WiringSettings,
+};

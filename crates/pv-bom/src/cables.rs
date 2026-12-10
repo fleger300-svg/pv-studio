@@ -19,9 +19,11 @@ use specta::Type;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CableRun {
-    /// `dc` (solar cable, per conductor) or `ac` (multi-core cable).
+    /// `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (earth cable along
+    /// the DC cables), or a containment: `tube`, `meshTray`, `duct`.
     pub kind: String,
     pub cores: u32,
+    /// Section [mm²]; containment: tube outer diameter or tray / duct width [mm].
     pub section_mm2: f64,
     pub length_m: f64,
 }
@@ -78,6 +80,71 @@ fn descriptions(fr: String, de: String, en: String) -> BTreeMap<String, String> 
 #[must_use]
 pub fn cable_article(run: &CableRun) -> Article {
     let a = section_text(run.section_mm2);
+    let plain = |no: String, maker: &str, label: String, d: [String; 3], mass: f64| Article {
+        article_no: no,
+        manufacturer: maker.into(),
+        label,
+        descriptions: descriptions(d[0].clone(), d[1].clone(), d[2].clone()),
+        unit_mass_kg: mass,
+        pack_qty: 1,
+        list_price: 0.0,
+        currency: "CHF".into(),
+    };
+    match run.kind.as_str() {
+        "earth" => {
+            return plain(
+                format!("T-LITZE {a}"),
+                "Cu",
+                format!("Earth cable T-Litze Cu {a} mm² green-yellow (m)"),
+                [
+                    format!("Câble de terre T-Litze Cu {a} mm² vert-jaune, au mètre"),
+                    format!("Erdungsleiter T-Litze Cu {a} mm² grün-gelb, pro Meter"),
+                    format!("Earth cable T-Litze Cu {a} mm² green-yellow, per metre"),
+                ],
+                run.section_mm2 * CU_KG_PER_M_MM2 * 1.2,
+            );
+        }
+        "tube" => {
+            return plain(
+                format!("PE-TUBE {a}"),
+                "PE",
+                format!("Corrugated PE cable protection tube Ø {a} mm (m)"),
+                [
+                    format!("Tube de protection PE annelé Ø {a} mm, au mètre"),
+                    format!("Kabelschutzrohr PE gewellt Ø {a} mm, pro Meter"),
+                    format!("Corrugated PE cable protection tube Ø {a} mm, per metre"),
+                ],
+                run.section_mm2 * 0.004,
+            );
+        }
+        "meshTray" => {
+            return plain(
+                format!("LANZ-GR {a}x60"),
+                "Lanz",
+                format!("Mesh cable tray {a} × 60 mm (m)"),
+                [
+                    format!("Chemin de câbles grillagé {a} × 60 mm, au mètre"),
+                    format!("Gitterrinne {a} × 60 mm, pro Meter"),
+                    format!("Mesh cable tray {a} × 60 mm, per metre"),
+                ],
+                run.section_mm2 * 0.01,
+            );
+        }
+        "duct" => {
+            return plain(
+                format!("RKSM {a}x60"),
+                "Bettermann",
+                format!("Cable duct RKSM {a} × 60 mm with lid (m)"),
+                [
+                    format!("Canal de câbles RKSM {a} × 60 mm avec couvercle, au mètre"),
+                    format!("Kabelrinne RKSM {a} × 60 mm mit Deckel, pro Meter"),
+                    format!("Cable duct RKSM {a} × 60 mm with lid, per metre"),
+                ],
+                run.section_mm2 * 0.02,
+            );
+        }
+        _ => {}
+    }
     if run.kind == "dc" {
         let mass = DC_MASS
             .iter()

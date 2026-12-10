@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Panel, Stat, Toggle } from '@pv/ui';
+import { Button, Panel, Select, Stat, Toggle } from '@pv/ui';
 import type {
   CablingReport,
   CablingSettings_Serialize,
+  Containment,
+  ContainmentFit,
+  DcInstall,
+  Insulation,
   InverterUnit_Serialize,
   Issue,
   ProjectSummary,
@@ -14,7 +18,7 @@ import { NumberField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
 import { useCablingStore } from '../store/cabling';
 import { useToastStore } from '../store/toast';
-import { MOUNT_HEIGHT_M } from './wiringModel';
+import { CABLE_TOTAL_KEYS, MOUNT_HEIGHT_M } from './wiringModel';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -271,13 +275,45 @@ export function CablingPanel({
         </Panel>
       )}
 
+      {cabling && cabling.containments.length > 0 && (
+        <Panel title={t('cabling.containmentTitle')}>
+          {cabling.containments.map((x) => (
+            <div key={x.inverter} className="containment">
+              <ul className="obstacle-list">
+                {[
+                  [t('cabling.inverter'), inverterName(x.inverter)],
+                  [
+                    t(`cabling.containments.${x.fit.kind}`),
+                    `${x.fit.runs > 1 ? `${String(x.fit.runs)} × ` : ''}${sizeLabel(x.fit, fmt)}`,
+                  ],
+                  [
+                    t('cabling.fill'),
+                    `${fmt(x.fit.fillPct, 0)} % / ${fmt(x.fit.fillLimitPct, 0)} %`,
+                  ],
+                  [t('cabling.routeLength'), `${fmt(x.lengthM)} m`],
+                  [t('cabling.bunched', { count: x.fit.circuits }), `k = ${fmt(x.fit.kGroup, 2)}`],
+                  [t('cabling.capacity'), `${fmt(x.fit.iZA)} A ≥ ${fmt(x.fit.iBA)} A`],
+                ].map(([label, value]) => (
+                  <li key={label} className="obstacle-list__item">
+                    <span>{label}</span>
+                    <span>{value}</span>
+                  </li>
+                ))}
+              </ul>
+              <CrossSection fit={x.fit} />
+            </div>
+          ))}
+          <p className="panel-hint">{t('cabling.containmentHint')}</p>
+        </Panel>
+      )}
+
       {cabling && cabling.totals.length > 0 && (
         <Panel title={t('cabling.totalsTitle')}>
           <ul className="obstacle-list">
             {cabling.totals.map((c) => (
               <li key={`${c.kind}-${String(c.sectionMm2)}`} className="obstacle-list__item">
                 <span>
-                  {t(c.kind === 'dc' ? 'cabling.totalDc' : 'cabling.totalAc', {
+                  {t(CABLE_TOTAL_KEYS[c.kind] ?? 'cabling.totalAc', {
                     section: fmt(c.sectionMm2),
                     cores: c.cores,
                   })}
@@ -298,6 +334,89 @@ export function CablingPanel({
 
       <CablingSettingsForm wiring={wiring} />
     </>
+  );
+}
+
+function sizeLabel(f: ContainmentFit, fmt: (v: number, d?: number) => string): string {
+  return f.kind === 'tube' || f.kind === 'tubeInGround'
+    ? `Ø ${fmt(f.size.outerMm, 0)} / ${fmt(f.size.innerMm, 0)} mm`
+    : `${fmt(f.size.outerMm, 0)} × ${fmt(f.size.innerMm, 0)} mm`;
+}
+
+const CABLE_COLORS: Record<string, string> = { 'dc+': '#c62828', 'dc-': '#1565c0', pe: '#2e7d32' };
+
+/** Section of the containment: its outline and the cables laid in it (millimetres). */
+function CrossSection({ fit }: { fit: ContainmentFit }) {
+  const { t } = useTranslation();
+  const tube = fit.kind === 'tube' || fit.kind === 'tubeInGround';
+  const pad = 4;
+  if (tube) {
+    const ro = fit.size.outerMm / 2;
+    const ri = fit.size.innerMm / 2;
+    const v = ro + pad;
+    return (
+      <svg
+        className="containment__section"
+        viewBox={`${String(-v)} ${String(-v)} ${String(2 * v)} ${String(2 * v)}`}
+        role="img"
+        aria-label={t('cabling.sectionDrawing')}
+      >
+        <circle cx={0} cy={0} r={ro} fill="none" stroke="currentColor" strokeWidth={0.6} />
+        <circle cx={0} cy={0} r={ri} fill="none" stroke="currentColor" strokeWidth={0.4} />
+        {fit.cables.map((c, i) => (
+          <circle
+            key={i}
+            cx={c.x}
+            cy={-c.y}
+            r={c.r}
+            fill={CABLE_COLORS[c.kind] ?? '#888'}
+            fillOpacity={0.25}
+            stroke={CABLE_COLORS[c.kind] ?? '#888'}
+            strokeWidth={0.4}
+          />
+        ))}
+      </svg>
+    );
+  }
+  const w = fit.size.outerMm;
+  const h = fit.size.innerMm;
+  return (
+    <svg
+      className="containment__section"
+      viewBox={`${String(-pad)} ${String(-pad)} ${String(w + 2 * pad)} ${String(h + 2 * pad)}`}
+      role="img"
+      aria-label={t('cabling.sectionDrawing')}
+    >
+      <polyline
+        points={`0,0 0,${String(h)} ${String(w)},${String(h)} ${String(w)},0`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={0.8}
+      />
+      {fit.kind === 'duct' && (
+        <line
+          x1={0}
+          y1={0}
+          x2={w}
+          y2={0}
+          stroke="currentColor"
+          strokeWidth={0.6}
+          strokeDasharray="3 2"
+        />
+      )}
+      {fit.cables.map((c, i) => (
+        <circle
+          key={i}
+          cx={c.x}
+          cy={h - c.y}
+          r={c.r}
+          fill={CABLE_COLORS[c.kind] ?? '#888'}
+          fillOpacity={0.25}
+          stroke={CABLE_COLORS[c.kind] ?? '#888'}
+          strokeWidth={0.4}
+        />
+      ))}
+    </svg>
   );
 }
 
@@ -396,6 +515,55 @@ function CablingSettingsForm({ wiring }: { wiring: Wiring_Serialize }) {
         checked={c.lightningProtection}
         onChange={(v) => void set({ lightningProtection: v })}
       />
+      <h4 className="panel-subtitle">{t('cabling.installTitle')}</h4>
+      <Select<DcInstall>
+        label={t('cabling.dcInstall')}
+        value={c.dcInstall}
+        options={(['air', 'surface', 'touching', 'soil'] as const).map((v) => ({
+          value: v,
+          label: t(`cabling.dcInstalls.${v}`),
+        }))}
+        onChange={(v) => void set({ dcInstall: v })}
+      />
+      <Select<Containment>
+        label={t('cabling.containment')}
+        value={c.containment}
+        options={(['tube', 'tubeInGround', 'meshTray', 'duct'] as const).map((v) => ({
+          value: v,
+          label: t(`cabling.containments.${v}`),
+        }))}
+        onChange={(v) => void set({ containment: v })}
+      />
+      <div className="form-grid">
+        <NumberField
+          label={t('cabling.dcAmbient')}
+          unit="°C"
+          decimals={0}
+          value={c.dcAmbientC}
+          min={-30}
+          max={90}
+          onCommit={num((v) => set({ dcAmbientC: v }))}
+        />
+        <NumberField
+          label={t('cabling.containmentAmbient')}
+          unit="°C"
+          decimals={0}
+          value={c.containmentAmbientC}
+          min={-30}
+          max={90}
+          onCommit={num((v) => set({ containmentAmbientC: v }))}
+        />
+      </div>
+      <Select<Insulation>
+        label={t('cabling.acInsulation')}
+        value={c.acInsulation}
+        options={(['hf90', 'hf70', 'xlpe', 'pvc', 'rubber70', 'rubber85'] as const).map((v) => ({
+          value: v,
+          label: t(`cabling.insulations.${v}`),
+        }))}
+        onChange={(v) => void set({ acInsulation: v })}
+      />
+      <p className="panel-hint">{t('cabling.acInstallHint')}</p>
     </Panel>
   );
 }

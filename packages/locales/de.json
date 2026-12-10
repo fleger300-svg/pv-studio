@@ -845,7 +845,8 @@
       "spdAc": "AC-Überspannungsschutz Typ {type} im Verteiler.",
       "bonding": "Potentialausgleich von Rahmen und Unterkonstruktion: Kupfer {section} mm².",
       "rcd": "Fehlerstromschutzschalter gemäss Anleitung des Wechselrichters (Typ A, oder Typ B, wenn der Wechselrichter es verlangt).",
-      "dcIsolator": "DC-Trennschalter am Wechselrichter (oft integriert: Datenblatt prüfen)."
+      "dcIsolator": "DC-Trennschalter am Wechselrichter (oft integriert: Datenblatt prüfen).",
+      "containmentFull": "Die DC-Kabel passen selbst in die grösste Kabelführung nicht: mehrere parallel oder eine andere Art."
     }
   },
   "location": {
@@ -1097,7 +1098,45 @@
     "defaultAc": "Standard-AC-Leitung",
     "moduleFuse": "Max. Reihensicherung des Moduls",
     "lightning": "Blitzableiter (äusserer Blitzschutz)",
-    "dropShort": "ΔU"
+    "dropShort": "ΔU",
+    "containmentTitle": "DC-Kabelführung",
+    "fill": "Füllgrad / Grenze",
+    "routeLength": "Trassenlänge",
+    "bunched": "{count, plural, one {# Stromkreis gehäuft} other {# Stromkreise gehäuft}}",
+    "capacity": "Belastbarkeit / erforderlich",
+    "sectionDrawing": "Querschnitt der Kabelführung",
+    "containmentHint": "Kleinste Grösse für die + und − Kabel jedes Strings und ein 16-mm²-Erdungskabel (Rohr: 1/3 des Querschnitts, Rinne oder Kanal: 1/2). Belastbarkeit für gehäufte Stromkreise reduziert (NIN 5.2.3); ein zu kleiner Querschnitt wird vergrössert.",
+    "containments": {
+      "tube": "PE-Rohr im Gebäude",
+      "tubeInGround": "Erdverlegtes PE-Rohr",
+      "meshTray": "Gitterrinne",
+      "duct": "Kabelkanal"
+    },
+    "totalEarth": "Erdungskabel T-Litze {section} mm²",
+    "totalTube": "PE-Rohr Ø {section} mm",
+    "totalTray": "Gitterrinne {section} × 60 mm",
+    "totalDuct": "Kabelkanal {section} × 60 mm",
+    "installTitle": "Verlegung der Kabel (NIN 5.2.3)",
+    "dcInstall": "Solarkabel auf dem Dach",
+    "dcAmbient": "Temperatur auf dem Dach",
+    "containmentAmbient": "Temperatur entlang der Kabelführung",
+    "containment": "Führung der DC-Kabel zum Wechselrichter",
+    "acInsulation": "Isolation des AC-Kabels",
+    "dcInstalls": {
+      "air": "Einzelkabel in freier Luft",
+      "surface": "Einzelkabel auf einer Oberfläche",
+      "touching": "Zwei Kabel berührend auf einer Oberfläche",
+      "soil": "In einem erdverlegten Rohr"
+    },
+    "insulations": {
+      "hf90": "Halogenfrei 90 °C (FG16M16)",
+      "hf70": "Halogenfrei 70 °C",
+      "xlpe": "VPE",
+      "pvc": "PVC",
+      "rubber70": "Gummi 70 °C",
+      "rubber85": "Gummi 85 °C"
+    },
+    "acInstallHint": "Verlegeart, Temperatur und Häufung der AC-Leitung: Standortangaben im « NIN-Schema »."
   },
   "consumption": {
     "profileTitle": "Verbrauchsprofil",
@@ -1552,7 +1591,8 @@
       "selectivityEqual": "Anschlussüberstromunterbrecher = Bezügerüberstromunterbrecher = {a} A: Selektivität nicht gewährleistet.",
       "batteryUnknown": "Kompatibilität der Batterie {model} im Datenblatt des Wechselrichters nicht angegeben: zu prüfen.",
       "evRdcDdUnknown": "RDC-DD (6 mA DC-Erkennung) der Ladestation nicht bestätigt: FI Typ B gewählt.",
-      "evTypeBNotNeeded": "Ladestation mit integriertem RDC-DD: FI Typ B erlaubt, aber nicht nötig (Typ A genügt)."
+      "evTypeBNotNeeded": "Ladestation mit integriertem RDC-DD: FI Typ B erlaubt, aber nicht nötig (Typ A genügt).",
+      "sectionAboveOrder": "{inv}: Das Schema verlangt ein {which, select, dc {DC} other {AC}}-Kabel von {drawn} mm² (Younergy-NIN-Regeln), die Verkabelung bestellt {ordered} mm²: abzustimmen."
     },
     "err": {
       "vocCold": "{inv}: U_OC bei {t} °C = {u} V > U_DC,max Wechselrichter {max} V (7.12.5.1): weniger Module pro Strang.",

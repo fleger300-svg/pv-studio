@@ -1,27 +1,34 @@
-//! Cabling of a project: length and section of every string cable, the AC line of every
+﻿//! Cabling of a project: length and section of every string cable, the AC line of every
 //! inverter, string fuses, the AC breaker, and the protections to plan (surge protection,
 //! equipotential bonding, residual current device).
 //!
 //! Rules (NIN/NIBT 7.12, IEC 62548-1, usual Swiss practice):
 //! - **Lengths.** Each pole of a string runs from its end module to the inverter, routed along
-//!   the axes (|Δeast| + |Δnorth| + |Δheight|). Consecutive modules of a string farther apart
+//!   the axes (|Î”east| + |Î”north| + |Î”height|). Consecutive modules of a string farther apart
 //!   than their own leads reach ([`LEAD_REACH_M`]) need a jumper. Every routed length gets the
 //!   routing reserve. An inverter not placed is taken [`pv_model::CablingSettings::default_dc_run_m`]
 //!   away.
 //! - **DC section.** The smallest offered section whose voltage drop at STC (`Impp`) stays
-//!   within [`pv_model::CablingSettings::max_dc_drop_pct`], whose current rating (solar cable
-//!   H1Z2Z2-K, EN 50618, in air) covers `1.25 · Isc`, and whose drop with the inverter's AC
+//!   within [`pv_model::CablingSettings::max_dc_drop_pct`], whose current-carrying capacity
+//!   covers `1.25 Â· Isc` both on the roof (solar cable H1Z2Z2-K, KBE Solar DB+ / EN 50618, in
+//!   its installation at the roof temperature) and in the containment that carries the
+//!   inverter's strings to it (bunched circuits derated, see [`crate::containment`]), and
+//!   whose drop with the inverter's AC
 //!   line stays within [`pv_model::CablingSettings::max_total_drop_pct`] (Younergy: no more
 //!   than 3 % lost in the cables, a larger section beyond); when the largest DC section is not
 //!   enough, the AC line is enlarged.
 //! - **String fuses.** Needed on a tracker when the other strings in parallel can push more
-//!   than the module withstands in reverse: `(n − 1) · 1.25 · Isc > I_max_fuse`; rating: the
-//!   smallest standard fuse `≥ 1.5 · Isc`, which must not exceed the module's maximum fuse.
+//!   than the module withstands in reverse: `(n âˆ’ 1) Â· 1.25 Â· Isc > I_max_fuse`; rating: the
+//!   smallest standard fuse `â‰¥ 1.5 Â· Isc`, which must not exceed the module's maximum fuse.
 //! - **AC line.** Current from the datasheet's maximum AC current (else nominal power at 230 V
 //!   single-phase, 400 V three-phase); breaker: smallest standard size above it; section: the
-//!   smallest whose rating covers the breaker and whose drop at that current stays within
-//!   [`pv_model::CablingSettings::max_ac_drop_pct`].
-//! - Copper at operating temperature: `ρ = 0.0225 Ω·mm²/m`.
+//!   smallest whose capacity (NIBT 5.2.3 tables for the installation method, temperature and
+//!   grouping of the NIBT site facts, and the cable's insulation) covers the breaker and whose
+//!   drop at that current stays within [`pv_model::CablingSettings::max_ac_drop_pct`]
+//!   ([`crate::ampacity`]).
+//! - **Containment.** Per inverter, the smallest tube, tray or duct that takes its DC circuits
+//!   and an earth cable at the fill limit.
+//! - DC copper at operating temperature: `Ï = 0.0225 Î©Â·mmÂ²/m`; AC: the insulation's.
 //!
 //! Every finding is an i18n key with parameters, as for the checks.
 
@@ -31,41 +38,16 @@ use pv_model::{ComponentSpec, InverterId, ModuleRef, Project, StringId, Vec3};
 use serde::Serialize;
 use specta::Type;
 
+use crate::ampacity::{self, AcConditions};
+use crate::containment::{self, ContainmentFit};
 use crate::{module_sites, Issue, Severity};
 
-/// Resistivity of copper at operating temperature [Ω·mm²/m].
+/// Resistivity of copper at operating temperature [Î©Â·mmÂ²/m].
 pub const RHO_CU: f64 = 0.0225;
 /// Centre-to-centre distance two neighbouring modules' own leads bridge [m].
 pub const LEAD_REACH_M: f64 = 2.5;
-/// Current rating of solar cable H1Z2Z2-K, single cable in air (EN 50618, 60 °C) [mm², A].
-const DC_RATING: [(f64, f64); 6] = [
-    (2.5, 41.0),
-    (4.0, 55.0),
-    (6.0, 70.0),
-    (10.0, 98.0),
-    (16.0, 132.0),
-    (25.0, 176.0),
-];
-/// Current rating of an AC cable, copper, PVC, reference installation C [mm², A].
-const AC_RATING: [(f64, f64); 10] = [
-    (1.5, 13.0),
-    (2.5, 20.0),
-    (4.0, 25.0),
-    (6.0, 32.0),
-    (10.0, 50.0),
-    (16.0, 63.0),
-    (25.0, 80.0),
-    (35.0, 100.0),
-    (50.0, 125.0),
-    (70.0, 160.0),
-];
 /// Standard string fuses (gPV) [A].
 const FUSES: [f64; 9] = [10.0, 12.0, 15.0, 16.0, 20.0, 25.0, 30.0, 32.0, 40.0];
-/// Standard circuit breakers [A].
-const BREAKERS: [f64; 13] = [
-    10.0, 13.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0,
-];
-
 /// The cable of one string: both poles to the inverter and its jumpers.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -119,14 +101,27 @@ pub struct AcLine {
     pub loss_w: f64,
 }
 
+/// The containment of one inverter's DC cables.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct InverterContainment {
+    pub inverter: InverterId,
+    /// Route from the array to the inverter [m].
+    pub length_m: f64,
+    pub fit: ContainmentFit,
+}
+
 /// Cable to order, per kind and section.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CableTotal {
-    /// `dc` (solar cable, per conductor) or `ac` (multi-core cable).
+    /// `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mmÂ² earth
+    /// cable along the DC cables), or a containment: `tube`, `meshTray`, `duct`.
     pub kind: String,
-    /// Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC.
+    /// Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1â€“L3, N, PE) for AC;
+    /// 0 for a containment.
     pub cores: u32,
+    /// Section [mmÂ²]; containment: tube outer diameter or tray / duct width [mm].
     pub section_mm2: f64,
     pub length_m: f64,
 }
@@ -153,6 +148,8 @@ pub struct CablingReport {
     pub strings: Vec<StringCable>,
     pub fuses: Vec<TrackerFuses>,
     pub ac: Vec<AcLine>,
+    /// Per inverter, what carries its DC cables.
+    pub containments: Vec<InverterContainment>,
     pub totals: Vec<CableTotal>,
     pub losses: Vec<InverterCableLoss>,
     /// Problems of the design.
@@ -171,21 +168,9 @@ fn routed(a: Vec3, b: Vec3) -> f64 {
     (a[0] - b[0]).abs() + (a[1] - b[1]).abs() + (a[2] - b[2]).abs()
 }
 
-fn dc_rating(section: f64) -> f64 {
-    DC_RATING
-        .iter()
-        .find(|(a, _)| (*a - section).abs() < 1e-9)
-        .map_or_else(
-            // Sections off the table: rated as the next smaller one.
-            || {
-                DC_RATING
-                    .iter()
-                    .rev()
-                    .find(|(a, _)| *a <= section)
-                    .map_or(0.0, |(_, i)| *i)
-            },
-            |(_, i)| *i,
-        )
+/// Capacity of a solar cable on the roof [A].
+fn roof_rating(c: &pv_model::CablingSettings, section: f64) -> f64 {
+    ampacity::dc_iz(section, c.dc_install, c.dc_ambient_c, 1)
 }
 
 /// Computes the cabling of `project`.
@@ -225,12 +210,22 @@ pub fn cabling(project: &Project) -> CablingReport {
                     voltage
                 }
         });
-        let breaker = BREAKERS
+        let breaker = ampacity::BREAKERS
             .iter()
             .copied()
             .find(|&b| b >= current - 1e-9)
             .unwrap_or(f64::INFINITY);
+        let conditions = AcConditions {
+            method: w.nibt.install_method,
+            insulation: c.ac_insulation,
+            ambient_c: w.nibt.ambient_c,
+            grouped: w.nibt.grouped_circuits.max(1),
+            three_phase: three,
+            voltage_v: voltage,
+            ..AcConditions::default()
+        };
         let line = Line {
+            conditions,
             inverter: inv.id,
             name: inv.name.clone(),
             three,
@@ -242,10 +237,17 @@ pub fn cabling(project: &Project) -> CablingReport {
             given: inv.ac_length_m.is_some(),
             section: 0.0,
         };
-        let section = AC_RATING
-            .iter()
-            .find(|(a, iz)| *iz >= breaker && line.drop(*a) <= c.max_ac_drop_pct)
-            .map_or(AC_RATING[AC_RATING.len() - 1].0, |(a, _)| *a);
+        let section = conditions
+            .size(
+                current,
+                line.length,
+                c.max_ac_drop_pct,
+                breaker.is_finite().then_some(breaker),
+                ampacity::SIZES[ampacity::SIZES.len() - 1],
+            )
+            .map_or(ampacity::SIZES[ampacity::SIZES.len() - 1], |x| {
+                x.section_mm2
+            });
         lines.push(Line { section, ..line });
     }
     let ac_drop = |lines: &[Line], inv: InverterId| {
@@ -257,7 +259,7 @@ pub fn cabling(project: &Project) -> CablingReport {
 
     // String cables: the smallest section within the DC limit and, with the AC line, within
     // the path limit (Younergy: 3 % of losses in the cables).
-    let mut cables: Vec<(StringCable, f64)> = Vec::new();
+    let mut cables: Vec<(StringCable, f64, f64)> = Vec::new();
     for s in &w.strings {
         let Some(inv) = w.inverters.iter().find(|i| i.id == s.inverter) else {
             continue;
@@ -285,7 +287,7 @@ pub fn cabling(project: &Project) -> CablingReport {
         let drop = |a: f64| current * RHO_CU * length / a / voltage * 100.0;
         let needed = 1.25 * e.isc_a;
         let ac = ac_drop(&lines, s.inverter);
-        let fits = |a: f64| dc_rating(a) >= needed && drop(a) <= c.max_dc_drop_pct;
+        let fits = |a: f64| roof_rating(c, a) >= needed && drop(a) <= c.max_dc_drop_pct;
         let section = c
             .dc_sections_mm2
             .iter()
@@ -309,20 +311,75 @@ pub fn cabling(project: &Project) -> CablingReport {
                 placed: inv.position.is_some(),
             },
             needed,
+            voltage,
         ));
+    }
+
+    // Containment per inverter: its strings bunched; a section the bunching overloads grows.
+    let t_cont = c.containment_ambient_c;
+    for inv in &w.inverters {
+        let idx: Vec<usize> = (0..cables.len())
+            .filter(|i| cables[*i].0.inverter == inv.id)
+            .collect();
+        if idx.is_empty() {
+            continue;
+        }
+        let needed = idx.iter().map(|i| cables[*i].1).fold(0.0, f64::max);
+        let mut fit = None;
+        for _ in 0..c.dc_sections_mm2.len() {
+            let sections: Vec<f64> = idx.iter().map(|i| cables[*i].0.section_mm2).collect();
+            let f = containment::fit(c.containment, &sections, needed, t_cont);
+            let Some(f) = f else { break };
+            if f.i_z_a + 1e-9 >= needed {
+                fit = Some(f);
+                break;
+            }
+            // The smallest sections grow one step.
+            let smallest = sections.iter().copied().fold(f64::INFINITY, f64::min);
+            let Some(next) = c
+                .dc_sections_mm2
+                .iter()
+                .copied()
+                .find(|a| *a > smallest + 1e-9)
+            else {
+                fit = Some(f);
+                break;
+            };
+            for i in &idx {
+                let (cable, _, voltage) = &mut cables[*i];
+                if (cable.section_mm2 - smallest).abs() < 1e-9 {
+                    let length = cable.length_m;
+                    let current = cable.current_a;
+                    cable.section_mm2 = next;
+                    cable.drop_pct = round(current * RHO_CU * length / next / *voltage * 100.0, 2);
+                    cable.loss_w = round(current * current * RHO_CU * length / next, 1);
+                }
+            }
+        }
+        if let Some(f) = fit {
+            let length = idx
+                .iter()
+                .map(|i| cables[*i].0.plus_m.min(cables[*i].0.minus_m))
+                .fold(0.0, f64::max);
+            report.containments.push(InverterContainment {
+                inverter: inv.id,
+                length_m: round(length, 1),
+                fit: f,
+            });
+        }
     }
 
     // A path still above the limit (largest DC section reached): a larger AC line.
     for line in &mut lines {
         let worst = cables
             .iter()
-            .filter(|(x, _)| x.inverter == line.inverter)
-            .map(|(x, _)| x.drop_pct)
+            .filter(|(x, _, _)| x.inverter == line.inverter)
+            .map(|(x, _, _)| x.drop_pct)
             .fold(0.0, f64::max);
         if line.drop(line.section) + worst > c.max_total_drop_pct + 1e-9 {
-            if let Some((a, _)) = AC_RATING
+            if let Some(a) = ampacity::SIZES
                 .iter()
-                .find(|(a, _)| *a >= line.section && line.drop(*a) + worst <= c.max_total_drop_pct)
+                .find(|a| **a >= line.section && line.drop(**a) + worst <= c.max_total_drop_pct)
             {
                 line.section = *a;
             }
@@ -335,7 +392,7 @@ pub fn cabling(project: &Project) -> CablingReport {
     let name = |cable: &StringCable| {
         let inv = w.inverters.iter().find(|i| i.id == cable.inverter);
         format!(
-            "{} · {}",
+            "{} Â· {}",
             inv.map_or("", |i| i.name.as_str()),
             w.strings
                 .iter()
@@ -344,7 +401,7 @@ pub fn cabling(project: &Project) -> CablingReport {
                 .map_or(0, |i| i + 1)
         )
     };
-    for (cable, needed) in cables {
+    for (cable, needed, _) in cables {
         let section = cable.section_mm2;
         if cable.drop_pct > c.max_dc_drop_pct + 1e-9 {
             report.issues.push(
@@ -364,12 +421,27 @@ pub fn cabling(project: &Project) -> CablingReport {
                     .num("max", c.max_total_drop_pct),
             );
         }
-        if dc_rating(section) < needed {
+        let rating = report
+            .containments
+            .iter()
+            .find(|x| x.inverter == cable.inverter)
+            .map_or(f64::INFINITY, |x| {
+                containment::derate(
+                    x.fit.kind,
+                    section,
+                    x.fit.circuits,
+                    t_cont,
+                    x.fit.k_group > ampacity::group_factor(x.fit.circuits) + 1e-9,
+                )
+                .0
+            })
+            .min(roof_rating(c, section));
+        if rating < needed {
             report.issues.push(
                 Issue::new(Severity::Error, "cableOverloaded")
                     .text("string", name(&cable))
                     .num("current", needed)
-                    .num("rating", dc_rating(section))
+                    .num("rating", round(rating, 1))
                     .num("section", section),
             );
         }
@@ -445,7 +517,9 @@ pub fn cabling(project: &Project) -> CablingReport {
             );
         }
         let conductors = if l.three { 3.0 } else { 2.0 };
-        let loss = conductors * l.current * l.current * RHO_CU * l.length / l.section;
+        let loss =
+            conductors * l.current * l.current * ampacity::rho_cu(c.ac_insulation) * l.length
+                / l.section;
         let power = if l.three { 3f64.sqrt() } else { 1.0 } * l.voltage * l.current;
         ac_losses.insert(l.inverter, (loss, power));
         let cores = if l.three { 5 } else { 3 };
@@ -468,6 +542,23 @@ pub fn cabling(project: &Project) -> CablingReport {
         });
     }
 
+    for x in &report.containments {
+        let kind = match x.fit.kind {
+            pv_model::Containment::Tube | pv_model::Containment::TubeInGround => "tube",
+            pv_model::Containment::MeshTray => "meshTray",
+            pv_model::Containment::Duct => "duct",
+        };
+        let runs = f64::from(x.fit.runs);
+        *lengths
+            .entry((kind, 0, key(x.fit.size.outer_mm)))
+            .or_default() += x.length_m * runs;
+        *lengths.entry(("earth", 1, key(16.0))).or_default() += x.length_m * runs;
+    }
+    if report.containments.iter().any(|x| !x.fit.fits) {
+        report
+            .issues
+            .push(Issue::new(Severity::Warning, "containmentFull"));
+    }
     report.totals = lengths
         .into_iter()
         .map(|((kind, cores, a), l)| CableTotal {
@@ -519,6 +610,7 @@ pub fn cabling(project: &Project) -> CablingReport {
 /// An inverter's AC line while its section is chosen.
 #[derive(Clone)]
 struct Line {
+    conditions: AcConditions,
     inverter: InverterId,
     name: String,
     three: bool,
@@ -534,8 +626,7 @@ struct Line {
 impl Line {
     /// Voltage drop at the line's current for section `a` [%].
     fn drop(&self, a: f64) -> f64 {
-        let k = if self.three { 3f64.sqrt() } else { 2.0 };
-        k * self.current * RHO_CU * self.length / a / self.voltage * 100.0
+        self.conditions.vd_pct(self.current, self.length, a)
     }
 }
 
@@ -546,13 +637,6 @@ mod tests {
     #[test]
     fn routing_follows_the_axes() {
         assert!((routed([0.0, 0.0, 8.0], [3.0, -4.0, 1.0]) - 14.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn dc_ratings_round_down_off_table() {
-        assert!((dc_rating(6.0) - 70.0).abs() < 1e-12);
-        assert!((dc_rating(8.0) - 70.0).abs() < 1e-12);
-        assert!(dc_rating(1.0).abs() < 1e-12);
     }
 
     #[test]

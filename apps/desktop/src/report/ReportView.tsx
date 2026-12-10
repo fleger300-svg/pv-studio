@@ -11,6 +11,7 @@ import type {
   YieldReport,
 } from '../bindings';
 import { api, unwrap } from '../ipc';
+import { CABLE_TOTAL_KEYS } from '../panels/wiringModel';
 import { useProjectStore } from '../store/project';
 
 interface ReportState {
@@ -296,7 +297,7 @@ export function ReportView() {
             <ul>
               {cabling.totals.map((c) => (
                 <li key={`${c.kind}-${String(c.sectionMm2)}`}>
-                  {t(c.kind === 'dc' ? 'cabling.totalDc' : 'cabling.totalAc', {
+                  {t(CABLE_TOTAL_KEYS[c.kind] ?? 'cabling.totalAc', {
                     section: n(c.sectionMm2),
                     cores: c.cores,
                   })}{' '}

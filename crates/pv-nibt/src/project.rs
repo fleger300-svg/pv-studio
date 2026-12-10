@@ -81,6 +81,17 @@ pub fn inputs(project: &Project, battery_model: Option<String>) -> Inputs {
                 .iter()
                 .find(|l| l.inverter == unit.id)
                 .map(|l| l.length_m),
+            string_section_mm2: cabling
+                .strings
+                .iter()
+                .filter(|c| c.inverter == unit.id)
+                .map(|c| c.section_mm2)
+                .reduce(f64::max),
+            ac_section_mm2: cabling
+                .ac
+                .iter()
+                .find(|l| l.inverter == unit.id)
+                .map(|l| l.section_mm2),
         });
     }
     let battery = project.consumption.battery.as_ref().map(|b| BatteryInputs {

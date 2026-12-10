@@ -350,7 +350,10 @@ function BoardFacts({ n }: { n: NibtSettings_Serialize }) {
       <Select<InstallMethod>
         label={t('nibt.ui.fields.installMethod')}
         value={n.installMethod}
-        options={(['A1', 'A2', 'B1', 'B2', 'C', 'E'] as const).map((v) => ({ value: v, label: v }))}
+        options={(['A1', 'A2', 'B1', 'B2', 'C', 'E', 'D1'] as const).map((v) => ({
+          value: v,
+          label: v,
+        }))}
         onChange={(v) => void setNibt({ installMethod: v })}
       />
       {spd('existingOriginSpd')}

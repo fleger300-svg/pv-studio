@@ -845,7 +845,8 @@
       "spdAc": "AC surge protection type {type} at the board.",
       "bonding": "Equipotential bonding of frames and structure: copper {section} mm².",
       "rcd": "Residual current device as the inverter manual says (type A, or type B if the inverter requires it).",
-      "dcIsolator": "DC isolator at the inverter (often built in: check the datasheet)."
+      "dcIsolator": "DC isolator at the inverter (often built in: check the datasheet).",
+      "containmentFull": "The DC cables do not fit one cable route even at the largest size: several in parallel or another kind."
     }
   },
   "location": {
@@ -1097,7 +1098,45 @@
     "defaultAc": "Default AC line",
     "moduleFuse": "Module max series fuse",
     "lightning": "Lightning rod (external lightning protection)",
-    "dropShort": "ΔU"
+    "dropShort": "ΔU",
+    "containmentTitle": "DC cable route",
+    "fill": "Fill / limit",
+    "routeLength": "Route length",
+    "bunched": "{count, plural, one {# circuit bunched} other {# circuits bunched}}",
+    "capacity": "Capacity / required",
+    "sectionDrawing": "Cross-section of the cable route",
+    "containmentHint": "Smallest size taking every string’s + and − cables and a 16 mm² earth cable (tube: 1/3 of the section, tray or duct: 1/2). Capacity derated for the bunched circuits (NIBT 5.2.3); a section too small is raised.",
+    "containments": {
+      "tube": "PE tube in the building",
+      "tubeInGround": "Buried PE tube",
+      "meshTray": "Mesh cable tray",
+      "duct": "Cable duct"
+    },
+    "totalEarth": "Earth cable T-Litze {section} mm²",
+    "totalTube": "PE tube Ø {section} mm",
+    "totalTray": "Mesh tray {section} × 60 mm",
+    "totalDuct": "Cable duct {section} × 60 mm",
+    "installTitle": "Cable installation (NIBT 5.2.3)",
+    "dcInstall": "Solar cables on the roof",
+    "dcAmbient": "Temperature on the roof",
+    "containmentAmbient": "Temperature along the cable route",
+    "containment": "Route of the DC cables to the inverter",
+    "acInsulation": "AC cable insulation",
+    "dcInstalls": {
+      "air": "Single cable in free air",
+      "surface": "Single cable on a surface",
+      "touching": "Two cables touching, on a surface",
+      "soil": "In a buried duct"
+    },
+    "insulations": {
+      "hf90": "Halogen free 90 °C (FG16M16)",
+      "hf70": "Halogen free 70 °C",
+      "xlpe": "XLPE",
+      "pvc": "PVC",
+      "rubber70": "Rubber 70 °C",
+      "rubber85": "Rubber 85 °C"
+    },
+    "acInstallHint": "Installation method, temperature and grouping of the AC line: site facts in « NIBT diagram »."
   },
   "consumption": {
     "profileTitle": "Consumption profile",
@@ -1552,7 +1591,8 @@
       "selectivityEqual": "Service fuse = subscriber breaker = {a} A: selectivity not ensured.",
       "batteryUnknown": "Compatibility of battery {model} not given by the inverter datasheet: to check.",
       "evRdcDdUnknown": "Charger RDC-DD (6 mA DC detection) not confirmed: type B RCD used.",
-      "evTypeBNotNeeded": "Charger with built-in RDC-DD: type B RCD allowed but not needed (type A is enough)."
+      "evTypeBNotNeeded": "Charger with built-in RDC-DD: type B RCD allowed but not needed (type A is enough).",
+      "sectionAboveOrder": "{inv}: the diagram keeps a {which, select, dc {DC} other {AC}} cable of {drawn} mm² (Younergy NIBT rules), the cabling orders {ordered} mm²: to align."
     },
     "err": {
       "vocCold": "{inv}: U_OC at {t} °C = {u} V > inverter U_DC,max {max} V (7.12.5.1): fewer modules per string.",

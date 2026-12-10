@@ -109,6 +109,51 @@ impl Default for WiringSettings {
     }
 }
 
+/// How the solar cables run on the roof (KBE Solar DB+ / EN 50618 capacity columns).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum DcInstall {
+    /// Single cable in free air.
+    Air,
+    /// Single cable on a surface.
+    Surface,
+    /// The two loaded cables touching, on a surface.
+    #[default]
+    Touching,
+    /// In a duct in the ground.
+    Soil,
+}
+
+/// Insulation of the AC cable (sets its capacity column and its resistance).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Insulation {
+    /// Halogen free, 70 °C.
+    Hf70,
+    /// Halogen free, 90 °C (FG16M16, Younergy's AC cable).
+    #[default]
+    Hf90,
+    Xlpe,
+    Pvc,
+    Rubber70,
+    Rubber85,
+}
+
+/// What carries the DC cables of an inverter from the roof to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Containment {
+    /// Corrugated PE tube in the building.
+    #[default]
+    Tube,
+    /// Corrugated PE tube buried in a trench.
+    TubeInGround,
+    /// Open mesh tray (Lanz).
+    MeshTray,
+    /// Closed cable duct (Bettermann RKSM / MKSM).
+    Duct,
+}
+
 /// Design settings of the cabling (cable lengths, sections, protections).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
@@ -134,6 +179,17 @@ pub struct CablingSettings {
     /// The building has an external lightning protection system (surge protection type 1,
     /// larger bonding conductor).
     pub lightning_protection: bool,
+    /// How the solar cables run on the roof.
+    pub dc_install: DcInstall,
+    /// Air temperature around the solar cables on the roof [°C].
+    pub dc_ambient_c: f64,
+    /// What carries an inverter's DC cables from the roof to it.
+    pub containment: Containment,
+    /// Air (ground for a buried tube) temperature along the containment [°C].
+    pub containment_ambient_c: f64,
+    /// Insulation of the AC cables (their installation method, temperature and grouping are
+    /// the NIBT site facts).
+    pub ac_insulation: Insulation,
 }
 
 impl Default for CablingSettings {
@@ -148,6 +204,11 @@ impl Default for CablingSettings {
             default_ac_length_m: 10.0,
             module_max_fuse_a: 20.0,
             lightning_protection: false,
+            dc_install: DcInstall::Touching,
+            dc_ambient_c: 55.0,
+            containment: Containment::Tube,
+            containment_ambient_c: 30.0,
+            ac_insulation: Insulation::Hf90,
         }
     }
 }
@@ -174,6 +235,10 @@ impl CablingSettings {
             && self.default_ac_length_m.is_finite()
             && (0.0..=1000.0).contains(&self.default_ac_length_m)
             && positive(self.module_max_fuse_a)
+            && self.dc_ambient_c.is_finite()
+            && (-30.0..=90.0).contains(&self.dc_ambient_c)
+            && self.containment_ambient_c.is_finite()
+            && (-30.0..=90.0).contains(&self.containment_ambient_c)
     }
 }
 

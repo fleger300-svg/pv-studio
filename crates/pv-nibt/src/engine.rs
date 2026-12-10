@@ -190,6 +190,9 @@ pub struct InverterInputs {
     pub string_cable_m: Option<f64>,
     /// Length of the inverter's AC line [m].
     pub ac_cable_m: Option<f64>,
+    /// Sections the cabling orders (the diagram shows at least these) [mm²].
+    pub string_section_mm2: Option<f64>,
+    pub ac_section_mm2: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -267,11 +270,11 @@ impl Evaluation {
 
 /// Does a surge protection `available` (built in) cover type `required`?
 fn builtin_covers(available: Option<BuiltinSpd>, required: SpdType) -> bool {
-    match (available, required) {
+    matches!(
+        (available, required),
         (Some(BuiltinSpd::T1 | BuiltinSpd::T12), SpdType::T1)
-        | (Some(BuiltinSpd::T2 | BuiltinSpd::T12), SpdType::T2) => true,
-        _ => false,
-    }
+            | (Some(BuiltinSpd::T2 | BuiltinSpd::T12), SpdType::T2)
+    )
 }
 
 fn existing_covers(existing: Option<SpdType>, required: SpdType) -> bool {
@@ -375,7 +378,7 @@ pub fn evaluate(inputs: &Inputs) -> Evaluation {
         } else {
             "4+0".into()
         },
-        main_cable: cables::size_dc_cable(0.0, 1, None, None, 0.0, 1.0),
+        main_cable: cables::size_dc_cable(0.0, 1, None, None, 0.0, 1.0, None),
         earthing: EarthingModel::default(),
         earthing_failures: Vec::new(),
     };
@@ -978,6 +981,7 @@ fn evaluate_generator(
         Some(u_mpp_hot),
         m.impp_a,
         1.0,
+        inv.string_section_mm2,
     );
     // The combiner boxes Younergy uses do not combine strings (one way per MPPT input).
     let main_cable = cables::size_dc_cable(
@@ -987,6 +991,7 @@ fn evaluate_generator(
         Some(u_mpp_hot),
         m.impp_a,
         1.0,
+        inv.string_section_mm2,
     );
     for (c, which) in [(&string_cable, "string"), (&main_cable, "main")] {
         for e in &c.errors {
@@ -996,6 +1001,17 @@ fn evaluate_generator(
                     .text("which", which)
                     .text("key", e.key.clone())
                     .with(e),
+            );
+        }
+    }
+    if let Some(o) = inv.string_section_mm2 {
+        if string_cable.section_mm2 > o + 1e-9 {
+            ev.warnings.push(
+                Msg::new("warn.sectionAboveOrder")
+                    .text("inv", name.clone())
+                    .text("which", "dc")
+                    .num("drawn", string_cable.section_mm2)
+                    .num("ordered", o),
             );
         }
     }
@@ -1052,8 +1068,27 @@ fn inverter_circuit(ev: &mut Evaluation, s: &NibtSettings, inv: &InverterInputs,
             );
         }
     }
-    let cable =
-        mcb.map(|m| cables::size_ac_cable(m, i_ac, inv.ac_cable_m, line(s, 1.0, true), None));
+    // At least the section the cabling orders.
+    let cable = mcb.map(|m| {
+        let c = cables::size_ac_cable(m, i_ac, inv.ac_cable_m, line(s, 1.0, true), None);
+        match inv.ac_section_mm2 {
+            Some(a) if a > c.section_mm2 + 1e-9 => {
+                cables::size_ac_cable(m, i_ac, inv.ac_cable_m, line(s, 1.0, true), Some(a))
+            }
+            _ => c,
+        }
+    });
+    if let (Some(c), Some(o)) = (&cable, inv.ac_section_mm2) {
+        if c.section_mm2 > o + 1e-9 {
+            ev.warnings.push(
+                Msg::new("warn.sectionAboveOrder")
+                    .text("inv", name.clone())
+                    .text("which", "ac")
+                    .num("drawn", c.section_mm2)
+                    .num("ordered", o),
+            );
+        }
+    }
     if let Some(c) = &cable {
         for e in &c.errors {
             ev.errors.push(

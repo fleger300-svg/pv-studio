@@ -845,7 +845,8 @@
       "spdAc": "Parafoudre AC type {type} au tableau.",
       "bonding": "Liaison équipotentielle des cadres et de la structure : cuivre {section} mm².",
       "rcd": "Disjoncteur différentiel selon la notice de l’onduleur (type A, ou type B si l’onduleur l’exige).",
-      "dcIsolator": "Sectionneur DC à l’onduleur (souvent intégré : vérifier la fiche)."
+      "dcIsolator": "Sectionneur DC à l’onduleur (souvent intégré : vérifier la fiche).",
+      "containmentFull": "Les câbles DC ne tiennent pas dans un seul chemin de câbles, même au plus grand : plusieurs en parallèle ou un autre type."
     }
   },
   "location": {
@@ -1097,7 +1098,45 @@
     "defaultAc": "Ligne AC par défaut",
     "moduleFuse": "Fusible série max du module",
     "lightning": "Paratonnerre (protection extérieure contre la foudre)",
-    "dropShort": "ΔU"
+    "dropShort": "ΔU",
+    "containmentTitle": "Chemin de câbles DC",
+    "fill": "Remplissage / limite",
+    "routeLength": "Longueur du tracé",
+    "bunched": "{count, plural, one {# circuit groupé} other {# circuits groupés}}",
+    "capacity": "Courant admissible / requis",
+    "sectionDrawing": "Coupe du chemin de câbles",
+    "containmentHint": "Plus petite taille qui prend les câbles + et − de chaque string et un câble de terre 16 mm² (tube : 1/3 de la section, chemin ou canal : 1/2). Courant admissible déclassé pour les circuits groupés (NIBT 5.2.3) ; une section trop faible est agrandie.",
+    "containments": {
+      "tube": "Tube PE dans le bâtiment",
+      "tubeInGround": "Tube PE enterré",
+      "meshTray": "Chemin de câbles grillagé",
+      "duct": "Canal de câbles"
+    },
+    "totalEarth": "Câble de terre T-Litze {section} mm²",
+    "totalTube": "Tube PE Ø {section} mm",
+    "totalTray": "Chemin grillagé {section} × 60 mm",
+    "totalDuct": "Canal de câbles {section} × 60 mm",
+    "installTitle": "Pose des câbles (NIBT 5.2.3)",
+    "dcInstall": "Câbles solaires sur le toit",
+    "dcAmbient": "Température sur le toit",
+    "containmentAmbient": "Température le long du chemin de câbles",
+    "containment": "Chemin des câbles DC jusqu’à l’onduleur",
+    "acInsulation": "Isolation du câble AC",
+    "dcInstalls": {
+      "air": "Câble seul à l’air libre",
+      "surface": "Câble seul sur une surface",
+      "touching": "Deux câbles jointifs sur une surface",
+      "soil": "Dans un tube enterré"
+    },
+    "insulations": {
+      "hf90": "Sans halogène 90 °C (FG16M16)",
+      "hf70": "Sans halogène 70 °C",
+      "xlpe": "XLPE",
+      "pvc": "PVC",
+      "rubber70": "Caoutchouc 70 °C",
+      "rubber85": "Caoutchouc 85 °C"
+    },
+    "acInstallHint": "Mode de pose, température et groupement de la ligne AC : faits du site dans « Schéma NIBT »."
   },
   "consumption": {
     "profileTitle": "Profil de consommation",
@@ -1552,7 +1591,8 @@
       "selectivityEqual": "Coupe-surintensité d’introduction = disjoncteur d’abonné = {a} A : sélectivité non garantie.",
       "batteryUnknown": "Compatibilité de la batterie {model} non indiquée dans la fiche technique de l’onduleur : à vérifier.",
       "evRdcDdUnknown": "RDC-DD (détection DC 6 mA) de la borne non confirmée : DDR Type B retenu.",
-      "evTypeBNotNeeded": "Borne avec RDC-DD intégré : DDR Type B autorisé mais pas nécessaire (Type A suffit)."
+      "evTypeBNotNeeded": "Borne avec RDC-DD intégré : DDR Type B autorisé mais pas nécessaire (Type A suffit).",
+      "sectionAboveOrder": "{inv} : le schéma retient un câble {which, select, dc {DC} other {AC}} de {drawn} mm² (règles NIBT Younergy), la commande du câblage {ordered} mm² : à harmoniser."
     },
     "err": {
       "vocCold": "{inv} : U_OC à {t} °C = {u} V > U_DC,max onduleur {max} V (7.12.5.1) : réduire le nombre de modules par chaîne.",

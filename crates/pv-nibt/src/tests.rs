@@ -45,6 +45,8 @@ fn base(settings: NibtSettings) -> Inputs {
             strings_per_mppt: 1,
             string_cable_m: Some(20.0),
             ac_cable_m: Some(15.0),
+            string_section_mm2: None,
+            ac_section_mm2: None,
         }],
         battery: None,
     }

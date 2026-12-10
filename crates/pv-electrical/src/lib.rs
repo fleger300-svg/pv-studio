@@ -12,8 +12,10 @@
 //!
 //! Every finding is an i18n key with parameters (`wiring.issues.*`), never prose.
 
+pub mod ampacity;
 pub mod auto;
 pub mod cabling;
+pub mod containment;
 
 use std::collections::{BTreeMap, HashMap};
 
