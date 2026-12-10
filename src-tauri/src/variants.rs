@@ -78,6 +78,8 @@ pub struct VariantInfo {
     /// Live for the active variant; as stored when the others were left.
     #[specta(optional)]
     pub figures: Option<VariantFigures>,
+    /// Shared data (site, tariffs, load) changed since these figures were computed.
+    pub stale: bool,
 }
 
 /// The project's variants (empty until the first one is made) and the figures of the
@@ -87,6 +89,8 @@ pub struct VariantInfo {
 pub struct VariantList {
     pub variants: Vec<VariantInfo>,
     pub current: VariantFigures,
+    /// The load profile is common to the variants (site and tariffs always are).
+    pub share_load: bool,
 }
 
 /// `(label, count)` sorted by count, then label.
@@ -221,7 +225,8 @@ pub async fn variant_list(
     state: State<'_, AppState>,
 ) -> Result<VariantList, CommandError> {
     let current = current_figures(&app, &state).await?;
-    let records = state.with(|store| Ok(store.variants()?))?;
+    let (records, share_load) =
+        state.with(|store| Ok((store.variants()?, store.variants_share_load()?)))?;
     let variants = records
         .into_iter()
         .map(|r| VariantInfo {
@@ -230,6 +235,7 @@ pub async fn variant_list(
             created_at: r.created_at,
             updated_at: r.updated_at,
             active: r.active,
+            stale: r.stale && !r.active,
             figures: if r.active {
                 Some(current.clone())
             } else {
@@ -237,7 +243,11 @@ pub async fn variant_list(
             },
         })
         .collect();
-    Ok(VariantList { variants, current })
+    Ok(VariantList {
+        variants,
+        current,
+        share_load,
+    })
 }
 
 /// Saves the project as it stands in its variant (the first time, as a variant named
@@ -346,4 +356,15 @@ pub async fn variant_active(state: State<'_, AppState>) -> Result<Option<String>
             .find(|v| v.active)
             .map(|v| v.name))
     })
+}
+
+/// Shares the load profile between the variants or not (sharing copies the current one into
+/// the others).
+#[tauri::command]
+#[specta::specta]
+pub async fn variant_share_load(
+    state: State<'_, AppState>,
+    share: bool,
+) -> Result<(), CommandError> {
+    state.with(|store| Ok(store.set_variants_share_load(share)?))
 }

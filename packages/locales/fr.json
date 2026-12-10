@@ -1890,7 +1890,7 @@
     "newDefault": "Variante {n}",
     "newHint": "La nouvelle variante est une copie du projet tel qu’il est maintenant ; elle devient la variante en cours. L’historique d’annulation repart à zéro.",
     "create": "Créer la variante",
-    "storedHint": "Les chiffres de la variante en cours sont calculés maintenant ; ceux des autres datent du moment où vous les avez quittées. Le prix des autres variantes n’est mis à jour qu’en les ouvrant.",
+    "storedHint": "Les chiffres de la variante en cours sont calculés maintenant ; ceux des autres datent du moment où vous les avez quittées, ou du dernier « Recalculer ». Le prix des autres variantes n’est mis à jour qu’en les ouvrant.",
     "current": "Projet actuel",
     "activeBadge": "en cours",
     "renameLabel": "Nouveau nom",
@@ -1915,6 +1915,10 @@
       "quoteTotal": "Prix TTC (CHF)",
       "npv": "Valeur actuelle nette (CHF)",
       "payback": "Retour sur investissement (ans)"
-    }
+    },
+    "sharedTitle": "Données communes",
+    "sharedHint": "L’adresse, la météo, l’horizon, l’environnement et les tarifs d’électricité sont communs à toutes les variantes : les modifier dans une variante les modifie partout. Toiture, modules, onduleurs, batterie, prix de l’installation et chiffrage restent propres à chaque variante.",
+    "shareLoad": "Profil de consommation commun aux variantes",
+    "stale": "À recalculer (données communes modifiées)"
   }
 }

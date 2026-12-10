@@ -87,6 +87,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             variants::variant_delete,
             variants::variant_refresh,
             variants::variant_active,
+            variants::variant_share_load,
             settings::api_key_status,
             settings::set_api_key,
             settings::delete_api_key,

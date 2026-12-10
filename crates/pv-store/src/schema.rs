@@ -210,6 +210,15 @@ const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE UNIQUE INDEX variant_one_active ON variant(active) WHERE active = 1;
     "#,
+    // v16: data shared by the variants (site, tariffs, optionally the load) is copied into
+    // the other variants when it changes; their figures are then stale until recomputed.
+    r#"
+    ALTER TABLE variant ADD COLUMN stale INTEGER NOT NULL DEFAULT 0 CHECK (stale IN (0, 1));
+    CREATE TABLE variant_settings (
+        id         INTEGER PRIMARY KEY CHECK (id = 1),
+        share_load INTEGER NOT NULL DEFAULT 1 CHECK (share_load IN (0, 1))
+    ) STRICT;
+    "#,
 ];
 
 /// Latest schema version known to this build.
@@ -298,7 +307,8 @@ mod tests {
                 "module_instance",
                 "project",
                 "roof_face",
-                "variant"
+                "variant",
+                "variant_settings"
             ]
         );
 

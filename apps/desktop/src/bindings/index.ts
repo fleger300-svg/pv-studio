@@ -161,6 +161,11 @@ export const commands = {
 	 *  the title bar.
 	 */
 	variantActive: () => typedError<string | null, CommandError>(__TAURI_INVOKE("variant_active")),
+	/**
+	 *  Shares the load profile between the variants or not (sharing copies the current one into
+	 *  the others).
+	 */
+	variantShareLoad: (share: boolean) => typedError<null, CommandError>(__TAURI_INVOKE("variant_share_load", { share })),
 	apiKeyStatus: () => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("api_key_status")),
 	/**  Stores the key typed by the user in the credential store (replacing the previous one). */
 	setApiKey: (key: string) => typedError<ApiKeyStatus_Serialize, CommandError>(__TAURI_INVOKE("set_api_key", { key })),
@@ -6282,6 +6287,8 @@ export type VariantInfo_Deserialize = {
 	active: boolean,
 	/**  Live for the active variant; as stored when the others were left. */
 	figures?: VariantFigures_Deserialize | null,
+	/**  Shared data (site, tariffs, load) changed since these figures were computed. */
+	stale: boolean,
 };
 
 /**  One variant of the project. */
@@ -6294,6 +6301,8 @@ export type VariantInfo_Serialize = {
 	active: boolean,
 	/**  Live for the active variant; as stored when the others were left. */
 	figures?: VariantFigures_Serialize | null,
+	/**  Shared data (site, tariffs, load) changed since these figures were computed. */
+	stale: boolean,
 };
 
 /**
@@ -6309,6 +6318,8 @@ export type VariantList = VariantList_Serialize | VariantList_Deserialize;
 export type VariantList_Deserialize = {
 	variants: VariantInfo_Deserialize[],
 	current: VariantFigures_Deserialize,
+	/**  The load profile is common to the variants (site and tariffs always are). */
+	shareLoad: boolean,
 };
 
 /**
@@ -6318,6 +6329,8 @@ export type VariantList_Deserialize = {
 export type VariantList_Serialize = {
 	variants: VariantInfo_Serialize[],
 	current: VariantFigures_Serialize,
+	/**  The load profile is common to the variants (site and tariffs always are). */
+	shareLoad: boolean,
 };
 
 /**

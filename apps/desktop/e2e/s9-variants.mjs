@@ -188,4 +188,33 @@ check(
   `other variant recomputed: ${Math.round(base.figures.yieldKwh)} kWh`,
 );
 
+// Shared data: a tariff changed in this variant reaches the other one, marked to recompute.
+const s2 = await summary(page);
+await apply({
+  type: 'SetEconomics',
+  economics: { ...s2.consumption.economics, purchaseChfKwh: 0.31, investmentChf: 31000 },
+});
+await page.evaluate(() => window.__pvProject.getState().reload());
+await page.getByText('À recalculer (données communes modifiées)').waitFor();
+check(true, 'other variant marked « À recalculer » after a tariff change');
+await page.getByRole('button', { name: 'Recalculer les autres variantes' }).click();
+await waitFor(
+  page,
+  async () => (await invoke(page, 'variant_list')).variants.every((v) => !v.stale),
+  'stale cleared',
+);
+check(true, 'recomputed: no variant left to recompute');
+
+// The load profile unshared, then the base opened: it has the new tariff, its own price.
+await page.getByRole('switch', { name: 'Profil de consommation commun aux variantes' }).click();
+await waitFor(page, async () => !(await invoke(page, 'variant_list')).shareLoad, 'unshared');
+check(true, 'load profile no longer shared');
+await page.getByRole('button', { name: 'Ouvrir « Toit complet »' }).click();
+await waitFor(page, async () => (await title()).includes('· Toit complet'), 'base');
+const e = (await summary(page)).consumption.economics;
+check(
+  e.purchaseChfKwh === 0.31 && e.investmentChf !== 31000,
+  `base: tariff ${e.purchaseChfKwh} CHF/kWh shared, its own investment kept`,
+);
+
 await browser.close();

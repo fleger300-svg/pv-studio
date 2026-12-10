@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
-import { Button, Panel } from '@pv/ui';
+import { Button, Panel, Toggle } from '@pv/ui';
 import type { VariantFigures, VariantInfo, VariantList } from '../bindings';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
@@ -220,6 +220,19 @@ export function VariantView() {
               {t('variants.create')}
             </Button>
           </Panel>
+          <Panel title={t('variants.sharedTitle')}>
+            <p className="panel-hint">{t('variants.sharedHint')}</p>
+            <Toggle
+              label={t('variants.shareLoad')}
+              checked={list?.shareLoad ?? true}
+              onChange={(share) =>
+                void run(async () => {
+                  await unwrap(api.variantShareLoad(share));
+                  refresh();
+                })
+              }
+            />
+          </Panel>
           <p className="panel-hint">{t('variants.storedHint')}</p>
         </div>
         <div className="quote__main">
@@ -305,9 +318,11 @@ export function VariantView() {
                       <span className="panel-hint">
                         {v.active
                           ? t('variants.live')
-                          : t('variants.storedAt', {
-                              date: new Date(v.updatedAt).toLocaleString(i18n.language),
-                            })}
+                          : v.stale
+                            ? t('variants.stale')
+                            : t('variants.storedAt', {
+                                date: new Date(v.updatedAt).toLocaleString(i18n.language),
+                              })}
                       </span>
                     </td>
                   ))}

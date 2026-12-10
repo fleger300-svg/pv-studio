@@ -512,6 +512,9 @@ fn laid_out_arrays(cmd: &Command, out: &mut Vec<ArrayId>) {
 
 /// Writes what `changes` touched.
 fn persist(tx: &Transaction<'_>, project: &Project, changes: &ChangeSet) -> Result<(), StoreError> {
+    // Data shared by every variant (site, tariffs, optionally the load) follows into the
+    // stored copies of the other variants.
+    crate::variants::propagate_shared(tx, project, changes.site, changes.consumption)?;
     if changes.pricing {
         tx.execute(
             "UPDATE project SET pricing_json = ?1",
@@ -1112,6 +1115,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
                DROP TABLE variant;
+               DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                PRAGMA user_version = 7;"#,
         )
@@ -1163,6 +1167,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
                DROP TABLE variant;
+               DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 3;"#,
             )
@@ -1259,6 +1264,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
                DROP TABLE variant;
+               DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 4;"#,
             )
@@ -1374,6 +1380,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quote_json;
                ALTER TABLE project DROP COLUMN quick_json;
                DROP TABLE variant;
+               DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
                    PRAGMA user_version = 1;"#,
             )

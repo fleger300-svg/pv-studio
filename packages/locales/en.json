@@ -1890,7 +1890,7 @@
     "newDefault": "Variant {n}",
     "newHint": "The new variant is a copy of the project as it is now; it becomes the variant being edited. The undo history starts over.",
     "create": "Create the variant",
-    "storedHint": "The figures of the variant being edited are computed now; those of the others date from when you left them. The price of the other variants is only updated by opening them.",
+    "storedHint": "The figures of the variant being edited are computed now; those of the others date from when you left them, or from the last “Recompute”. The price of the other variants is only updated by opening them.",
     "current": "Current project",
     "activeBadge": "editing",
     "renameLabel": "New name",
@@ -1915,6 +1915,10 @@
       "quoteTotal": "Price incl. VAT (CHF)",
       "npv": "Net present value (CHF)",
       "payback": "Payback (years)"
-    }
+    },
+    "sharedTitle": "Shared data",
+    "sharedHint": "The address, weather, horizon, surroundings and electricity tariffs are common to every variant: changing them in one variant changes them everywhere. Roof, modules, inverters, battery, installation price and quote stay specific to each variant.",
+    "shareLoad": "Load profile common to the variants",
+    "stale": "To recompute (shared data changed)"
   }
 }

@@ -7,10 +7,18 @@
 //! (another variant opened or a new one made), so the other rows are always up to date.
 //! Opening another variant clears the undo journal: its commands belong to the variant
 //! that was left.
+//!
+//! Some data is common to every variant, as the site and weather of a PVsyst project: the
+//! site (location, weather, horizon, surroundings, drone survey) and the tariffs (purchase
+//! and feed-in prices, power tariff, price curve, study period, discount rate, price
+//! escalation); the load profile too unless the user unshares it. When it changes in the
+//! variant being edited, it is copied into the others (same transaction), whose figures are
+//! then marked stale.
 
 use pv_model::command::keys;
 use pv_model::{CommandError, Project};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, OptionalExtension, Transaction};
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::store::insert_project;
@@ -27,6 +35,96 @@ pub struct VariantRecord {
     pub active: bool,
     /// Key figures stored by the caller when the variant was last left or refreshed.
     pub figures_json: Option<String>,
+    /// Shared data changed since these figures were computed.
+    pub stale: bool,
+}
+
+/// Economic parameters common to the variants (the others, as investment, subsidy,
+/// maintenance or degradation, depend on the installation).
+const SHARED_ECONOMICS: &[&str] = &[
+    "purchaseChfKwh",
+    "feedInChfKwh",
+    "powerChfKwMonth",
+    "tariff",
+    "priceEscalation",
+    "discountRate",
+    "lifetimeYears",
+];
+
+/// Whether the load profile is common to the variants (default: yes).
+fn shares_load(tx: &rusqlite::Connection) -> Result<bool, StoreError> {
+    let v: Option<i64> = tx
+        .query_row(
+            "SELECT share_load FROM variant_settings WHERE id = 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(v.unwrap_or(1) == 1)
+}
+
+/// Copies the shared data of `project` (the variant being edited) into the stored copies of
+/// the other variants: the site when `site`, the tariffs (and the load profile when it is
+/// shared) when `consumption`. Copies that change are marked stale.
+pub(crate) fn propagate_shared(
+    tx: &Transaction<'_>,
+    project: &Project,
+    site: bool,
+    consumption: bool,
+) -> Result<(), StoreError> {
+    if !site && !consumption {
+        return Ok(());
+    }
+    let others: Vec<(String, String)> = {
+        let mut stmt = tx.prepare("SELECT id, project_json FROM variant WHERE active = 0")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    if others.is_empty() {
+        return Ok(());
+    }
+    let share_load = shares_load(tx)?;
+    let site_v = serde_json::to_value(&project.site)?;
+    let economics = serde_json::to_value(&project.consumption.economics)?;
+    let curve = serde_json::to_value(&project.consumption.price_curve)?;
+    let profile = serde_json::to_value(&project.consumption.profile)?;
+    for (id, json) in others {
+        let mut copy: Value = serde_json::from_str(&json)?;
+        let before = copy.clone();
+        if let Some(obj) = copy.as_object_mut() {
+            if site {
+                obj.insert("site".to_owned(), site_v.clone());
+            }
+            if consumption {
+                let c = obj
+                    .entry("consumption")
+                    .or_insert_with(|| Value::Object(serde_json::Map::new()));
+                if let Some(c) = c.as_object_mut() {
+                    let e = c
+                        .entry("economics")
+                        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+                    if let (Some(e), Some(src)) = (e.as_object_mut(), economics.as_object()) {
+                        for k in SHARED_ECONOMICS {
+                            if let Some(v) = src.get(*k) {
+                                e.insert((*k).to_owned(), v.clone());
+                            }
+                        }
+                    }
+                    c.insert("priceCurve".to_owned(), curve.clone());
+                    if share_load {
+                        c.insert("profile".to_owned(), profile.clone());
+                    }
+                }
+            }
+        }
+        if copy != before {
+            tx.execute(
+                "UPDATE variant SET project_json = ?1, stale = 1 WHERE id = ?2",
+                params![serde_json::to_string(&copy)?, id],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 fn unknown(id: Uuid) -> StoreError {
@@ -50,7 +148,7 @@ impl ProjectStore {
     /// Storage errors.
     pub fn variants(&self) -> Result<Vec<VariantRecord>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, name, created_at, updated_at, active, figures_json
+            "SELECT id, name, created_at, updated_at, active, figures_json, stale
                FROM variant ORDER BY ord",
         )?;
         let rows = stmt.query_map([], |r| {
@@ -62,11 +160,12 @@ impl ProjectStore {
                 r.get(3)?,
                 r.get::<_, i64>(4)?,
                 r.get(5)?,
+                r.get::<_, i64>(6)?,
             ))
         })?;
         let mut out = Vec::new();
         for row in rows {
-            let (id, name, created_at, updated_at, active, figures_json) = row?;
+            let (id, name, created_at, updated_at, active, figures_json, stale) = row?;
             out.push(VariantRecord {
                 id: Uuid::parse_str(&id).map_err(|e| StoreError::Corrupt(e.to_string()))?,
                 name,
@@ -74,6 +173,7 @@ impl ProjectStore {
                 updated_at,
                 active: active == 1,
                 figures_json,
+                stale: stale == 1,
             });
         }
         Ok(out)
@@ -109,7 +209,7 @@ impl ProjectStore {
             .optional()?;
         let id = if let Some(id) = active {
             tx.execute(
-                "UPDATE variant SET project_json = ?1, figures_json = ?2,
+                "UPDATE variant SET project_json = ?1, figures_json = ?2, stale = 0,
                         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
                   WHERE id = ?3",
                 params![json, figures_json, id],
@@ -176,7 +276,7 @@ impl ProjectStore {
         let current = serde_json::to_string(&self.project)?;
         if active == 1 {
             self.conn.execute(
-                "UPDATE variant SET project_json = ?1, figures_json = ?2,
+                "UPDATE variant SET project_json = ?1, figures_json = ?2, stale = 0,
                         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
                   WHERE id = ?3",
                 params![current, figures_json, id.to_string()],
@@ -187,7 +287,7 @@ impl ProjectStore {
         project.validate()?;
         let tx = self.conn.transaction()?;
         tx.execute(
-            "UPDATE variant SET project_json = ?1, figures_json = ?2, active = 0,
+            "UPDATE variant SET project_json = ?1, figures_json = ?2, active = 0, stale = 0,
                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
               WHERE active = 1",
             params![current, figures_json],
@@ -202,6 +302,33 @@ impl ProjectStore {
         tx.execute("DELETE FROM command_log", [])?;
         tx.commit()?;
         self.project = project;
+        Ok(())
+    }
+
+    /// Whether the load profile is common to the variants (default: yes).
+    ///
+    /// # Errors
+    /// Storage errors.
+    pub fn variants_share_load(&self) -> Result<bool, StoreError> {
+        shares_load(&self.conn)
+    }
+
+    /// Shares the load profile between the variants or not. Sharing it copies the current
+    /// variant's profile into the others.
+    ///
+    /// # Errors
+    /// Storage errors.
+    pub fn set_variants_share_load(&mut self, share: bool) -> Result<(), StoreError> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT INTO variant_settings (id, share_load) VALUES (1, ?1)
+             ON CONFLICT (id) DO UPDATE SET share_load = excluded.share_load",
+            [i64::from(share)],
+        )?;
+        if share {
+            propagate_shared(&tx, &self.project, false, true)?;
+        }
+        tx.commit()?;
         Ok(())
     }
 
@@ -250,7 +377,7 @@ impl ProjectStore {
     /// `errors.variant.unknown`, storage errors.
     pub fn set_variant_figures(&mut self, id: Uuid, figures_json: &str) -> Result<(), StoreError> {
         let n = self.conn.execute(
-            "UPDATE variant SET figures_json = ?1 WHERE id = ?2",
+            "UPDATE variant SET figures_json = ?1, stale = 0 WHERE id = ?2",
             params![figures_json, id.to_string()],
         )?;
         if n == 0 {
@@ -372,5 +499,80 @@ mod tests {
         assert_eq!(store.variants().unwrap()[0].name, "Toiture sud");
         store.delete_variant(base).unwrap();
         assert_eq!(store.variants().unwrap().len(), 1);
+    }
+
+    fn standard(annual_kwh: f64) -> Command {
+        Command::SetLoadProfile {
+            profile: Some(Box::new(pv_model::consumption::LoadProfile::Standard {
+                kind: pv_model::consumption::LoadProfileKind::Household,
+                annual_kwh,
+            })),
+        }
+    }
+
+    fn annual(p: &Project) -> Option<f64> {
+        match p.consumption.profile.as_ref()? {
+            pv_model::consumption::LoadProfile::Standard { annual_kwh, .. } => Some(*annual_kwh),
+            pv_model::consumption::LoadProfile::Measured { .. } => None,
+        }
+    }
+
+    #[test]
+    fn shared_data_follows_into_the_other_variants() {
+        let (_dir, mut store) = open_fixture();
+        let base = store.save_active_variant("Base", Some("{}")).unwrap();
+        let mut economics = store.project().consumption.economics.clone();
+        economics.investment_chf = 20_000.0;
+        store
+            .apply(
+                &Command::SetEconomics {
+                    economics: Box::new(economics.clone()),
+                },
+                Author::User,
+            )
+            .unwrap();
+        let b = store.add_variant("Base", Some("{}"), "B").unwrap();
+        assert!(!store.variants().unwrap()[0].stale);
+
+        // In B: tariffs, the installation price and the load change.
+        economics.purchase_chf_kwh = 0.35;
+        economics.investment_chf = 30_000.0;
+        store
+            .apply(
+                &Command::SetEconomics {
+                    economics: Box::new(economics),
+                },
+                Author::User,
+            )
+            .unwrap();
+        store.apply(&standard(4500.0), Author::User).unwrap();
+        let copy = store.variant_project(base).unwrap();
+        let e = &copy.consumption.economics;
+        assert!((e.purchase_chf_kwh - 0.35).abs() < 1e-12, "tariff shared");
+        assert!(
+            (e.investment_chf - 20_000.0).abs() < 1e-12,
+            "investment kept"
+        );
+        assert_eq!(annual(&copy), Some(4500.0), "load shared");
+        assert!(store.variants().unwrap()[0].stale);
+
+        // Undone: the copy follows back.
+        store.undo().unwrap();
+        assert_eq!(annual(&store.variant_project(base).unwrap()), None);
+
+        // Load unshared: B's load stays in B.
+        store.set_variants_share_load(false).unwrap();
+        store.apply(&standard(6000.0), Author::User).unwrap();
+        assert_eq!(annual(&store.variant_project(base).unwrap()), None);
+        assert!(!store.variants_share_load().unwrap());
+        // Shared again: copied over.
+        store.set_variants_share_load(true).unwrap();
+        assert_eq!(annual(&store.variant_project(base).unwrap()), Some(6000.0));
+
+        // Opening the base clears its stale mark (figures stored for B on leaving it).
+        store.open_variant(base, Some("{}")).unwrap();
+        let list = store.variants().unwrap();
+        assert!(list.iter().find(|v| v.id == b).is_some_and(|v| !v.stale));
+        assert_eq!(annual(store.project()), Some(6000.0));
     }
 }

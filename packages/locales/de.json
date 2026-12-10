@@ -1890,7 +1890,7 @@
     "newDefault": "Variante {n}",
     "newHint": "Die neue Variante ist eine Kopie des Projekts im jetzigen Zustand; sie wird zur bearbeiteten Variante. Der Rückgängig-Verlauf beginnt von vorn.",
     "create": "Variante erstellen",
-    "storedHint": "Die Kennzahlen der bearbeiteten Variante werden jetzt berechnet, die der anderen stammen vom Zeitpunkt, an dem Sie sie verlassen haben. Der Preis der anderen Varianten wird nur beim Öffnen aktualisiert.",
+    "storedHint": "Die Kennzahlen der bearbeiteten Variante werden jetzt berechnet, die der anderen stammen vom Zeitpunkt, an dem Sie sie verlassen haben, oder vom letzten „Neu berechnen“. Der Preis der anderen Varianten wird nur beim Öffnen aktualisiert.",
     "current": "Aktuelles Projekt",
     "activeBadge": "in Bearbeitung",
     "renameLabel": "Neuer Name",
@@ -1915,6 +1915,10 @@
       "quoteTotal": "Preis inkl. MWST (CHF)",
       "npv": "Kapitalwert (CHF)",
       "payback": "Amortisation (Jahre)"
-    }
+    },
+    "sharedTitle": "Gemeinsame Daten",
+    "sharedHint": "Adresse, Wetter, Horizont, Umgebung und Stromtarife gelten für alle Varianten: Eine Änderung in einer Variante ändert sie überall. Dach, Module, Wechselrichter, Batterie, Anlagenpreis und Offerte bleiben je Variante.",
+    "shareLoad": "Lastprofil für alle Varianten gemeinsam",
+    "stale": "Neu berechnen (gemeinsame Daten geändert)"
   }
 }
