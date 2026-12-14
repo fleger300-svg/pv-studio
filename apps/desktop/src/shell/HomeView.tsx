@@ -19,6 +19,7 @@ export function HomeView() {
   const quickOffer = async () => {
     await newProject();
     if (!useProjectStore.getState().summary) return;
+    await runCommand('apply', { type: 'SetGoal', goal: { purpose: 'quickOffer' } });
     await runCommand('apply', {
       type: 'SetQuick',
       quick: {

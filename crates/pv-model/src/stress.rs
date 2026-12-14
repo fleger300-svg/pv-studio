@@ -70,6 +70,7 @@ impl Builder {
                 quote: crate::quote::QuoteSettings::default(),
                 quick: crate::quick::QuickDesign::default(),
                 assumptions: crate::assumptions::Assumptions::default(),
+                goal: crate::goal::Goal::default(),
             },
         }
     }

@@ -1568,6 +1568,8 @@ export type ChangeSet_Deserialize = {
 	quick?: boolean,
 	/**  The simulation assumptions changed. */
 	assumptions?: boolean,
+	/**  What the project is for changed. */
+	goal?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1601,6 +1603,8 @@ export type ChangeSet_Serialize = {
 	quick: boolean,
 	/**  The simulation assumptions changed. */
 	assumptions: boolean,
+	/**  What the project is for changed. */
+	goal: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1727,6 +1731,8 @@ export type Command_Deserialize =
 { type: "SetQuick"; quick: QuickDesign_Deserialize } | 
 /**  Replaces the assumptions of the yield simulation. */
 { type: "SetAssumptions"; assumptions: Assumptions_Deserialize } | 
+/**  Replaces what the project is for. */
+{ type: "SetGoal"; goal: Goal_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1794,6 +1800,8 @@ export type Command_Serialize =
 { type: "SetQuick"; quick: QuickDesign_Serialize } | 
 /**  Replaces the assumptions of the yield simulation. */
 { type: "SetAssumptions"; assumptions: Assumptions_Serialize } | 
+/**  Replaces what the project is for. */
+{ type: "SetGoal"; goal: Goal_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -3049,6 +3057,19 @@ export type GeoLocation = {
 	northM: number,
 	/**  Terrain altitude (swissALTI3D) [m a.s.l.]. */
 	altitudeM: number,
+};
+
+/**  What the project is for. */
+export type Goal = Goal_Serialize | Goal_Deserialize;
+
+/**  What the project is for. */
+export type Goal_Deserialize = {
+	purpose?: Purpose,
+};
+
+/**  What the project is for. */
+export type Goal_Serialize = {
+	purpose: Purpose,
 };
 
 /**
@@ -4633,6 +4654,8 @@ export type ProjectHealth = ProjectHealth_Serialize | ProjectHealth_Deserialize;
 
 /**  The project's health. */
 export type ProjectHealth_Deserialize = {
+	/**  What the project is for: only its data is asked for. */
+	purpose: Purpose,
 	/**  Every step, in workflow order. */
 	steps: StepHealth_Deserialize[],
 	/**  Findings, in workflow order, the most serious first within a step. */
@@ -4641,6 +4664,8 @@ export type ProjectHealth_Deserialize = {
 
 /**  The project's health. */
 export type ProjectHealth_Serialize = {
+	/**  What the project is for: only its data is asked for. */
+	purpose: Purpose,
 	/**  Every step, in workflow order. */
 	steps: StepHealth_Serialize[],
 	/**  Findings, in workflow order, the most serious first within a step. */
@@ -4740,6 +4765,8 @@ export type ProjectSummary_Deserialize = {
 	quick: QuickDesign_Deserialize,
 	/**  Assumptions of the yield simulation (sent back with `SetAssumptions`). */
 	assumptions: Assumptions_Deserialize,
+	/**  What the project is for (sent back with `SetGoal`). */
+	goal: Goal_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -4783,6 +4810,8 @@ export type ProjectSummary_Serialize = {
 	quick: QuickDesign_Serialize,
 	/**  Assumptions of the yield simulation (sent back with `SetAssumptions`). */
 	assumptions: Assumptions_Serialize,
+	/**  What the project is for (sent back with `SetGoal`). */
+	goal: Goal_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -4869,6 +4898,21 @@ export type PurchaseTariff =
  *  while none is imported.
  */
 { type: "hourly" };
+
+/**  The purpose of a project. */
+export type Purpose = 
+/**  Everything: site, building, roof, layout, statics, connection, consumption. */
+"full" | 
+/**  A priced offer from the PV fields typed in by hand (no 3-D needed). */
+"quickOffer" | 
+/**  The statics of a layout only. */
+"statics" | 
+/**  The production only (from a layout or from fields typed in by hand). */
+"production" | 
+/**  Self-consumption and battery: the production and the site's load. */
+"selfConsumption" | 
+/**  The plans only (string plan, ballast plan). */
+"plans";
 
 /**  A series string of modules on one tracker (MPPT) of an inverter. */
 export type PvString = PvString_Serialize | PvString_Deserialize;
@@ -6113,12 +6157,16 @@ export type StepHealth = StepHealth_Serialize | StepHealth_Deserialize;
 /**  State of a step: `None` when nothing is left to do there. */
 export type StepHealth_Deserialize = {
 	step: HealthStep,
+	/**  Whether the purpose needs anything of this step (a quick offer needs no roof). */
+	relevant: boolean,
 	worst?: HealthLevel | null,
 };
 
 /**  State of a step: `None` when nothing is left to do there. */
 export type StepHealth_Serialize = {
 	step: HealthStep,
+	/**  Whether the purpose needs anything of this step (a quick offer needs no roof). */
+	relevant: boolean,
 	worst?: HealthLevel | null,
 };
 

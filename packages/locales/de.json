@@ -1398,7 +1398,17 @@
     "noInverter": "Wechselrichter wählen",
     "unassignedModules": "{count} Modul(e) ohne String",
     "moreWiringIssues": "und {count} weitere Hinweis(e) zum Anschluss",
-    "noLoadProfile": "Lastprofil hinzufügen"
+    "noLoadProfile": "Lastprofil hinzufügen",
+    "purpose": "Projektziel",
+    "purposes": {
+      "full": "Vollständiges Projekt",
+      "quickOffer": "Schnellofferte",
+      "statics": "Nur Statik",
+      "production": "Nur Ertrag",
+      "selfConsumption": "Eigenverbrauch und Batterie",
+      "plans": "Nur Pläne"
+    },
+    "noQuickField": "Ein Feld eingeben (Schnellsimulation) oder Module verlegen"
   },
   "home": {
     "title": "Willkommen bei PV Studio",

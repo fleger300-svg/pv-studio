@@ -36,7 +36,7 @@ export function WorkflowSteps() {
             <li key={key}>
               <button
                 type="button"
-                className="workflow__step"
+                className={`workflow__step${state && !state.relevant ? ' workflow__step--aside' : ''}`}
                 disabled={!open}
                 aria-current={open && step === key ? 'step' : undefined}
                 title={t('workflow.shortcut', { key: i + 1 })}
@@ -45,7 +45,7 @@ export function WorkflowSteps() {
                 }}
               >
                 <span>{t('workflow.step', { index: i + 1, label: t(`workflow.${key}`) })}</span>
-                {open && state && <HealthMark level={state.worst ?? null} />}
+                {open && state?.relevant && <HealthMark level={state.worst ?? null} />}
               </button>
             </li>
           );

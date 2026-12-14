@@ -143,5 +143,6 @@ pub fn fixture_project() -> Project {
         quote: pv_model::QuoteSettings::default(),
         quick: pv_model::QuickDesign::default(),
         assumptions: pv_model::Assumptions::default(),
+        goal: pv_model::Goal::default(),
     }
 }

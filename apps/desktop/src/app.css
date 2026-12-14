@@ -2070,3 +2070,9 @@ body,
   font-weight: 400;
   color: var(--color-accent);
 }
+
+/* A step the project's purpose does not need: still reachable, set aside. */
+.workflow__step--aside:not([aria-current='step']) {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}

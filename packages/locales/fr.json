@@ -1398,7 +1398,17 @@
     "noInverter": "Choisir un onduleur",
     "unassignedModules": "{count} module(s) sans string",
     "moreWiringIssues": "et {count} autre(s) remarque(s) au raccordement",
-    "noLoadProfile": "Ajouter le profil de consommation"
+    "noLoadProfile": "Ajouter le profil de consommation",
+    "purpose": "But du projet",
+    "purposes": {
+      "full": "Projet complet",
+      "quickOffer": "Offre rapide",
+      "statics": "Statique seule",
+      "production": "Production seule",
+      "selfConsumption": "Autoconsommation et batterie",
+      "plans": "Plans seuls"
+    },
+    "noQuickField": "Saisir un champ (simulation rapide) ou poser des modules"
   },
   "home": {
     "title": "Bienvenue dans PV Studio",

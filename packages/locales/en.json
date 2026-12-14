@@ -1398,7 +1398,17 @@
     "noInverter": "Choose an inverter",
     "unassignedModules": "{count} module(s) without a string",
     "moreWiringIssues": "and {count} more connection remark(s)",
-    "noLoadProfile": "Add the load profile"
+    "noLoadProfile": "Add the load profile",
+    "purpose": "Project purpose",
+    "purposes": {
+      "full": "Complete project",
+      "quickOffer": "Quick offer",
+      "statics": "Statics only",
+      "production": "Production only",
+      "selfConsumption": "Self-consumption and battery",
+      "plans": "Plans only"
+    },
+    "noQuickField": "Type in a field (quick simulation) or lay out modules"
   },
   "home": {
     "title": "Welcome to PV Studio",

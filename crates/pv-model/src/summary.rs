@@ -113,6 +113,8 @@ pub struct ProjectSummary {
     pub quick: crate::quick::QuickDesign,
     /// Assumptions of the yield simulation (sent back with `SetAssumptions`).
     pub assumptions: crate::assumptions::Assumptions,
+    /// What the project is for (sent back with `SetGoal`).
+    pub goal: crate::goal::Goal,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -199,6 +201,7 @@ impl ProjectSummary {
             quote: project.quote.clone(),
             quick: project.quick.clone(),
             assumptions: project.assumptions,
+            goal: project.goal,
             can_undo,
             can_redo,
         }

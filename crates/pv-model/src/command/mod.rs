@@ -341,6 +341,8 @@ pub enum Command {
     SetAssumptions {
         assumptions: Box<crate::assumptions::Assumptions>,
     },
+    /// Replaces what the project is for.
+    SetGoal { goal: crate::goal::Goal },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -374,6 +376,9 @@ pub struct ChangeSet {
     /// The simulation assumptions changed.
     #[serde(default)]
     pub assumptions: bool,
+    /// What the project is for changed.
+    #[serde(default)]
+    pub goal: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -432,6 +437,7 @@ impl ChangeSet {
         self.quote |= other.quote;
         self.quick |= other.quick;
         self.assumptions |= other.assumptions;
+        self.goal |= other.goal;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -455,6 +461,7 @@ impl ChangeSet {
             && !self.quote
             && !self.quick
             && !self.assumptions
+            && !self.goal
             && self.modules_only()
     }
 }
@@ -559,6 +566,7 @@ impl Command {
             Command::SetAssumptions { .. } => Command::SetAssumptions {
                 assumptions: Box::new(project.assumptions),
             },
+            Command::SetGoal { .. } => Command::SetGoal { goal: project.goal },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -632,6 +640,14 @@ impl Command {
                     &mut project.consumption.price_curve,
                     next,
                 ))
+            }
+            Command::SetGoal { goal } => {
+                let changed = project.goal != *goal;
+                project.goal = *goal;
+                Ok(ChangeSet {
+                    goal: changed,
+                    ..ChangeSet::default()
+                })
             }
             Command::SetAssumptions { assumptions } => {
                 crate::assumptions::validate_assumptions(assumptions)?;

@@ -224,6 +224,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN assumptions_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v18: what the project is for (complete, quick offer, statics…), replaced as a whole
+    // by `SetGoal`.
+    r#"
+    ALTER TABLE project ADD COLUMN goal_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

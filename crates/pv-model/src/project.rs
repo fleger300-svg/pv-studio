@@ -352,6 +352,9 @@ pub struct Project {
     /// Assumptions of the yield simulation.
     #[serde(default)]
     pub assumptions: crate::assumptions::Assumptions,
+    /// What the project is for (the health asks only for the data of that part).
+    #[serde(default)]
+    pub goal: crate::goal::Goal,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -398,6 +401,7 @@ impl Project {
             quote: crate::quote::QuoteSettings::default(),
             quick: crate::quick::QuickDesign::default(),
             assumptions: crate::assumptions::Assumptions::default(),
+            goal: crate::goal::Goal::default(),
         }
     }
 
@@ -685,6 +689,7 @@ pub(crate) mod fixtures {
             quote: crate::quote::QuoteSettings::default(),
             quick: crate::quick::QuickDesign::default(),
             assumptions: crate::assumptions::Assumptions::default(),
+            goal: crate::goal::Goal::default(),
         }
     }
 }

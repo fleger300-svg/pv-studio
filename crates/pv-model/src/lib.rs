@@ -15,6 +15,7 @@ pub mod component;
 pub mod consumption;
 pub mod fingerprint;
 pub mod geometry;
+pub mod goal;
 pub mod ids;
 pub mod layout;
 pub mod mounting;
@@ -41,6 +42,7 @@ pub use consumption::{
 };
 pub use fingerprint::fingerprint;
 pub use geometry::{Quat, RoofFrame, Vec3};
+pub use goal::{Goal, Purpose};
 pub use ids::{
     ArrayId, BlobId, BuildingId, ComponentId, InverterId, ModuleId, ProjectId, RoofFaceId, StringId,
 };
