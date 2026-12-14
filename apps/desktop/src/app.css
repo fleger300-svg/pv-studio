@@ -1147,6 +1147,10 @@ body,
     size: A4;
     margin: 12mm;
   }
+  html,
+  body {
+    background: #fff;
+  }
   body * {
     visibility: hidden;
   }
@@ -1175,6 +1179,73 @@ body,
   .report tr {
     break-inside: avoid;
   }
+}
+
+/* Client offer of the quote (A4, saved as PDF): letterhead, sections, totals. */
+.quote-doc__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8mm;
+}
+.quote-doc__logo svg {
+  display: block;
+  width: 55mm;
+  height: auto;
+}
+.quote-doc__company {
+  text-align: right;
+  font-size: 9pt;
+  color: #555;
+}
+.quote-doc__info th {
+  width: 35mm;
+  text-align: left;
+  font-weight: 600;
+}
+.quote-doc__lines {
+  margin-top: 6mm;
+}
+.quote-doc__lines th,
+.quote-doc__lines td {
+  padding: 1mm 1.5mm;
+  vertical-align: top;
+}
+.quote-doc__lines thead th {
+  text-align: left;
+  border-bottom: 1px solid #1b1b1f;
+}
+.quote-doc__section th {
+  text-align: left;
+  padding-top: 3mm;
+  background: #fde9dc;
+}
+.quote-doc__product {
+  font-size: 8.5pt;
+  color: #666;
+}
+.quote-doc .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.quote-doc__totals {
+  width: 60% !important;
+  margin: 6mm 0 0 auto;
+}
+.quote-doc__totals th {
+  text-align: left;
+}
+.quote-doc__grand th,
+.quote-doc__grand td {
+  font-weight: 700;
+  border-top: 2px solid #ed6c13;
+}
+.quote__invest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
 /* Report of a PV*SOL import (notes and comparison with PV*SOL's results). */

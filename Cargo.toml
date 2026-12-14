@@ -31,6 +31,7 @@ pv-pvsol = { path = "crates/pv-pvsol" }
 pv-storage = { path = "crates/pv-storage" }
 pv-survey = { path = "crates/pv-survey" }
 pv-quote = { path = "crates/pv-quote" }
+pv-webview-pdf = { path = "crates/pv-webview-pdf" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 thiserror = "2.0.21"

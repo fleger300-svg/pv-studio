@@ -1,0 +1,21 @@
+/** Section keys in the pricing sheet's order (as `pv_quote::SECTIONS`). */
+export const QUOTE_SECTIONS = [
+  'pv',
+  'structure',
+  'inverters',
+  'bess',
+  'dc',
+  'ac',
+  'earthing',
+  'comms',
+  'accessories',
+  'civil',
+  'safety',
+  'logistics',
+  'utility',
+  'workforce',
+  'permits',
+  'maintenance',
+  'rcp',
+  'contingency',
+] as const;

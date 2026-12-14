@@ -24,6 +24,7 @@ import { base64ToBytes } from '../library/priceList';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import type { LoadCurveResponse } from '../workers/loadCurve.worker';
+import { QuoteInvestmentButton } from '../quote/QuoteInvestmentButton';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -71,11 +72,11 @@ const PEAK_LIMIT_KW = 10;
 
 type Consumption = ProjectSummary['consumption'];
 
-function economicsOf(c: Consumption): Economics_Serialize {
+export function economicsOf(c: Consumption): Economics_Serialize {
   return { ...DEFAULT_ECONOMICS, ...c.economics };
 }
 
-function batteryOf(c: Consumption): Battery_Serialize | null {
+export function batteryOf(c: Consumption): Battery_Serialize | null {
   const b = c.battery;
   if (!b) return null;
   const { component, modules, peakLimitKw, priceOptimised, ...rest } = b;
@@ -768,6 +769,7 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
           </div>
         </>
       )}
+      <QuoteInvestmentButton economics={e} battery={batteryOf(consumption)} />
       <p className="panel-hint">{t('consumption.economicsHint')}</p>
     </Panel>
   );

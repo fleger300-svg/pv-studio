@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { Button, Panel, Select, Stat, Toggle } from '@pv/ui';
@@ -23,6 +23,11 @@ import { useBomStore } from '../store/bom';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import type { QuoteWorkbookResponse } from '../workers/quoteWorkbook.worker';
+import { batteryOf, economicsOf } from '../panels/ConsumptionPanel';
+import { exportQuoteExcel } from './exportQuote';
+import { QuoteDocument } from './QuoteDocument';
+import { QuoteInvestmentButton } from './QuoteInvestmentButton';
+import { QUOTE_SECTIONS } from './sections';
 
 /** Quote view state (UI only). */
 interface QuoteViewState {
@@ -63,27 +68,7 @@ function readInWorker(bytes: ArrayBuffer): Promise<ImportSheet[]> {
   });
 }
 
-/** Section keys in the sheet's order (as `pv_quote::SECTIONS`). */
-const SECTIONS = [
-  'pv',
-  'structure',
-  'inverters',
-  'bess',
-  'dc',
-  'ac',
-  'earthing',
-  'comms',
-  'accessories',
-  'civil',
-  'safety',
-  'logistics',
-  'utility',
-  'workforce',
-  'permits',
-  'maintenance',
-  'rcp',
-  'contingency',
-] as const;
+const SECTIONS = QUOTE_SECTIONS;
 
 /** Quote settings with every default filled (as `pv_model::QuoteSettings::default()`). */
 export const DEFAULT_QUOTE: QuoteSettings_Serialize = {
@@ -150,7 +135,7 @@ export function withLine(
  * site figures and options, and the quote line by line — computed in Rust from the design.
  */
 export function QuoteView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const open = useQuoteStore((s) => s.open);
   const setOpen = useQuoteStore((s) => s.setOpen);
   const summary = useProjectStore((s) => s.summary);
@@ -158,6 +143,7 @@ export function QuoteView() {
   const [status, setStatus] = useState<CatalogStatus_Serialize | null>(null);
   const [result, setResult] = useState<QuoteReport_Serialize | null>(null);
   const [busy, setBusy] = useState(false);
+  const [doc, setDoc] = useState(false);
   const q: QuoteSettings_Serialize = useMemo(() => {
     const saved = summary?.quote;
     const lines = Object.fromEntries(
@@ -207,13 +193,30 @@ export function QuoteView() {
     }
   };
 
-  // Development builds: automated checks import the workbook without the native dialog.
+  const exportExcel = async (path: string | null = null) => {
+    if (!summary) return;
+    try {
+      // Computed now: the file always matches the project, even right after a change.
+      const fresh = await unwrap(api.quoteCompute());
+      const saved = await exportQuoteExcel(fresh.quote, summary.name, i18n.language, t, path);
+      if (saved) useToastStore.getState().push({ key: 'quote.saved', params: { path: saved } });
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  // Development builds: automated checks import and export without the native dialogs.
   useEffect(() => {
     if (!import.meta.env.DEV || !open) return;
-    const w = window as unknown as { __pvQuoteImport?: (p: string) => Promise<void> };
+    const w = window as unknown as {
+      __pvQuoteImport?: (p: string) => Promise<void>;
+      __pvQuoteExcel?: (p: string) => Promise<void>;
+    };
     w.__pvQuoteImport = (p: string) => importWorkbook(p);
+    w.__pvQuoteExcel = (p: string) => exportExcel(p);
     return () => {
       delete w.__pvQuoteImport;
+      delete w.__pvQuoteExcel;
     };
   });
 
@@ -233,6 +236,21 @@ export function QuoteView() {
             : t('quote.noCatalog')}
         </span>
         <div className="topbar__spacer" />
+        {result && (
+          <>
+            <Button variant="secondary" onClick={() => void exportExcel()}>
+              {t('quote.exportExcel')}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDoc(true);
+              }}
+            >
+              {t('quote.offerPdf')}
+            </Button>
+          </>
+        )}
         <Button variant="secondary" disabled={busy} onClick={() => void importWorkbook()}>
           {busy ? t('quote.importing') : t('quote.import')}
         </Button>
@@ -251,7 +269,14 @@ export function QuoteView() {
       ) : (
         <div className="quote__body">
           <div className="quote__side">
-            {result && <Totals result={result} />}
+            {result && (
+              <Totals result={result}>
+                <QuoteInvestmentButton
+                  economics={economicsOf(summary.consumption)}
+                  battery={batteryOf(summary.consumption)}
+                />
+              </Totals>
+            )}
             {result && result.quote.warnings.length > 0 && <Warnings result={result} />}
             {result && <DesignMatches q={q} input={result.input} />}
             <SiteSettings q={q} status={status} />
@@ -259,6 +284,14 @@ export function QuoteView() {
           </div>
           <div className="quote__main">{result && <Lines q={q} result={result} />}</div>
         </div>
+      )}
+      {doc && result && (
+        <QuoteDocument
+          quote={result.quote}
+          onClose={() => {
+            setDoc(false);
+          }}
+        />
       )}
     </section>
   );
@@ -276,7 +309,7 @@ function useChf() {
   }, [i18n.language]);
 }
 
-function Totals({ result }: { result: QuoteReport_Serialize }) {
+function Totals({ result, children }: { result: QuoteReport_Serialize; children?: ReactNode }) {
   const { t } = useTranslation();
   const { chf } = useChf();
   const r = result.quote;
@@ -310,6 +343,7 @@ function Totals({ result }: { result: QuoteReport_Serialize }) {
           ratio: r.dcAcRatio != null ? r.dcAcRatio.toFixed(2) : '—',
         })}
       />
+      {children}
     </Panel>
   );
 }

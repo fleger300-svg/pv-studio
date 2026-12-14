@@ -265,6 +265,18 @@ export const commands = {
 	/**  Computes the quote of the open project. */
 	quoteCompute: () => typedError<QuoteReport_Serialize, CommandError>(__TAURI_INVOKE("quote_compute")),
 	/**
+	 *  Splits the open project's quote into investment and battery price (as the battery sizes
+	 *  are priced: the quote with the battery minus the quote without it).
+	 */
+	quoteInvestment: () => typedError<QuoteInvestment_Serialize, CommandError>(__TAURI_INVOKE("quote_investment")),
+	companyLetterhead: () => typedError<Letterhead, CommandError>(__TAURI_INVOKE("company_letterhead")),
+	/**
+	 *  Saves the calling page, as printed, to a PDF file. Without `path`, asks the user where
+	 *  (native dialog, `suggested_name` pre-filled); `None` when the user cancels. With `path`
+	 *  (automation), writes there without asking.
+	 */
+	savePdf: (suggestedName: string, path: string | null) => typedError<string | null, CommandError>(__TAURI_INVOKE("save_pdf", { suggestedName, path })),
+	/**
 	 *  Evaluates the protections of the open project and draws its single-line diagram; `date`
 	 *  goes into the title block.
 	 */
@@ -3372,6 +3384,13 @@ export type LengthRange = {
 	maxM: number,
 };
 
+/**  The company's letterhead for documents built by the front end (the printed quote). */
+export type Letterhead = {
+	/**  The logo as an SVG document. */
+	logoSvg: string,
+	address: string[],
+};
+
 /**  A component as the library holds it. */
 export type LibraryEntry = LibraryEntry_Serialize | LibraryEntry_Deserialize;
 
@@ -4948,6 +4967,47 @@ export type QuoteInput_Serialize = {
 	pvToInverterM?: number | null,
 	/**  Mean inverter → board length of the cabling, m. */
 	inverterToBoardM?: number | null,
+};
+
+/**
+ *  The quote's client price split between the PV installation and the battery, as the
+ *  economic study takes them (`Economics::investment_chf` is the installation without the
+ *  battery, `Battery::price_chf` the battery).
+ */
+export type QuoteInvestment = QuoteInvestment_Serialize | QuoteInvestment_Deserialize;
+
+/**
+ *  The quote's client price split between the PV installation and the battery, as the
+ *  economic study takes them (`Economics::investment_chf` is the installation without the
+ *  battery, `Battery::price_chf` the battery).
+ */
+export type QuoteInvestment_Deserialize = {
+	/**  Client price excl. VAT without the battery [CHF]. */
+	pvChf: number,
+	/**
+	 *  What the battery adds to the client price excl. VAT (packs, BMS, INOBAT fee,
+	 *  accessories, workforce, overheads and margins) [CHF]; `None` without a battery in the
+	 *  quote.
+	 */
+	batteryChf?: number | null,
+	vatPct: number,
+};
+
+/**
+ *  The quote's client price split between the PV installation and the battery, as the
+ *  economic study takes them (`Economics::investment_chf` is the installation without the
+ *  battery, `Battery::price_chf` the battery).
+ */
+export type QuoteInvestment_Serialize = {
+	/**  Client price excl. VAT without the battery [CHF]. */
+	pvChf: number,
+	/**
+	 *  What the battery adds to the client price excl. VAT (packs, BMS, INOBAT fee,
+	 *  accessories, workforce, overheads and margins) [CHF]; `None` without a battery in the
+	 *  quote.
+	 */
+	batteryChf?: number | null,
+	vatPct: number,
 };
 
 /**  One quote line. */

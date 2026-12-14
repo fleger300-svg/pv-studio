@@ -33,3 +33,45 @@ pub const RINGS: &[&[[f64; 2]]] = &[
     &[[1.673, 0.8081], [1.694, 0.8076], [1.701, 0.81], [1.707, 0.8173], [1.707, 0.8266], [1.699, 0.8346], [1.692, 0.8363], [1.673, 0.8363], [1.672, 0.8339]],
     &[[1.473, 0.8173], [1.486, 0.8469], [1.485, 0.8496], [1.46, 0.8487]],
 ];
+
+/// The logo as a standalone SVG document (even-odd filled path, viewBox fitted to the
+/// outline), for HTML documents such as the printed quote.
+#[must_use]
+pub fn svg() -> String {
+    use std::fmt::Write;
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    for p in RINGS.iter().flat_map(|r| r.iter()) {
+        for k in 0..2 {
+            lo[k] = lo[k].min(p[k]);
+            hi[k] = hi[k].max(p[k]);
+        }
+    }
+    // Units of 1/1000 of the image height: short, exact enough numbers.
+    let s = 1000.0;
+    let mut d = String::new();
+    for ring in RINGS {
+        for (i, p) in ring.iter().enumerate() {
+            let cmd = if i == 0 { 'M' } else { 'L' };
+            let _ = write!(d, "{cmd}{:.1} {:.1}", (p[0] - lo[0]) * s, (p[1] - lo[1]) * s);
+        }
+        d.push('Z');
+    }
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {:.1} {:.1}\">\
+         <path fill=\"{COLOR}\" fill-rule=\"evenodd\" d=\"{d}\"/></svg>",
+        (hi[0] - lo[0]) * s,
+        (hi[1] - lo[1]) * s,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn svg_is_a_filled_path_fitted_to_the_outline() {
+        let s = super::svg();
+        assert!(s.starts_with("<svg") && s.ends_with("</svg>"));
+        assert!(s.contains("fill-rule=\"evenodd\""));
+        assert_eq!(s.matches('Z').count(), super::RINGS.len());
+        assert!(s.contains("M0.0 ") || s.contains(" 0.0L") || s.contains("L0.0 "));
+    }
+}

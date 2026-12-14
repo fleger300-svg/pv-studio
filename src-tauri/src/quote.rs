@@ -282,3 +282,73 @@ pub async fn quote_compute(
     .await
     .map_err(failure)
 }
+
+/// The quote's client price split between the PV installation and the battery, as the
+/// economic study takes them (`Economics::investment_chf` is the installation without the
+/// battery, `Battery::price_chf` the battery).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QuoteInvestment {
+    /// Client price excl. VAT without the battery [CHF].
+    pub pv_chf: f64,
+    /// What the battery adds to the client price excl. VAT (packs, BMS, INOBAT fee,
+    /// accessories, workforce, overheads and margins) [CHF]; `None` without a battery in the
+    /// quote.
+    #[specta(optional)]
+    pub battery_chf: Option<f64>,
+    pub vat_pct: f64,
+}
+
+/// Splits the open project's quote into investment and battery price (as the battery sizes
+/// are priced: the quote with the battery minus the quote without it).
+#[tauri::command]
+#[specta::specta]
+pub async fn quote_investment(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<QuoteInvestment, CommandError> {
+    let catalog = load(&app)?.ok_or_else(|| CommandError::new(keys::QUOTE_NO_CATALOG))?;
+    let project = state.with(|store| Ok(store.project().clone()))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let full = quote_of(&state, &project, &catalog);
+        if full.input.batteries.is_empty() {
+            return QuoteInvestment {
+                pv_chf: full.quote.price,
+                battery_chf: None,
+                vat_pct: full.quote.vat_pct,
+            };
+        }
+        let mut input = full.input;
+        input.batteries.clear();
+        let pv = pv_quote::compute(&input, &project.quote, &catalog).price;
+        QuoteInvestment {
+            pv_chf: pv,
+            battery_chf: Some((full.quote.price - pv).max(0.0)),
+            vat_pct: full.quote.vat_pct,
+        }
+    })
+    .await
+    .map_err(failure)
+}
+
+/// The company's letterhead for documents built by the front end (the printed quote).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Letterhead {
+    /// The logo as an SVG document.
+    pub logo_svg: String,
+    pub address: Vec<String>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn company_letterhead() -> Result<Letterhead, CommandError> {
+    Ok(Letterhead {
+        logo_svg: pv_cad::logo::svg(),
+        address: pv_cad::strings::COMPANY_ADDRESS
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect(),
+    })
+}

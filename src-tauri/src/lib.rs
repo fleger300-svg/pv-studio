@@ -11,6 +11,7 @@ mod export;
 mod layout;
 mod library;
 mod nibt;
+mod pdf;
 mod production;
 mod pvsol;
 mod quote;
@@ -123,6 +124,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             quote::quote_catalog_status,
             quote::quote_products,
             quote::quote_compute,
+            quote::quote_investment,
+            quote::company_letterhead,
+            pdf::save_pdf,
             nibt::nibt_report,
             nibt::save_drawing,
             production::module_shading,

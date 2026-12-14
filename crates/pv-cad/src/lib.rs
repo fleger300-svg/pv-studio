@@ -16,7 +16,7 @@
 
 pub mod annot;
 pub mod ballast;
-mod logo;
+pub mod logo;
 pub mod strings;
 
 use std::collections::HashMap;
