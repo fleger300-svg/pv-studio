@@ -102,7 +102,12 @@ fn the_strom_material_list() {
         .collect();
     assert_eq!(
         list,
-        [("2004868", 168), ("1005207", 504), ("2004148", 112), ("2004545", 56)]
+        [
+            ("2004868", 168),
+            ("1005207", 504),
+            ("2004148", 112),
+            ("2004545", 56)
+        ]
     );
 }
 
@@ -143,7 +148,11 @@ fn a_short_rail_under_every_clamp() {
         let descent = g.get::<Descent>(i).unwrap();
         let zones = descent.as_ref().as_ref().expect("rail system");
         for z in zones.iter() {
-            let check = z.result.fixation_check.as_ref().expect("screws are checked");
+            let check = z
+                .result
+                .fixation_check
+                .as_ref()
+                .expect("screws are checked");
             assert!(check.perpendicular_utilisation.value > 0.0);
             assert!(z.result.bottom_rail.bending_utilisation.value.abs() < 1e-12);
         }

@@ -432,10 +432,9 @@ pub fn descend(
             spacing_m,
             "Hanger bolt at every purlin crossed by the bottom rails".to_string(),
         ),
-        SupportGrid::Clamps { pitch_m } => (
-            pitch_m,
-            "Short rail under each module clamp".to_string(),
-        ),
+        SupportGrid::Clamps { pitch_m } => {
+            (pitch_m, "Short rail under each module clamp".to_string())
+        }
     };
     let fixation_spacing = Traced::new("s_fix", spacing, Unit::Metre)
         .formula("s_fix from support grid and L_max")
@@ -782,8 +781,16 @@ mod tests {
             let r = descend(&system, &loads(uplift)).unwrap();
             assert!((r.fixation_spacing.value - 1.134).abs() < 1e-9);
             let f = &r.fixation_forces;
-            assert!((f.uls_pressure_perp - 5.948).abs() < 2e-3, "{}", f.uls_pressure_perp);
-            assert!((f.uls_uplift_perp - force).abs() < 2e-3, "{}", f.uls_uplift_perp);
+            assert!(
+                (f.uls_pressure_perp - 5.948).abs() < 2e-3,
+                "{}",
+                f.uls_pressure_perp
+            );
+            assert!(
+                (f.uls_uplift_perp - force).abs() < 2e-3,
+                "{}",
+                f.uls_uplift_perp
+            );
             let eta = r.fixation_check.unwrap().perpendicular_utilisation.value;
             assert!((eta - k2).abs() < 0.006, "{eta} vs {k2}");
             // The short rails carry no span.
