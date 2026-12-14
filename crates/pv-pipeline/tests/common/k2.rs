@@ -77,7 +77,11 @@ pub fn roof_deviations(
             failures.push(format!("{what}: engine {actual:.4}, K2 {expected:.4}"));
         }
     };
-    let all = RoofZone::ALL.to_vec();
+    // The five positions of a hipped roof (the ridge corner is a monopitch zone).
+    let all: Vec<RoofZone> = RoofZone::ALL
+        .into_iter()
+        .filter(|z| *z != RoofZone::RidgeCorner)
+        .collect();
     for (f, &a) in fields.iter().enumerate() {
         let zones = g.get::<ZoneSet>(a).unwrap();
         if all_zones && *zones != all {

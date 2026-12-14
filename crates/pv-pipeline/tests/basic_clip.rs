@@ -22,6 +22,7 @@ fn basic_clip_on_trapezoid() -> pv_model::Project {
             origin_m: 0.1,
             spacing_m: CRESTS_M,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         });
     }
     let catalogue = catalogue();

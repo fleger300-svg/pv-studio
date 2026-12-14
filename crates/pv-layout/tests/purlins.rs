@@ -36,6 +36,7 @@ fn face(direction: SupportDirection) -> RoofFace {
             origin_m: PURLIN0,
             spacing_m: PURLINS_M,
             direction,
+            crest_spacing_m: None,
         }),
         covering: None,
     }

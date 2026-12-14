@@ -2,7 +2,8 @@
 //!
 //! Missing components are added, and a base component nobody has touched since it was seeded
 //! follows the base catalogue (e.g. D-Dome gained its rails); one the user has edited (or
-//! archived) keeps the user's revision. Base components carry no prices.
+//! archived) keeps the user's revision. The datasheet catalogue follows the same rule. Base
+//! components carry no prices.
 
 use pv_model::component::presets;
 
@@ -41,10 +42,30 @@ impl LibraryStore {
         // Systems last: they refer to parts that must exist first.
         let mut catalogue = crate::catalog::components()?;
         catalogue.sort_by_key(|c| matches!(c.spec, pv_model::ComponentSpec::MountingSystem(_)));
-        for component in catalogue {
-            if self.get(component.id)?.is_none() {
-                self.create(component, ChangeAuthor::Import, "datasheet catalogue")?;
-                added += 1;
+        for mut component in catalogue {
+            match self.get(component.id)? {
+                None => {
+                    self.create(component, ChangeAuthor::Import, "datasheet catalogue")?;
+                    added += 1;
+                }
+                // Same rule as the base: an entry nobody has touched follows the catalogue
+                // (e.g. the hook systems gained their coverings).
+                Some(current) if !current.archived => {
+                    let untouched = self
+                        .revisions(component.id)?
+                        .iter()
+                        .all(|r| r.author == ChangeAuthor::Import);
+                    component.revision = current.component.revision;
+                    if untouched && component != current.component {
+                        self.update(
+                            component,
+                            ChangeAuthor::Import,
+                            "datasheet catalogue update",
+                        )?;
+                        added += 1;
+                    }
+                }
+                Some(_) => {}
             }
         }
         Ok(added)

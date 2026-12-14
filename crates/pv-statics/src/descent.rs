@@ -125,9 +125,15 @@ pub enum SupportGrid {
     /// every seam and their resistance is not checked ("seule la capacité des rails est
     /// éprouvée").
     StandingSeam { seam_spacing_m: f64 },
-    /// Fixations on rafters / purlins: the spacing is the largest multiple of the rafter
-    /// spacing that does not exceed the maximum spacing.
+    /// Fixations on rafters: the spacing is the largest multiple of the rafter spacing that
+    /// does not exceed the maximum spacing.
     Rafters { spacing_m: f64 },
+    /// Purlins along the eave (K2 hanger bolts on corrugated roofs): the bottom rails run up
+    /// the slope and are fixed at every purlin they cross, so the fixation spacing is the
+    /// purlin spacing. The free variable is the spacing of the bottom rails (span of the top
+    /// rails): the largest multiple of `step_m` (the corrugation pitch: the bolts go through
+    /// the crests) that the top rail, the bottom rail and the fixation allow.
+    Purlins { spacing_m: f64, step_m: f64 },
 }
 
 /// Design resistance of one fixation [kN].
@@ -158,6 +164,10 @@ pub struct CrossRailSystem {
     /// spacing chosen from the grid.
     #[serde(default)]
     pub actual_fixation_spacing_m: Option<f64>,
+    /// On purlins, the bottom-rail spacing actually laid out (one for the whole field, set
+    /// by its most loaded zone); defaults to the spacing chosen for the zone.
+    #[serde(default)]
+    pub actual_bottom_rail_spacing_m: Option<f64>,
     #[serde(default)]
     pub fixation: Option<FixationResistance>,
     /// One-layer system: the bottom rails carry the modules (`top_rail` and
@@ -239,6 +249,8 @@ pub struct DescentResult {
     pub bottom_rail: RailCheck,
     /// Fixation spacing on the bottom rails, chosen from the support grid [m].
     pub fixation_spacing: Traced,
+    /// On purlins (two layers), the bottom-rail spacing chosen by the statics [m].
+    pub bottom_rail_spacing: Option<Traced>,
     pub fixation_forces: FixationForces,
     pub fixation_check: Option<FixationCheck>,
 }
@@ -333,15 +345,28 @@ pub fn descend(
     )?;
     // One layer: the rails carry their own tributary width, without a top-rail reaction;
     // their fixations take the reaction of a rail continuous over them.
-    let (kappa, s_top) = if system.single_layer {
-        (1.0, system.top_rail_tributary_width_m)
+    let kappa = if system.single_layer {
+        1.0
     } else {
-        (SUPPORT_REACTION_FACTOR, system.bottom_rail_spacing_m)
+        SUPPORT_REACTION_FACTOR
     };
     let kappa_fix = if system.single_layer {
         ONE_LAYER_FIXATION_FACTOR
     } else {
         kappa
+    };
+    let bottom_rail_spacing = match system.support_grid {
+        SupportGrid::Purlins { spacing_m, step_m } if !system.single_layer => Some(
+            purlin_bottom_rail_spacing(system, loads, kappa, spacing_m, step_m)?,
+        ),
+        _ => None,
+    };
+    let s_top = if system.single_layer {
+        system.top_rail_tributary_width_m
+    } else if let Some(chosen) = &bottom_rail_spacing {
+        system.actual_bottom_rail_spacing_m.unwrap_or(chosen.value)
+    } else {
+        system.bottom_rail_spacing_m
     };
 
     // Top rail: continuous over the bottom rails; its maximum span is the maximum spacing of
@@ -395,6 +420,10 @@ pub fn descend(
                 format!("Every {n:.0}. rafter (largest multiple of {spacing_m:.3} m ≤ L_max)"),
             )
         }
+        SupportGrid::Purlins { spacing_m, .. } => (
+            spacing_m,
+            "Hanger bolt at every purlin crossed by the bottom rails".to_string(),
+        ),
     };
     let fixation_spacing = Traced::new("s_fix", spacing, Unit::Metre)
         .formula("s_fix from support grid and L_max")
@@ -474,9 +503,81 @@ pub fn descend(
         top_rail,
         bottom_rail,
         fixation_spacing,
+        bottom_rail_spacing,
         fixation_forces,
         fixation_check,
     })
+}
+
+/// Bottom-rail spacing on purlins: the largest multiple of the corrugation pitch that the top
+/// rail (its maximum span), the bottom rail (bending over one purlin spacing) and the
+/// fixation (pressure, uplift and parallel force at every purlin) allow; at least one pitch.
+fn purlin_bottom_rail_spacing(
+    system: &CrossRailSystem,
+    loads: &ZoneSurfaceLoads,
+    kappa: f64,
+    purlins_m: f64,
+    step_m: f64,
+) -> Result<Traced, StaticsError> {
+    StaticsError::check_range("purlin spacing", purlins_m, 0.1, 5.0)?;
+    StaticsError::check_range("corrugation pitch", step_m, 0.005, 2.0)?;
+    let s_fix = system.actual_fixation_spacing_m.unwrap_or(purlins_m);
+    let top = rail_check(
+        &system.top_rail,
+        BeamScheme::Continuous,
+        system.top_rail_tributary_width_m,
+        1.0,
+        loads,
+        true,
+        None,
+    );
+    // Bottom rail and fixation per metre of bottom-rail spacing.
+    let bottom = rail_check(
+        &system.bottom_rail,
+        BeamScheme::SimpleSpan,
+        kappa,
+        s_fix,
+        loads,
+        false,
+        None,
+    );
+    let l_bottom = 1.0 / bottom.bending_utilisation.value.max(1e-12);
+    let l_fixation = system.fixation.as_ref().map_or(f64::INFINITY, |r| {
+        let per_m = |load: f64| kappa * load.abs() * s_fix;
+        let parallel = per_m(loads.uls_pressure_par).max(per_m(loads.uls_uplift_par));
+        if r.combined {
+            let uplift = 1.0
+                / (per_m(loads.uls_uplift_perp) / r.uplift_kn
+                    + per_m(loads.uls_uplift_par) / r.parallel_kn);
+            uplift.min(r.parallel_kn / per_m(loads.uls_pressure_par))
+        } else {
+            (r.pressure_kn / per_m(loads.uls_pressure_perp))
+                .min(r.uplift_kn / per_m(loads.uls_uplift_perp))
+                .min(r.parallel_kn / parallel)
+        }
+    });
+    let limit = top.max_span.value.min(l_bottom).min(l_fixation);
+    let n = (limit / step_m + 1e-9).floor().max(1.0);
+    let governing = if limit == top.max_span.value {
+        "top rail span"
+    } else if limit == l_bottom {
+        "bottom rail bending over one purlin spacing"
+    } else {
+        "fixation (pressure, uplift and parallel force)"
+    };
+    Ok(Traced::new("s_BR", n * step_m, Unit::Metre)
+        .formula("s_BR = n·pitch ≤ min(L_max,top, L_BR, L_fix)")
+        .input("pitch", step_m, Unit::Metre)
+        .input("s_fix", s_fix, Unit::Metre)
+        .input("L_max,top", top.max_span.value, Unit::Metre)
+        .input("L_BR", l_bottom, Unit::Metre)
+        .input("L_fix", l_fixation, Unit::Metre)
+        .assume(
+            "statics.assumption.descent.purlins",
+            format!(
+                "Bottom rails up the slope every {n:.0} corrugation(s), governed by {governing}; the parallel force on the hanger bolt is checked (K2 Schär: one corrugation)"
+            ),
+        ))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -498,6 +599,7 @@ mod tests {
             bottom_rail_spacing_m: 1.0,
             support_grid: SupportGrid::Rafters { spacing_m: 0.4 },
             actual_fixation_spacing_m: None,
+            actual_bottom_rail_spacing_m: None,
             fixation: None,
             single_layer: false,
         };
@@ -537,6 +639,7 @@ mod tests {
             bottom_rail_spacing_m: 1.0,
             support_grid: SupportGrid::Rafters { spacing_m: 0.6 },
             actual_fixation_spacing_m: Some(1.2),
+            actual_bottom_rail_spacing_m: None,
             fixation: Some(FixationResistance {
                 name: "hook".into(),
                 uplift_kn: 2.17,
@@ -584,6 +687,7 @@ mod tests {
             bottom_rail_spacing_m: 1.0,
             support_grid: SupportGrid::Rafters { spacing_m: 0.27 },
             actual_fixation_spacing_m: None,
+            actual_bottom_rail_spacing_m: None,
             fixation: Some(FixationResistance {
                 name: "K2 BasicClip".into(),
                 uplift_kn: 0.49,
@@ -608,5 +712,67 @@ mod tests {
         );
         let eta = r.fixation_check.unwrap().perpendicular_utilisation.value;
         assert!((eta - 0.761).abs() < 0.005, "{eta}");
+    }
+
+    /// K2 Base report Schär (Safenwil, 20.10.2026): corrugated roof on wooden purlins every
+    /// 1.40 m, waves every 531 mm, K2 SingleRail 36 in two layers, Stockschraube Climber Set
+    /// M10x180 (3.89 / 3.02 / 0.55 kN), modules 1.800 × 1.134 portrait. K2: bottom rails every
+    /// 0.531 m, fixations every 1.40 m, 1.219 / 0.299 kN per bolt (pressure ⟂ / ∥), bottom
+    /// rail 46.6 %, top rail 11.9 %.
+    #[test]
+    fn hanger_bolts_on_purlins_match_k2_base() {
+        let loads = ZoneSurfaceLoads {
+            uls_pressure_perp: 1.562,
+            uls_pressure_par: 0.383,
+            uls_uplift_perp: -0.539,
+            uls_uplift_par: 0.031,
+            sls_pressure_perp: 1.054,
+            sls_pressure_par: 0.259,
+            sls_uplift_perp: -0.307,
+            sls_uplift_par: 0.035,
+        };
+        let system = CrossRailSystem {
+            top_rail: RailSection::k2_single_rail_36(),
+            bottom_rail: RailSection::k2_single_rail_36(),
+            top_rail_tributary_width_m: 0.9,
+            bottom_rail_spacing_m: 1.0,
+            support_grid: SupportGrid::Purlins {
+                spacing_m: 1.4,
+                step_m: 0.531,
+            },
+            actual_fixation_spacing_m: None,
+            actual_bottom_rail_spacing_m: None,
+            fixation: Some(FixationResistance {
+                name: "Stockschraube Climber Set M10x180".into(),
+                uplift_kn: 3.89,
+                pressure_kn: 3.02,
+                parallel_kn: 0.55,
+                combined: false,
+            }),
+            single_layer: false,
+        };
+        let r = descend(&system, &loads).unwrap();
+        let s = r.bottom_rail_spacing.as_ref().unwrap().value;
+        assert!((s - 0.531).abs() < 1e-9, "bottom rails every {s}");
+        assert!((r.fixation_spacing.value - 1.4).abs() < 1e-9);
+        let f = &r.fixation_forces;
+        assert!(
+            (f.uls_pressure_perp - 1.219).abs() < 0.002,
+            "{}",
+            f.uls_pressure_perp
+        );
+        assert!(
+            (f.uls_pressure_par - 0.299).abs() < 0.002,
+            "{}",
+            f.uls_pressure_par
+        );
+        let br = r.bottom_rail.bending_utilisation.value;
+        let tr = r.top_rail.unwrap().bending_utilisation.value;
+        // Uniform load over a simple span: on the safe side of K2, which takes the climbers
+        // as point loads (46.6 %).
+        assert!((0.466..0.56).contains(&br), "bottom rail {br}");
+        assert!((tr - 0.119).abs() < 0.02, "top rail {tr}");
+        // Two corrugations would overload the bolt in shear (0.598 > 0.55 kN).
+        assert!(2.0 * f.uls_pressure_par > 0.55);
     }
 }

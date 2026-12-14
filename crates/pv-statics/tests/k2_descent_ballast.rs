@@ -270,6 +270,7 @@ fn load_descent_matches_k2() {
             bottom_rail_spacing_m: case.system.bottom_rail_spacing_m,
             support_grid: case.system.support_grid,
             actual_fixation_spacing_m: case.system.actual_fixation_spacing_m,
+            actual_bottom_rail_spacing_m: None,
             fixation: case.system.fixation.clone(),
             single_layer: false,
         };

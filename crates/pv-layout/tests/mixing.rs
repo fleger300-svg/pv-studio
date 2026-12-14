@@ -58,6 +58,7 @@ fn face(b: &Building) -> RoofFace {
             origin_m: 0.15,
             spacing_m: 0.6,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         }),
         covering: None,
     }

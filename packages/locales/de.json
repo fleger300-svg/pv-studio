@@ -271,7 +271,8 @@
     "percent": "{value} %",
     "metres": "{value} m",
     "disclaimer": "Vordimensionierung nach SIA 261, vor der Ausführung zu prüfen.",
-    "noArrays": "Kein Modulfeld: Die Statik erscheint nach der Belegung."
+    "noArrays": "Kein Modulfeld: Die Statik erscheint nach der Belegung.",
+    "bottomRailSpacing": "Abstand der Grundschienen"
   },
   "bom": {
     "title": "Stückliste",
@@ -406,7 +407,8 @@
     "directions": {
       "upSlope": "Sparren (in Falllinie)",
       "horizontal": "Pfetten (horizontal)"
-    }
+    },
+    "crestSpacing": "Wellenabstand"
   },
   "obstacles": {
     "title": "Hindernisse",
@@ -491,7 +493,8 @@
     "genericModule": "Generisches Modul (nur Abmessungen)",
     "noMountingHint": "Wählen Sie ein Modul und ein Montagesystem aus der Bibliothek, um Statik und Stückliste zu erhalten.",
     "railLength": "Schienenlänge (Stangen)",
-    "bottomSpacing": "Abstand der Grundschienen"
+    "bottomSpacing": "Abstand der Grundschienen",
+    "bottomSpacingStatics": "von der Statik gewählt (Pfetten)"
   },
   "site": {
     "title": "Standort (Statik SIA 261)",

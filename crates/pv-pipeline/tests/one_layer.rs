@@ -20,6 +20,7 @@ fn one_layer_on_rafters() -> pv_model::Project {
             origin_m: 0.1,
             spacing_m: RAFTERS_M,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         });
     }
     for a in &mut p.arrays {

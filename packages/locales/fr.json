@@ -271,7 +271,8 @@
     "percent": "{value} %",
     "metres": "{value} m",
     "disclaimer": "Pré-dimensionnement selon SIA 261, à faire valider pour exécution.",
-    "noArrays": "Aucun champ : la statique apparaîtra après le calepinage."
+    "noArrays": "Aucun champ : la statique apparaîtra après le calepinage.",
+    "bottomRailSpacing": "Écartement des rails de base"
   },
   "bom": {
     "title": "Nomenclature",
@@ -406,7 +407,8 @@
     "directions": {
       "upSlope": "Chevrons (dans la pente)",
       "horizontal": "Pannes (horizontales)"
-    }
+    },
+    "crestSpacing": "Pas des ondes"
   },
   "obstacles": {
     "title": "Obstacles",
@@ -491,7 +493,8 @@
     "genericModule": "Module générique (dimensions seules)",
     "noMountingHint": "Choisissez un module et un système de montage dans la bibliothèque pour obtenir la statique et la nomenclature.",
     "railLength": "Longueur des barres de rail",
-    "bottomSpacing": "Écartement des rails de base"
+    "bottomSpacing": "Écartement des rails de base",
+    "bottomSpacingStatics": "choisi par la statique (pannes)"
   },
   "site": {
     "title": "Site (statique SIA 261)",

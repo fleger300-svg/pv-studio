@@ -2783,6 +2783,8 @@ export type FieldStaticsResult_Deserialize = {
 	decisions: ZoneDecision[],
 	fixations?: number | null,
 	climbers?: number | null,
+	/**  On purlins, the bottom-rail spacing chosen by the statics and laid out [m]. */
+	bottomRailSpacingM?: number | null,
 	/**  Ballasted systems (on the half that carries the computation). */
 	ballastBlocks?: number | null,
 	maxUtilisation?: number | null,
@@ -2797,6 +2799,8 @@ export type FieldStaticsResult_Serialize = {
 	decisions: ZoneDecision[],
 	fixations: number | null,
 	climbers: number | null,
+	/**  On purlins, the bottom-rail spacing chosen by the statics and laid out [m]. */
+	bottomRailSpacingM: number | null,
 	/**  Ballasted systems (on the half that carries the computation). */
 	ballastBlocks: number | null,
 	maxUtilisation: number | null,
@@ -6054,6 +6058,12 @@ export type SupportGridSpec_Deserialize = {
 	spacingM: number,
 	/**  Up the slope unless stated (files written before purlins existed). */
 	direction?: SupportDirection,
+	/**
+	 *  Corrugation pitch of the covering on purlins, m: the hanger bolts go through the
+	 *  crests, so the bottom rails are a whole number of corrugations apart. `None`: any
+	 *  spacing (1 cm steps).
+	 */
+	crestSpacingM?: number | null,
 };
 
 /**
@@ -6067,6 +6077,12 @@ export type SupportGridSpec_Serialize = {
 	spacingM: number,
 	/**  Up the slope unless stated (files written before purlins existed). */
 	direction: SupportDirection,
+	/**
+	 *  Corrugation pitch of the covering on purlins, m: the hanger bolts go through the
+	 *  crests, so the bottom rails are a whole number of corrugations apart. `None`: any
+	 *  spacing (1 cm steps).
+	 */
+	crestSpacingM: number | null,
 };
 
 /**
@@ -6513,7 +6529,9 @@ export type WeatherYear = {
 };
 
 /**  Wind zone of a roof face (SN EN 1991-1-4, K2 Base nomenclature). */
-export type WindZone = "interior" | "ridge" | "verge" | "eave" | "eaveCorner";
+export type WindZone = "interior" | "ridge" | "verge" | "eave" | "eaveCorner" | 
+/**  Corner of the high edge of a monopitch roof. */
+"ridgeCorner";
 
 /**  Inverters, strings and settings of a project. */
 export type Wiring = Wiring_Serialize | Wiring_Deserialize;

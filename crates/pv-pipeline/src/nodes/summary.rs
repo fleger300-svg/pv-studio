@@ -6,7 +6,7 @@ use serde::Serialize;
 use specta::Type;
 
 use super::ballast::Ballast;
-use super::descent::Descent;
+use super::descent::{BottomRailSpacing, Descent};
 use super::layout::Hardware;
 use super::zones::ZoneSet;
 use super::{array_of, kind};
@@ -32,6 +32,8 @@ pub struct FieldStaticsResult {
     pub decisions: Vec<ZoneDecision>,
     pub fixations: Option<u32>,
     pub climbers: Option<u32>,
+    /// On purlins, the bottom-rail spacing chosen by the statics and laid out [m].
+    pub bottom_rail_spacing_m: Option<f64>,
     /// Ballasted systems (on the half that carries the computation).
     pub ballast_blocks: Option<u32>,
     pub max_utilisation: Option<f64>,
@@ -53,7 +55,7 @@ impl Derived for FieldStatics {
         let descent = ctx.get::<Descent>(i)?;
         let ballast = ctx.get::<Ballast>(i)?;
         let mut decisions = Vec::new();
-        let (mut fixations, mut climbers) = (None, None);
+        let (mut fixations, mut climbers, mut bottom_rail_spacing_m) = (None, None, None);
         if let Some(zd) = descent.as_ref() {
             for d in zd {
                 let r = &d.result;
@@ -80,6 +82,9 @@ impl Derived for FieldStatics {
                     max_utilisation: u,
                 });
             }
+            if zd.iter().any(|d| d.result.bottom_rail_spacing.is_some()) {
+                bottom_rail_spacing_m = *ctx.get::<BottomRailSpacing>(i)?;
+            }
             if let Some(hw) = ctx.get::<Hardware>(i)?.as_ref() {
                 climbers = Some(count(hw.rails.climbers.len()));
                 fixations = hw.fixations.as_ref().map(|f| count(f.count()));
@@ -94,6 +99,7 @@ impl Derived for FieldStatics {
             decisions,
             fixations,
             climbers,
+            bottom_rail_spacing_m,
             ballast_blocks: ballast.as_ref().as_ref().map(|b| b.total_blocks),
             max_utilisation,
             ok: max_utilisation.is_none_or(|u| u <= 1.0),

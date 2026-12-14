@@ -184,8 +184,10 @@ def main():
         "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as "
         "printed in K2 Base reports, quantity rules checked on 112 roof zones. K2 BasicRail 22 on "
         "BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, "
-        "quantity rules of the K2 Base report Feller (gen_basicclip.py). Unverified until "
-        "reviewed. No prices."
+        "quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger "
+        "bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 "
+        "Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. "
+        "No prices."
     )
     PATH.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(new)} parts, {len(systems)} systems")

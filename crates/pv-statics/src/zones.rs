@@ -7,6 +7,8 @@
 //!
 //! - strips of width `e/10` along the eave, the ridge and the verges / hips;
 //! - eave corners: in the eave strip and within `e/4` of a verge or hip;
+//! - on a monopitch roof, ridge corners: in the strip along the high edge and within `e/4` of
+//!   a verge (K2 « Eckbereich (First) »);
 //! - flat roofs (parapets): edge strips of `e/10`, corners within `e/10` of one edge and
 //!   `e/4` of another;
 //! - everything else is the interior.
@@ -32,6 +34,8 @@ pub const EN_1991_1_4_ZONES: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.2�
 pub struct ZoneGeometry {
     /// e = min(b, 2h) [m].
     pub e: Traced,
+    /// Monopitch roof: the corners of the high edge are a zone of their own.
+    pub ridge_corners: bool,
 }
 
 impl ZoneGeometry {
@@ -47,7 +51,15 @@ impl ZoneGeometry {
                 .reference(EN_1991_1_4_ZONES)
                 .input("b", crosswind_m, Unit::Metre)
                 .input("h", height_m, Unit::Metre),
+            ridge_corners: false,
         })
+    }
+
+    /// Monopitch roof: ridge corners are a zone of their own (SN EN 1991-1-4 tab. 7.3b, Fup).
+    #[must_use]
+    pub fn with_ridge_corners(mut self, monopitch: bool) -> Self {
+        self.ridge_corners = monopitch;
+        self
     }
 
     #[must_use]
@@ -68,6 +80,7 @@ fn severity(z: RoofZone) -> u8 {
         RoofZone::Ridge => 2,
         RoofZone::Verge => 3,
         RoofZone::EaveCorner => 4,
+        RoofZone::RidgeCorner => 5,
     }
 }
 
@@ -107,6 +120,9 @@ pub fn zone_at(roof: &RoofOutline, geometry: &ZoneGeometry, p: Vec2) -> RoofZone
     }
     if d_ridge < strip {
         zones.push(RoofZone::Ridge);
+        if geometry.ridge_corners && d_side < corner {
+            zones.push(RoofZone::RidgeCorner);
+        }
     }
     if d_side < strip {
         zones.push(RoofZone::Verge);
@@ -172,5 +188,12 @@ mod tests {
         assert_eq!(zone_at(&roof, &g, Vec2::new(10.0, 7.0)), RoofZone::Ridge);
         assert_eq!(zone_at(&roof, &g, Vec2::new(1.0, 4.0)), RoofZone::Verge);
         assert_eq!(zone_at(&roof, &g, Vec2::new(10.0, 4.0)), RoofZone::Interior);
+        // Not a monopitch: the ridge corner is a verge.
+        assert_eq!(zone_at(&roof, &g, Vec2::new(1.0, 7.5)), RoofZone::Verge);
+        let mono = g.with_ridge_corners(true);
+        assert_eq!(
+            zone_at(&roof, &mono, Vec2::new(3.0, 7.5)),
+            RoofZone::RidgeCorner
+        );
     }
 }

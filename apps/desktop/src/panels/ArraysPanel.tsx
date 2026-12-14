@@ -55,6 +55,7 @@ export function ArraysPanel() {
             peakWp={summary.modulePeakPowerWp}
             mountingLabel={a.mountingLabel ?? null}
             railLengths={a.railLengthsM}
+            onPurlins={face.supportGrid?.direction === 'horizontal'}
           />
         ))}
       </ol>
@@ -124,6 +125,7 @@ function ArrayForm({
   peakWp,
   mountingLabel,
   railLengths,
+  onPurlins,
 }: {
   index: number;
   array: PanelArray;
@@ -132,6 +134,8 @@ function ArrayForm({
   mountingLabel: string | null;
   /** Bar lengths offered by the mounting system, its own first. */
   railLengths: number[];
+  /** The face's supports are purlins: the statics choose the bottom-rail spacing. */
+  onPurlins: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
@@ -221,7 +225,10 @@ function ArrayForm({
           max={10}
           onCommit={num((v) => setLayout({ minDistanceToOtherArraysM: v }))}
         />
-        {a.layout.rails?.layers === 'two' && (
+        {a.layout.rails?.layers === 'two' && onPurlins && (
+          <Stat label={t('arrays.bottomSpacing')} value={t('arrays.bottomSpacingStatics')} />
+        )}
+        {a.layout.rails?.layers === 'two' && !onPurlins && (
           <NumberField
             label={t('arrays.bottomSpacing')}
             unit="m"

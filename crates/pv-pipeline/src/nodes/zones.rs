@@ -72,5 +72,6 @@ pub fn severity(z: RoofZone) -> u8 {
         RoofZone::Ridge => 2,
         RoofZone::Verge => 3,
         RoofZone::EaveCorner => 4,
+        RoofZone::RidgeCorner => 5,
     }
 }

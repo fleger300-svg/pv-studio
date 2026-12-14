@@ -30,6 +30,16 @@ impl Derived for Hardware {
             }
             _ => 1,
         };
+        // Purlins: the bottom rails are as far apart as the statics allow (read only there:
+        // dynamic dependency).
+        let mut array = (*array).clone();
+        if pv_layout::model::is_turned(&face) {
+            if let Some(rails) = array.layout.rails.as_mut() {
+                if let Some(s) = *ctx.get::<super::descent::BottomRailSpacing>(i)? {
+                    rails.bottom_spacing_m = s;
+                }
+            }
+        }
         hardware(&face, &array, &modules, every).map_err(|e| layout_error(&e).into())
     }
 }

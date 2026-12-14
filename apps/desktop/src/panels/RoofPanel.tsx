@@ -161,6 +161,7 @@ function FaceForm({ face }: { face: RoofFace }) {
                         ? (grid?.direction ?? 'upSlope')
                         : 'upSlope',
                     originM: grid?.originM ?? 0,
+                    crestSpacingM: grid?.crestSpacingM ?? null,
                     spacingM:
                       c === 'trapezoidalSheet'
                         ? covering === c && grid
@@ -198,6 +199,17 @@ function FaceForm({ face }: { face: RoofFace }) {
                 : commitFace({ ...face, supportGrid: { ...grid, spacingM: v } })
             }
           />
+          {grid.direction === 'horizontal' && (
+            <NumberField
+              label={t('roof.crestSpacing')}
+              unit="m"
+              value={grid.crestSpacingM ?? null}
+              min={0.01}
+              max={2}
+              decimals={3}
+              onCommit={(v) => commitFace({ ...face, supportGrid: { ...grid, crestSpacingM: v } })}
+            />
+          )}
           <NumberField
             label={t('roof.gridOrigin')}
             unit="m"

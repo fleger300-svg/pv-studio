@@ -182,7 +182,10 @@ pub fn check_roof(b: &Building, roof: &GeneratedRoof) -> Result<(), String> {
                                 })
                         })
                     };
-                    if !on_other(a) || !on_other(c) {
+                    // A monopitch roof's high edge is a ridge with no neighbour.
+                    let lone_ridge = *k == RoofEdgeKind::Ridge
+                        && roof.plan_faces.iter().filter(|f| f.edge.is_some()).count() == 1;
+                    if !lone_ridge && (!on_other(a) || !on_other(c)) {
                         return Err(format!("face {fi} edge {ei} ({k:?}) is not shared in 3D"));
                     }
                 }

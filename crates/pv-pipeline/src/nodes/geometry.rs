@@ -79,6 +79,11 @@ impl Derived for ZoneGeom {
         } else {
             face.width_m.max(face.height_m)
         };
-        ZoneGeometry::new(b, building.ridge_height_m).map_err(|e| statics_error(&e).into())
+        // Monopitch: the corners of the high edge are a zone of their own.
+        let monopitch = crate::convert::roof_input(&building, &face).shape
+            == pv_statics::cp::RoofShape::Monopitch;
+        ZoneGeometry::new(b, building.ridge_height_m)
+            .map(|g| g.with_ridge_corners(monopitch))
+            .map_err(|e| statics_error(&e).into())
     }
 }

@@ -251,6 +251,7 @@ fn rebuild() -> Rebuilt {
             origin_m: 0.0,
             spacing_m: 0.6,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         });
         apply(
             &mut r,

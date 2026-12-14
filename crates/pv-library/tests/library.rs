@@ -65,6 +65,38 @@ fn untouched_base_components_follow_the_catalogue() {
     assert_eq!(lib.seed().expect("seed"), 0);
     assert_eq!(current(&lib).component.label, "My D-Dome");
 }
+
+#[test]
+fn untouched_catalogue_entries_follow_the_catalogue() {
+    let mut lib = LibraryStore::open_in_memory().expect("open");
+    let hooks = pv_library::catalog::components()
+        .expect("catalogue")
+        .into_iter()
+        .find(|c| c.model == "SingleRail 36 SingleHook 3S 2 layers")
+        .expect("hook system");
+    let current = |lib: &LibraryStore| lib.get(hooks.id).expect("get").expect("hooks");
+    let coverings = |c: &Component| match &c.spec {
+        ComponentSpec::MountingSystem(s) => s.compatibility.coverings.clone(),
+        _ => panic!("system"),
+    };
+    assert!(!coverings(&hooks).is_empty());
+    // An older catalogue: the hook system without its coverings.
+    let mut old = current(&lib).component;
+    if let ComponentSpec::MountingSystem(s) = &mut old.spec {
+        s.compatibility.coverings.clear();
+    }
+    lib.update(old, ChangeAuthor::Import, "datasheet catalogue")
+        .expect("old");
+    assert_eq!(lib.seed().expect("seed"), 1, "brought up to date");
+    assert_eq!(coverings(&current(&lib).component), coverings(&hooks));
+    // Reviewed by the user: kept.
+    let mut mine = current(&lib).component;
+    mine.verified = true;
+    lib.update(mine, ChangeAuthor::User, "reviewed")
+        .expect("edit");
+    assert_eq!(lib.seed().expect("seed"), 0);
+    assert!(current(&lib).component.verified);
+}
 #[test]
 fn base_catalogue_is_seeded_once_and_rebuilds_k2_single_rail() {
     let dir = tempfile::tempdir().expect("dir");

@@ -38,6 +38,7 @@ pub fn face_z(input: &RoofInput, f: &PlanFace, p: Vec2) -> f64 {
 /// One kind per polygon edge of every face.
 #[must_use]
 pub fn edge_kinds(input: &RoofInput, faces: &[PlanFace]) -> Vec<Vec<RoofEdgeKind>> {
+    let monopitch = faces.iter().filter(|f| f.edge.is_some()).count() == 1;
     faces
         .iter()
         .enumerate()
@@ -51,8 +52,18 @@ pub fn edge_kinds(input: &RoofInput, faces: &[PlanFace]) -> Vec<Vec<RoofEdgeKind
                         return RoofEdgeKind::Parapet;
                     }
                     if let Some(i) = outline_edge(input, a, b) {
-                        return if face.edge == Some(i) {
-                            RoofEdgeKind::Eave
+                        if face.edge == Some(i) {
+                            return RoofEdgeKind::Eave;
+                        }
+                        // The level high edge of a monopitch roof (« First » for the wind
+                        // zones).
+                        let (za, zb) = (face_z(input, face, a), face_z(input, face, b));
+                        let eave_z = face
+                            .edge
+                            .map(|e| input.outline[e])
+                            .map_or(za, |pt| face_z(input, face, pt));
+                        return if monopitch && (za - zb).abs() <= ON_EDGE && za > eave_z + ON_EDGE {
+                            RoofEdgeKind::Ridge
                         } else {
                             RoofEdgeKind::Verge
                         };

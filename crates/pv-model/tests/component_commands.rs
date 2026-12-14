@@ -52,6 +52,7 @@ fn project() -> Project {
         origin_m: 0.0,
         spacing_m: 0.6,
         direction: pv_model::SupportDirection::UpSlope,
+        crest_spacing_m: None,
     });
     p
 }
@@ -190,6 +191,7 @@ fn invalid_adoptions_and_assignments_are_refused() {
             origin_m: 0.0,
             spacing_m: 0.8,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         });
     }
     let err = assign(Some(presets::LR7_54HVH_490M), Some(presets::K2_SINGLE_RAIL))

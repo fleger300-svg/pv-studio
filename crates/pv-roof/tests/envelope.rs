@@ -118,14 +118,12 @@ fn monopitch_and_flat() {
     let roof = generate(&b).expect("roof");
     check_roof(&b, &roof).unwrap();
     assert_eq!(roof.roof_kind, RoofKind::Monopitch);
-    assert_eq!(
-        kinds_of(&roof.faces[0]),
-        vec![
-            RoofEdgeKind::Eave,
-            RoofEdgeKind::Verge,
-            RoofEdgeKind::Verge,
-            RoofEdgeKind::Verge
-        ]
+    // Eave, verge, high edge (a ridge for the wind zones), verge: the default rectangle, so
+    // no outline is stored.
+    assert!(
+        roof.faces[0].outline.is_none(),
+        "{:?}",
+        kinds_of(&roof.faces[0])
     );
     let b = building(fp.clone(), presets::flat(&fp, 0.0));
     let roof = generate(&b).expect("roof");

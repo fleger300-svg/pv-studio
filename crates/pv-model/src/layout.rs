@@ -134,6 +134,11 @@ pub struct SupportGridSpec {
     /// Up the slope unless stated (files written before purlins existed).
     #[serde(default)]
     pub direction: SupportDirection,
+    /// Corrugation pitch of the covering on purlins, m: the hanger bolts go through the
+    /// crests, so the bottom rails are a whole number of corrugations apart. `None`: any
+    /// spacing (1 cm steps).
+    #[serde(default)]
+    pub crest_spacing_m: Option<f64>,
 }
 
 /// Rail layers of a rail system.

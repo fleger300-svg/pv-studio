@@ -13,7 +13,9 @@
 //! [`RoofZone`] is the position of a field on the roof face, as K2 Base names it. Each
 //! position can be hit by several normative zones depending on wind direction (θ = 0° / 90°),
 //! so a position's coefficient is the envelope over those zones. The mapping for hipped roofs
-//! reproduces K2 Base 3.2.109 exactly (see `testdata/k2/reference_loads.json`, case `ref-a`).
+//! reproduces K2 Base 3.2.109 exactly (see `testdata/k2/reference_loads.json`, case `ref-a`);
+//! the duopitch and monopitch mappings reproduce the K2 Base reports Schär (duopitch 15°),
+//! Haines (duopitch 29°) and Grieder (monopitch 17°) to the printed digit.
 
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +25,8 @@ use crate::StaticsError;
 pub const EN_1991_1_4_AREA: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.1, fig. 7.2");
 pub const EN_1991_1_4_FLAT: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.3, tab. 7.2");
 pub const EN_1991_1_4_HIPPED: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.6, tab. 7.5");
+pub const EN_1991_1_4_MONOPITCH: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.4, tab. 7.3a/b");
+pub const EN_1991_1_4_DUOPITCH: NormRef = NormRef::new("SN EN 1991-1-4", "§7.2.5, tab. 7.4a/b");
 
 /// Roof shape, for the choice of the normative coefficient table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,15 +54,18 @@ pub enum RoofZone {
     Eave,
     /// Corner at the eave. K2: « Zone d'angle (gouttière) ».
     EaveCorner,
+    /// Corner at the high edge of a monopitch roof. K2: « Eckbereich (First) ».
+    RidgeCorner,
 }
 
 impl RoofZone {
-    pub const ALL: [RoofZone; 5] = [
+    pub const ALL: [RoofZone; 6] = [
         RoofZone::Interior,
         RoofZone::Ridge,
         RoofZone::Verge,
         RoofZone::Eave,
         RoofZone::EaveCorner,
+        RoofZone::RidgeCorner,
     ];
 
     /// Message key for the zone name (resolved by the i18n layer).
@@ -70,6 +77,7 @@ impl RoofZone {
             RoofZone::Verge => "statics.zone.verge",
             RoofZone::Eave => "statics.zone.eave",
             RoofZone::EaveCorner => "statics.zone.eave_corner",
+            RoofZone::RidgeCorner => "statics.zone.ridge_corner",
         }
     }
 }
@@ -269,7 +277,134 @@ fn hipped_envelope(zone: RoofZone) -> &'static [HipZone] {
         RoofZone::Verge => &[H, I, L, M],
         RoofZone::Eave => &[G, H],
         RoofZone::EaveCorner => &[F, G, L],
+        // Only on monopitch roofs; elsewhere the ridge corner is a verge (K2).
+        RoofZone::RidgeCorner => &[H, I, L, M],
     }
+}
+
+/// Interpolated row of a pitch table (rows by pitch [°]).
+fn table_row<const N: usize>(
+    table: &[(f64, [Cell; N])],
+    pitch_deg: f64,
+) -> Result<[Cell; N], StaticsError> {
+    let (first, last) = (table[0].0, table[table.len() - 1].0);
+    StaticsError::check_range("pitch_deg", pitch_deg, first, last)?;
+    for pair in table.windows(2) {
+        let ((a0, ra), (a1, rb)) = (pair[0], pair[1]);
+        if pitch_deg <= a1 {
+            let t = (pitch_deg - a0) / (a1 - a0);
+            return Ok(std::array::from_fn(|i| interpolate_cell(ra[i], rb[i], t)));
+        }
+    }
+    Ok(table[table.len() - 1].1)
+}
+
+/// SN EN 1991-1-4 tab. 7.4a, duopitch roofs, θ = 0°, columns F G H I J. Where the table gives
+/// a suction and a pressure, both are kept (the envelope takes the worse of each).
+#[rustfmt::skip]
+const DUOPITCH_0: [(f64, [Cell; 5]); 6] = [
+    (5.0,  [c(-1.7, -2.5, 0.0), c(-1.2, -2.0, 0.0), c(-0.6, -1.2, 0.0), c(-0.6, -0.6, 0.2), c(-0.6, -0.6, 0.2)]),
+    (15.0, [c(-0.9, -2.0, 0.2), c(-0.8, -1.5, 0.2), c(-0.3, -0.3, 0.2), c(-0.4, -0.4, 0.0), c(-1.0, -1.5, 0.0)]),
+    (30.0, [c(-0.5, -1.5, 0.7), c(-0.5, -1.5, 0.7), c(-0.2, -0.2, 0.4), c(-0.4, -0.4, 0.0), c(-0.5, -0.5, 0.0)]),
+    (45.0, [c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.6),   c(-0.2, -0.2, 0.0), c(-0.3, -0.3, 0.0)]),
+    (60.0, [c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7),   c(-0.2, -0.2, 0.0), c(-0.3, -0.3, 0.0)]),
+    (75.0, [c(0.0, 0.0, 0.8),   c(0.0, 0.0, 0.8),   c(0.0, 0.0, 0.8),   c(-0.2, -0.2, 0.0), c(-0.3, -0.3, 0.0)]),
+];
+
+/// SN EN 1991-1-4 tab. 7.4b, duopitch roofs, θ = 90°, columns F G H I.
+#[rustfmt::skip]
+const DUOPITCH_90: [(f64, [Cell; 4]); 6] = [
+    (5.0,  [c(-1.6, -2.2, 0.0), c(-1.3, -2.0, 0.0), c(-0.7, -1.2, 0.0), c(-0.6, -0.6, 0.0)]),
+    (15.0, [c(-1.3, -2.0, 0.0), c(-1.3, -2.0, 0.0), c(-0.6, -1.2, 0.0), c(-0.5, -0.5, 0.0)]),
+    (30.0, [c(-1.1, -1.5, 0.0), c(-1.4, -2.0, 0.0), c(-0.8, -1.2, 0.0), c(-0.5, -0.5, 0.0)]),
+    (45.0, [c(-1.1, -1.5, 0.0), c(-1.4, -2.0, 0.0), c(-0.9, -1.2, 0.0), c(-0.5, -0.5, 0.0)]),
+    (60.0, [c(-1.1, -1.5, 0.0), c(-1.2, -2.0, 0.0), c(-0.8, -1.0, 0.0), c(-0.5, -0.5, 0.0)]),
+    (75.0, [c(-1.1, -1.5, 0.0), c(-1.2, -2.0, 0.0), c(-0.8, -1.0, 0.0), c(-0.5, -0.5, 0.0)]),
+];
+
+/// Normative zones (θ = 0°: F G H I J; θ = 90°: F G H I) acting on each position of a
+/// duopitch roof face: the eave corner sees F (θ = 0° and 90°), the verge the gable-edge zone
+/// G (θ = 90°), the ridge strip J (leeward side, θ = 0°). Reproduces K2 Base, reports Schär
+/// (15°) and Haines (29°), suction and pressure.
+fn duopitch_envelope(zone: RoofZone) -> (&'static [usize], &'static [usize]) {
+    const F: usize = 0;
+    const G: usize = 1;
+    const H: usize = 2;
+    const I: usize = 3;
+    const J: usize = 4;
+    match zone {
+        RoofZone::Interior => (&[H, I], &[H, I]),
+        RoofZone::Ridge => (&[H, I, J], &[H, I]),
+        RoofZone::Verge | RoofZone::RidgeCorner => (&[H, I], &[G, H]),
+        RoofZone::Eave => (&[G, H], &[H, I]),
+        RoofZone::EaveCorner => (&[F, G], &[F]),
+    }
+}
+
+/// SN EN 1991-1-4 tab. 7.3a, monopitch roofs, θ = 0° (wind onto the low eave), columns F G H.
+#[rustfmt::skip]
+const MONOPITCH_0: [(f64, [Cell; 3]); 6] = [
+    (5.0,  [c(-1.7, -2.5, 0.0), c(-1.2, -2.0, 0.0), c(-0.6, -1.2, 0.0)]),
+    (15.0, [c(-0.9, -2.0, 0.2), c(-0.8, -1.5, 0.2), c(-0.3, -0.3, 0.2)]),
+    (30.0, [c(-0.5, -1.5, 0.7), c(-0.5, -1.5, 0.7), c(-0.2, -0.2, 0.4)]),
+    (45.0, [c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.6)]),
+    (60.0, [c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7),   c(0.0, 0.0, 0.7)]),
+    (75.0, [c(0.0, 0.0, 0.8),   c(0.0, 0.0, 0.8),   c(0.0, 0.0, 0.8)]),
+];
+
+/// SN EN 1991-1-4 tab. 7.3a, monopitch roofs, θ = 180° (wind onto the high edge), columns
+/// F G H.
+#[rustfmt::skip]
+const MONOPITCH_180: [(f64, [Cell; 3]); 6] = [
+    (5.0,  [c(-2.3, -2.5, 0.0), c(-1.3, -2.0, 0.0), c(-0.8, -1.2, 0.0)]),
+    (15.0, [c(-2.5, -2.8, 0.0), c(-1.3, -2.0, 0.0), c(-0.9, -1.2, 0.0)]),
+    (30.0, [c(-1.1, -2.3, 0.0), c(-0.8, -1.5, 0.0), c(-0.8, -0.8, 0.0)]),
+    (45.0, [c(-0.6, -1.3, 0.0), c(-0.5, -0.5, 0.0), c(-0.7, -0.7, 0.0)]),
+    (60.0, [c(-0.5, -1.0, 0.0), c(-0.5, -0.5, 0.0), c(-0.5, -0.5, 0.0)]),
+    (75.0, [c(-0.5, -1.0, 0.0), c(-0.5, -0.5, 0.0), c(-0.5, -0.5, 0.0)]),
+];
+
+/// SN EN 1991-1-4 tab. 7.3b, monopitch roofs, θ = 90°, columns Fup Flow G H I.
+#[rustfmt::skip]
+const MONOPITCH_90: [(f64, [Cell; 5]); 6] = [
+    (5.0,  [c(-2.1, -2.6, 0.0), c(-2.1, -2.4, 0.0), c(-1.8, -2.0, 0.0), c(-0.6, -1.2, 0.0), c(-0.5, -0.5, 0.0)]),
+    (15.0, [c(-2.4, -2.9, 0.0), c(-1.6, -2.4, 0.0), c(-1.9, -2.5, 0.0), c(-0.8, -1.2, 0.0), c(-0.7, -1.2, 0.0)]),
+    (30.0, [c(-2.1, -2.9, 0.0), c(-1.3, -2.0, 0.0), c(-1.5, -2.0, 0.0), c(-1.0, -1.3, 0.0), c(-0.8, -1.2, 0.0)]),
+    (45.0, [c(-1.5, -2.4, 0.0), c(-1.3, -2.0, 0.0), c(-1.4, -2.0, 0.0), c(-1.0, -1.3, 0.0), c(-0.9, -1.2, 0.0)]),
+    (60.0, [c(-1.2, -2.0, 0.0), c(-1.2, -2.0, 0.0), c(-1.2, -2.0, 0.0), c(-1.0, -1.3, 0.0), c(-0.7, -1.2, 0.0)]),
+    (75.0, [c(-1.2, -2.0, 0.0), c(-1.2, -2.0, 0.0), c(-1.2, -2.0, 0.0), c(-1.0, -1.3, 0.0), c(-0.5, -0.5, 0.0)]),
+];
+
+/// Normative zones (θ = 0°: F G H; θ = 180°: F G H; θ = 90°: Fup Flow G H I) acting on each
+/// position of a monopitch roof: the high edge (ridge) sees G at θ = 180°, its corners F
+/// (θ = 180°) and Fup (θ = 90°), the eave corners Flow (θ = 90°), the verges G (θ = 90°), and
+/// the interior the leeward H (θ = 180°). Reproduces K2 Base, report Grieder (17°), every one
+/// of its six positions, suction and pressure.
+fn monopitch_envelope(zone: RoofZone) -> (&'static [usize], &'static [usize], &'static [usize]) {
+    const F: usize = 0;
+    const G: usize = 1;
+    const H: usize = 2;
+    const F_UP: usize = 0;
+    const F_LOW: usize = 1;
+    const G90: usize = 2;
+    const H90: usize = 3;
+    const I90: usize = 4;
+    match zone {
+        RoofZone::Interior => (&[H], &[H], &[H90, I90]),
+        RoofZone::Eave => (&[G, H], &[H], &[H90]),
+        RoofZone::Ridge => (&[H], &[G, H], &[H90, I90]),
+        RoofZone::Verge => (&[H], &[H], &[G90, H90]),
+        RoofZone::EaveCorner => (&[F, G], &[H], &[F_LOW]),
+        RoofZone::RidgeCorner => (&[H], &[F], &[F_UP]),
+    }
+}
+
+fn named<const N: usize>(
+    row: &[Cell; N],
+    columns: &[usize],
+    names: &[&'static str; N],
+) -> Vec<(&'static str, Cell)> {
+    columns.iter().map(|&k| (names[k], row[k])).collect()
 }
 
 /// SN EN 1991-1-4 tab. 7.2, flat roofs with sharp eaves, columns F G H I.
@@ -286,7 +421,7 @@ fn flat_envelope(zone: RoofZone) -> Result<&'static [usize], StaticsError> {
         RoofZone::EaveCorner => Ok(&[0]),
         RoofZone::Eave | RoofZone::Verge => Ok(&[1]),
         RoofZone::Interior => Ok(&[2, 3]),
-        RoofZone::Ridge => Err(StaticsError::MissingCoefficient { zone }),
+        RoofZone::Ridge | RoofZone::RidgeCorner => Err(StaticsError::MissingCoefficient { zone }),
     }
 }
 
@@ -306,16 +441,7 @@ fn interpolate_cell(a: Cell, b: Cell, t: f64) -> Cell {
 }
 
 fn hipped_row(pitch_deg: f64) -> Result<[Cell; 9], StaticsError> {
-    let (first, last) = (HIPPED_TABLE[0].0, HIPPED_TABLE[HIPPED_TABLE.len() - 1].0);
-    StaticsError::check_range("pitch_deg", pitch_deg, first, last)?;
-    for pair in HIPPED_TABLE.windows(2) {
-        let ((a0, ra), (a1, rb)) = (pair[0], pair[1]);
-        if pitch_deg <= a1 {
-            let t = (pitch_deg - a0) / (a1 - a0);
-            return Ok(std::array::from_fn(|i| interpolate_cell(ra[i], rb[i], t)));
-        }
-    }
-    Ok(HIPPED_TABLE[HIPPED_TABLE.len() - 1].1)
+    table_row(&HIPPED_TABLE, pitch_deg)
 }
 
 fn standard_coefficients(
@@ -342,10 +468,31 @@ fn standard_coefficients(
                 .collect();
             (members, EN_1991_1_4_FLAT)
         }
-        RoofShape::Monopitch | RoofShape::Duopitch => {
-            return Err(StaticsError::Unsupported {
-                what: format!("normative c_pe table for {shape:?} roofs"),
-            });
+        RoofShape::Duopitch => {
+            let (r0, r90) = (
+                table_row(&DUOPITCH_0, pitch_deg)?,
+                table_row(&DUOPITCH_90, pitch_deg)?,
+            );
+            let (z0, z90) = duopitch_envelope(zone);
+            let mut members = named(&r0, z0, &["F(0°)", "G(0°)", "H(0°)", "I(0°)", "J(0°)"]);
+            members.extend(named(&r90, z90, &["F(90°)", "G(90°)", "H(90°)", "I(90°)"]));
+            (members, EN_1991_1_4_DUOPITCH)
+        }
+        RoofShape::Monopitch => {
+            let (r0, r180, r90) = (
+                table_row(&MONOPITCH_0, pitch_deg)?,
+                table_row(&MONOPITCH_180, pitch_deg)?,
+                table_row(&MONOPITCH_90, pitch_deg)?,
+            );
+            let (z0, z180, z90) = monopitch_envelope(zone);
+            let mut members = named(&r0, z0, &["F(0°)", "G(0°)", "H(0°)"]);
+            members.extend(named(&r180, z180, &["F(180°)", "G(180°)", "H(180°)"]));
+            members.extend(named(
+                &r90,
+                z90,
+                &["Fup(90°)", "Flow(90°)", "G(90°)", "H(90°)", "I(90°)"],
+            ));
+            (members, EN_1991_1_4_MONOPITCH)
         }
     };
 
@@ -430,14 +577,49 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn duopitch_is_reported_unsupported() {
-        let err = CpSource::Standard.zone_coefficients(
-            RoofShape::Duopitch,
-            20.0,
-            RoofZone::Interior,
-            10.0,
+    fn cp(shape: RoofShape, pitch: f64, zone: RoofZone) -> (f64, f64) {
+        let z = CpSource::Standard
+            .zone_coefficients(shape, pitch, zone, 10.0)
+            .unwrap();
+        (z.pressure.value, z.suction.value)
+    }
+
+    fn close(got: (f64, f64), want: (f64, f64)) {
+        assert!(
+            (got.0 - want.0).abs() < 6e-4 && (got.1 - want.1).abs() < 6e-4,
+            "{got:?} != {want:?}"
         );
-        assert!(matches!(err, Err(StaticsError::Unsupported { .. })));
+    }
+
+    /// K2 Base report Schär (Safenwil, duopitch 15°), loaded area 10 m².
+    #[test]
+    fn duopitch_15_matches_k2_schaer() {
+        use RoofShape::Duopitch as D;
+        close(cp(D, 15.0, RoofZone::Interior), (0.2, -0.6));
+        close(cp(D, 15.0, RoofZone::Ridge), (0.2, -1.0));
+        close(cp(D, 15.0, RoofZone::Verge), (0.2, -1.3));
+        close(cp(D, 15.0, RoofZone::EaveCorner), (0.2, -1.3));
+    }
+
+    /// K2 Base report Haines (Richterswil, duopitch 29°), 10 m².
+    #[test]
+    fn duopitch_29_matches_k2_haines() {
+        use RoofShape::Duopitch as D;
+        close(cp(D, 29.0, RoofZone::Interior), (0.387, -0.787));
+        close(cp(D, 29.0, RoofZone::Ridge), (0.387, -0.787));
+        close(cp(D, 29.0, RoofZone::Verge), (0.387, -1.393));
+        close(cp(D, 29.0, RoofZone::EaveCorner), (0.667, -1.113));
+    }
+
+    /// K2 Base report Grieder (Ramlinsburg, monopitch 17°), its six positions, 10 m².
+    #[test]
+    fn monopitch_17_matches_k2_grieder() {
+        use RoofShape::Monopitch as M;
+        close(cp(M, 17.0, RoofZone::Interior), (0.227, -0.887));
+        close(cp(M, 17.0, RoofZone::Eave), (0.267, -0.887));
+        close(cp(M, 17.0, RoofZone::Ridge), (0.227, -1.233));
+        close(cp(M, 17.0, RoofZone::EaveCorner), (0.267, -1.560));
+        close(cp(M, 17.0, RoofZone::Verge), (0.227, -1.847));
+        close(cp(M, 17.0, RoofZone::RidgeCorner), (0.227, -2.360));
     }
 }

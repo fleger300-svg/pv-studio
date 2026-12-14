@@ -38,6 +38,12 @@ function FieldResult({ result }: { result: FieldStaticsResult_Serialize }) {
           })}
         />
       )}
+      {result.bottomRailSpacingM !== null && (
+        <Stat
+          label={t('statics.bottomRailSpacing')}
+          value={t('statics.metres', { value: fmt(result.bottomRailSpacingM, 3) })}
+        />
+      )}
       {result.fixations !== null && (
         <Stat label={t('statics.fixations')} value={fmt(result.fixations, 0)} />
       )}

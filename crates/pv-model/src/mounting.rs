@@ -23,6 +23,8 @@ pub enum WindZone {
     Verge,
     Eave,
     EaveCorner,
+    /// Corner of the high edge of a monopitch roof.
+    RidgeCorner,
 }
 
 /// Cross-section and material of a rail.

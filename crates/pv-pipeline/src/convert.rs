@@ -6,7 +6,7 @@
 use pv_model::{
     Building, ConsequenceClass, CpEntrySpec, CpSpec, FixationSpec, MembraneKind, MountingSystem,
     PairCoefficientsSpec, PanelArray, RailSectionSpec, RoofFace, RoofKind, ServiceLifeModel,
-    SiteParams, SnowExposure, SupportGridKind, TerrainCategory, WindZone,
+    SiteParams, SnowExposure, SupportDirection, SupportGridKind, TerrainCategory, WindZone,
 };
 use pv_statics::ballast::{
     AeroBallastTable, AeroPair, AeroZoneEntry, BallastProduct, PairCoefficients, RoofMembrane,
@@ -29,6 +29,7 @@ pub fn roof_zone(z: WindZone) -> RoofZone {
         WindZone::Verge => RoofZone::Verge,
         WindZone::Eave => RoofZone::Eave,
         WindZone::EaveCorner => RoofZone::EaveCorner,
+        WindZone::RidgeCorner => RoofZone::RidgeCorner,
     }
 }
 
@@ -40,6 +41,7 @@ pub fn wind_zone(z: RoofZone) -> WindZone {
         RoofZone::Verge => WindZone::Verge,
         RoofZone::Eave => WindZone::Eave,
         RoofZone::EaveCorner => WindZone::EaveCorner,
+        RoofZone::RidgeCorner => WindZone::RidgeCorner,
     }
 }
 
@@ -182,13 +184,22 @@ pub fn fixation(f: &FixationSpec) -> FixationResistance {
     }
 }
 
-/// Support grid of the statics (seam or rafter spacing) from the face covering.
+/// Step of the bottom-rail spacing on purlins when the corrugation pitch is not given, m.
+const PURLIN_STEP_M: f64 = 0.01;
+
+/// Support grid of the statics (seam, rafter or purlin spacing) from the face covering.
 #[must_use]
 pub fn support_grid(face: &RoofFace) -> Option<SupportGrid> {
     face.support_grid.map(|g| match g.kind {
         SupportGridKind::StandingSeam => SupportGrid::StandingSeam {
             seam_spacing_m: g.spacing_m,
         },
+        SupportGridKind::Rafters if g.direction == SupportDirection::Horizontal => {
+            SupportGrid::Purlins {
+                spacing_m: g.spacing_m,
+                step_m: g.crest_spacing_m.unwrap_or(PURLIN_STEP_M),
+            }
+        }
         SupportGridKind::Rafters => SupportGrid::Rafters {
             spacing_m: g.spacing_m,
         },

@@ -271,7 +271,8 @@
     "percent": "{value} %",
     "metres": "{value} m",
     "disclaimer": "Pre-dimensioning to SIA 261, to be validated before execution.",
-    "noArrays": "No array: the statics will appear once the roof is laid out."
+    "noArrays": "No array: the statics will appear once the roof is laid out.",
+    "bottomRailSpacing": "Base rail spacing"
   },
   "bom": {
     "title": "Bill of materials",
@@ -406,7 +407,8 @@
     "directions": {
       "upSlope": "Rafters (up the slope)",
       "horizontal": "Purlins (horizontal)"
-    }
+    },
+    "crestSpacing": "Corrugation pitch"
   },
   "obstacles": {
     "title": "Obstacles",
@@ -491,7 +493,8 @@
     "genericModule": "Generic module (dimensions only)",
     "noMountingHint": "Choose a module and a mounting system from the library to get the statics and the bill of materials.",
     "railLength": "Rail bar length",
-    "bottomSpacing": "Base rail spacing"
+    "bottomSpacing": "Base rail spacing",
+    "bottomSpacingStatics": "chosen by the statics (purlins)"
   },
   "site": {
     "title": "Site (statics, SIA 261)",

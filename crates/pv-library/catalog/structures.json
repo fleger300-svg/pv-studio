@@ -1,5 +1,5 @@
 {
- "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). Unverified until reviewed. No prices.",
+ "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. No prices.",
  "components": [
   {
    "id": "a9bca76b-2d35-8d8c-b524-dcf8bca05b07",
@@ -474,6 +474,54 @@
    }
   },
   {
+   "id": "56c01f55-308d-8609-910d-2a3f628907eb",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Stockschraube Climber Set M10x180",
+   "articleNo": "2003272",
+   "label": "K2 Systems Stockschraube Climber Set M10x180",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingPart",
+    "unitMassKg": 0.222,
+    "packQty": 1,
+    "kind": {
+     "kind": "fixation",
+     "capacity": {
+      "upliftKn": 3.89,
+      "pressureKn": 3.02,
+      "parallelKn": 0.55
+     }
+    }
+   }
+  },
+  {
+   "id": "71289747-bee0-8881-aa3c-b857341fc948",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Stockschraube Climber Set M10x200",
+   "articleNo": "2003273",
+   "label": "K2 Systems Stockschraube Climber Set M10x200",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingPart",
+    "unitMassKg": 0.235,
+    "packQty": 1,
+    "kind": {
+     "kind": "fixation",
+     "capacity": {
+      "upliftKn": 2.32,
+      "pressureKn": 1.81,
+      "parallelKn": 0.44
+     }
+    }
+   }
+  },
+  {
    "id": "017a6e78-ba06-864d-97b2-df1dff20e05a",
    "revision": 1,
    "manufacturer": "K2 Systems",
@@ -581,7 +629,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -723,7 +776,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -839,7 +897,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -981,7 +1044,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1097,7 +1165,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1239,7 +1312,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1355,7 +1433,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1497,7 +1580,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1634,7 +1722,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -1797,7 +1890,12 @@
       "rafters"
      ],
      "moduleLength": null,
-     "moduleWidth": null
+     "moduleWidth": null,
+     "coverings": [
+      "tiles",
+      "slates",
+      "other"
+     ]
     },
     "approval": null,
     "railOptions": [
@@ -2970,6 +3068,282 @@
     "railOptions": [
      "01930000-0000-7000-8000-00000000010f",
      "01930000-0000-7000-8000-000000000110"
+    ]
+   }
+  },
+  {
+   "id": "551a14f8-ffb8-8842-bf9a-b5637c1cbca1",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "SingleRail 36 Stockschraube M10x180 (67 mm in wood, waves 51 mm) 2 layers",
+   "articleNo": "",
+   "label": "K2 Systems SingleRail 36 Stockschraube M10x180 (67 mm in wood, waves 51 mm) 2 layers",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingSystem",
+    "structure": {
+     "kind": "crossRail",
+     "top_rail": "01930000-0000-7000-8000-000000000102",
+     "bottom_rail": "01930000-0000-7000-8000-000000000102",
+     "checked_fixation": "56c01f55-308d-8609-910d-2a3f628907eb"
+    },
+    "defaults": {
+     "boundaryUv": [],
+     "moduleGapUM": 0.02,
+     "moduleGapVM": 0.02,
+     "block": null,
+     "edgeSetbackM": 0,
+     "edgeSetbacks": [],
+     "obstacleClearanceM": 0.3,
+     "rowPitchM": null,
+     "anchor": "lowerLeft",
+     "expansionJoints": [],
+     "maxBlockLengthUM": 17.6,
+     "maxBlockLengthVM": 17.6,
+     "minDistanceToOtherArraysM": 0,
+     "rails": {
+      "layers": "two",
+      "perColumn": 2,
+      "topInsetM": 0.4,
+      "topOverhangM": 0.05,
+      "bottomSpacingM": 1,
+      "minSupportOverhangM": 0.06,
+      "spacingStepM": 0.01,
+      "bottomInsetM": 0.275,
+      "fixationEdgeM": 0.05,
+      "maxCantileverM": null
+     },
+     "pairedWith": null
+    },
+    "statics": {
+     "systemMassPerModuleKg": 6.4,
+     "loadedAreaM2": 10,
+     "psi0Snow": null,
+     "cp": {
+      "kind": "standard"
+     }
+    },
+    "parts": [
+     {
+      "part": "56c01f55-308d-8609-910d-2a3f628907eb",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000102",
+      "driver": {
+       "kind": "railBars",
+       "stock_length_m": 4.8,
+       "kerf_m": 0.01,
+       "layer": "top"
+      },
+      "per": 1
+     },
+     {
+      "part": "deb4d094-e8c3-82d1-9544-cb4e76fb9788",
+      "driver": {
+       "kind": "railJoint",
+       "stock_length_m": 4.8,
+       "layer": "top"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000102",
+      "driver": {
+       "kind": "railBars",
+       "stock_length_m": 4.8,
+       "kerf_m": 0.01,
+       "layer": "bottom"
+      },
+      "per": 1
+     },
+     {
+      "part": "deb4d094-e8c3-82d1-9544-cb4e76fb9788",
+      "driver": {
+       "kind": "railJoint",
+       "stock_length_m": 4.8,
+       "layer": "bottom"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000103",
+      "driver": {
+       "kind": "climber"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000104",
+      "driver": {
+       "kind": "topRailInnerJoint"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000105",
+      "driver": {
+       "kind": "topRailEnd"
+      },
+      "per": 1
+     }
+    ],
+    "compatibility": {
+     "supports": [
+      "rafters"
+     ],
+     "moduleLength": null,
+     "moduleWidth": null,
+     "coverings": [
+      "corrugatedFibreCement"
+     ]
+    },
+    "approval": null,
+    "railOptions": [
+     "01930000-0000-7000-8000-00000000010d"
+    ]
+   }
+  },
+  {
+   "id": "13311798-8849-8c4f-b1fd-b19988125d8d",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "SingleRail 36 Stockschraube M10x200 (40 mm in wood, waves 70 mm) 2 layers",
+   "articleNo": "",
+   "label": "K2 Systems SingleRail 36 Stockschraube M10x200 (40 mm in wood, waves 70 mm) 2 layers",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingSystem",
+    "structure": {
+     "kind": "crossRail",
+     "top_rail": "01930000-0000-7000-8000-000000000102",
+     "bottom_rail": "01930000-0000-7000-8000-000000000102",
+     "checked_fixation": "71289747-bee0-8881-aa3c-b857341fc948"
+    },
+    "defaults": {
+     "boundaryUv": [],
+     "moduleGapUM": 0.02,
+     "moduleGapVM": 0.02,
+     "block": null,
+     "edgeSetbackM": 0,
+     "edgeSetbacks": [],
+     "obstacleClearanceM": 0.3,
+     "rowPitchM": null,
+     "anchor": "lowerLeft",
+     "expansionJoints": [],
+     "maxBlockLengthUM": 17.6,
+     "maxBlockLengthVM": 17.6,
+     "minDistanceToOtherArraysM": 0,
+     "rails": {
+      "layers": "two",
+      "perColumn": 2,
+      "topInsetM": 0.4,
+      "topOverhangM": 0.05,
+      "bottomSpacingM": 1,
+      "minSupportOverhangM": 0.06,
+      "spacingStepM": 0.01,
+      "bottomInsetM": 0.275,
+      "fixationEdgeM": 0.05,
+      "maxCantileverM": null
+     },
+     "pairedWith": null
+    },
+    "statics": {
+     "systemMassPerModuleKg": 6.4,
+     "loadedAreaM2": 10,
+     "psi0Snow": null,
+     "cp": {
+      "kind": "standard"
+     }
+    },
+    "parts": [
+     {
+      "part": "71289747-bee0-8881-aa3c-b857341fc948",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000102",
+      "driver": {
+       "kind": "railBars",
+       "stock_length_m": 4.8,
+       "kerf_m": 0.01,
+       "layer": "top"
+      },
+      "per": 1
+     },
+     {
+      "part": "deb4d094-e8c3-82d1-9544-cb4e76fb9788",
+      "driver": {
+       "kind": "railJoint",
+       "stock_length_m": 4.8,
+       "layer": "top"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000102",
+      "driver": {
+       "kind": "railBars",
+       "stock_length_m": 4.8,
+       "kerf_m": 0.01,
+       "layer": "bottom"
+      },
+      "per": 1
+     },
+     {
+      "part": "deb4d094-e8c3-82d1-9544-cb4e76fb9788",
+      "driver": {
+       "kind": "railJoint",
+       "stock_length_m": 4.8,
+       "layer": "bottom"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000103",
+      "driver": {
+       "kind": "climber"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000104",
+      "driver": {
+       "kind": "topRailInnerJoint"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000105",
+      "driver": {
+       "kind": "topRailEnd"
+      },
+      "per": 1
+     }
+    ],
+    "compatibility": {
+     "supports": [
+      "rafters"
+     ],
+     "moduleLength": null,
+     "moduleWidth": null,
+     "coverings": [
+      "corrugatedFibreCement"
+     ]
+    },
+    "approval": null,
+    "railOptions": [
+     "01930000-0000-7000-8000-00000000010d"
     ]
    }
   }

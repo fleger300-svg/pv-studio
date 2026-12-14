@@ -341,6 +341,7 @@ const SEAMS: SupportGridSpec = SupportGridSpec {
     origin_m: 0.0,
     spacing_m: 0.6,
     direction: crate::SupportDirection::UpSlope,
+    crest_spacing_m: None,
 };
 
 /// A Swiss Plateau order of magnitude: 500 m, q_p0 = 1.1 kN/m², 50 years, CC2.

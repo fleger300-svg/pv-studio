@@ -1313,6 +1313,7 @@ mod tests {
             origin_m: 0.12,
             spacing_m: 0.6,
             direction: pv_model::SupportDirection::UpSlope,
+            crest_spacing_m: None,
         });
         p.roof_faces[0].covering = Some(pv_model::RoofCovering::StandingSeam);
         let a = &mut p.arrays[0];

@@ -63,6 +63,7 @@ fn rail_system(
         bottom_rail_spacing_m: spec.bottom_spacing_m,
         support_grid: grid,
         actual_fixation_spacing_m: None,
+        actual_bottom_rail_spacing_m: None,
         fixation: rails.fixation.as_ref().map(fixation),
         single_layer,
     };
@@ -99,10 +100,46 @@ impl Derived for Descent {
         // Only read then (dynamic dependency): on standing seams, moving modules does not
         // touch the descent.
         system.actual_fixation_spacing_m = match grid {
-            SupportGrid::Rafters { .. } => largest_fixation_spacing(&*ctx.get::<Hardware>(i)?),
+            SupportGrid::Rafters { .. } | SupportGrid::Purlins { .. } => {
+                largest_fixation_spacing(&*ctx.get::<Hardware>(i)?)
+            }
             SupportGrid::StandingSeam { .. } => None,
         };
+        // Purlins: every zone is checked at the spacing laid out for the whole field (read
+        // only there: dynamic dependency).
+        if matches!(grid, SupportGrid::Purlins { .. }) {
+            system.actual_bottom_rail_spacing_m = *ctx.get::<BottomRailSpacing>(i)?;
+        }
         descend_zones(ctx, i, &system).map(Some)
+    }
+}
+
+kind!(
+    /// On purlins (two rail layers), the bottom-rail spacing the statics allow over the
+    /// field's zones (the smallest, from its most loaded zone); the layout uses it. `None`
+    /// elsewhere, and when the statics cannot be computed (the field's own spacing is laid
+    /// out and the statics panel reports why).
+    BottomRailSpacing,
+    "array.bottom_rail_spacing",
+    Option<f64>
+);
+
+impl Derived for BottomRailSpacing {
+    fn compute(ctx: &mut Ctx<'_>, i: Instance) -> Result<Option<f64>, GraphError> {
+        array_of(i)?;
+        let Ok(Some((system, SupportGrid::Purlins { .. }))) = rail_system(ctx, i) else {
+            return Ok(None);
+        };
+        if system.single_layer {
+            return Ok(None);
+        }
+        let Ok(zones) = descend_zones(ctx, i, &system) else {
+            return Ok(None);
+        };
+        Ok(zones
+            .iter()
+            .filter_map(|z| z.result.bottom_rail_spacing.as_ref().map(|s| s.value))
+            .reduce(f64::min))
     }
 }
 

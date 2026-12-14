@@ -7,6 +7,7 @@ const result: FieldStaticsResult_Serialize = {
   decisions: [{ zone: 'interior', fixationSpacingM: 0.6, maxUtilisation: 0.4 }],
   fixations: 10,
   climbers: 12,
+  bottomRailSpacingM: null,
   ballastBlocks: null,
   maxUtilisation: 0.4,
   ok: true,
