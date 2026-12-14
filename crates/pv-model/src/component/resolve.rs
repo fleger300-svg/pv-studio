@@ -190,14 +190,26 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
             let fixation = checked_fixation
                 .map(|id| -> Result<_, CommandError> {
                     let (c, p) = find_part(lookup, id)?;
+                    // A fixation made of several fasteners (K2 MultiRail: 3 screws per short
+                    // rail): the system counts them per fixation, and they share its force.
+                    let n = spec
+                        .parts
+                        .iter()
+                        .find(|r| r.part == id && r.driver == Driver::Fixation)
+                        .map_or(1, |r| r.per.max(1));
+                    let k = f64::from(n);
                     match p.kind {
                         PartKind::Fixation {
                             capacity: Some(cap),
                         } => Ok(FixationSpec {
-                            name: c.label.clone(),
-                            uplift_kn: cap.uplift_kn,
-                            pressure_kn: cap.pressure_kn,
-                            parallel_kn: cap.parallel_kn,
+                            name: if n == 1 {
+                                c.label.clone()
+                            } else {
+                                format!("{n} × {}", c.label)
+                            },
+                            uplift_kn: k * cap.uplift_kn,
+                            pressure_kn: k * cap.pressure_kn,
+                            parallel_kn: k * cap.parallel_kn,
                             combined: cap.combined,
                         }),
                         _ => Err(c

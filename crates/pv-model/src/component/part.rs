@@ -107,7 +107,11 @@ impl PartSpec {
     pub fn accepts(&self, driver: &Driver) -> bool {
         match driver {
             // Accessories counted per fixation or crossing (wood screws, nuts, flashings).
-            Driver::Fixation => matches!(self.kind, PartKind::Fixation { .. } | PartKind::Other),
+            // Also a short rail under each fixation (K2 MultiRail).
+            Driver::Fixation => matches!(
+                self.kind,
+                PartKind::Fixation { .. } | PartKind::Rail { .. } | PartKind::Other
+            ),
             Driver::Climber => matches!(self.kind, PartKind::Climber | PartKind::Other),
             Driver::TopRailEnd | Driver::TopRailInnerJoint => {
                 matches!(self.kind, PartKind::Clamp { .. })

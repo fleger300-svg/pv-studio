@@ -133,6 +133,7 @@ pub fn k2_rails() -> CrossRailSpec {
         bottom_inset_m: 0.275,
         fixation_edge_m: 0.03,
         max_cantilever_m: Some(0.485),
+        at_clamps: false,
     }
 }
 

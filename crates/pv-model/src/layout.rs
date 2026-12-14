@@ -175,6 +175,11 @@ pub struct CrossRailSpec {
     /// Maximum bottom-rail cantilever beyond the outer fixation, m.
     #[specta(optional)]
     pub max_cantilever_m: Option<f64>,
+    /// Short rails screwed to the roof under each module clamp (K2 MultiRail, one layer):
+    /// the fixations are the clamp points, not a support grid, and there are no rail bars.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub at_clamps: bool,
 }
 
 impl CrossRailSpec {
@@ -193,6 +198,7 @@ impl CrossRailSpec {
             bottom_inset_m: 0.275,
             fixation_edge_m: 0.03,
             max_cantilever_m: Some(0.485),
+            at_clamps: false,
         }
     }
 }

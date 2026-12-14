@@ -25,7 +25,9 @@ impl Derived for Hardware {
         let modules = ctx.get::<ModulesIn>(i)?;
         // Only rafter grids depend on the statics (dynamic dependency).
         let every = match face.support_grid.map(|g| g.kind) {
-            Some(pv_model::SupportGridKind::Rafters) if array.layout.rails.is_some() => {
+            Some(pv_model::SupportGridKind::Rafters)
+                if array.layout.rails.is_some_and(|r| !r.at_clamps) =>
+            {
                 *ctx.get::<super::descent::FixationEvery>(i)?
             }
             _ => 1,

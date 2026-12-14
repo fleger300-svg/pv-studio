@@ -10,7 +10,9 @@ use crate::grid::{
     fill, fill_east_west, place_fixed, Cell, EastWestSpec, GridSpec, Placement, Region, Search,
 };
 use crate::joints::JointRules;
-use crate::rails::{cross_rails, fixations, CrossRailParams, Fixations, RailLayout};
+use crate::rails::{
+    clamp_fixations, cross_rails, fixations, CrossRailParams, Fixations, RailLayout,
+};
 use crate::roof::RoofOutline;
 use crate::setbacks::{BuildableArea, SetbackRules};
 use crate::supports::{SupportKind, SupportLines};
@@ -350,13 +352,25 @@ pub fn hardware(
         std::mem::swap(&mut spec.gap_u, &mut spec.gap_v);
     }
     let mut rails = cross_rails(&cells, &spec, &structure, &params);
-    let mut fixations = support_lines(face).map(|lines| {
-        let every = match lines.kind {
-            SupportKind::Rafters => fixation_every,
-            SupportKind::StandingSeam => 1,
-        };
-        fixations(&rails, &lines, edge, cantilever, every)
-    });
+    let at_clamps = array.layout.rails.is_some_and(|r| r.at_clamps)
+        && params.layers == pv_model::RailLayers::One;
+    let mut fixations = if at_clamps {
+        // Short rails under the clamps: the fixations follow the modules, not a grid.
+        Some(clamp_fixations(
+            &rails,
+            spec.pitch_u(),
+            spec.gap_u,
+            params.top_overhang_m,
+        ))
+    } else {
+        support_lines(face).map(|lines| {
+            let every = match lines.kind {
+                SupportKind::Rafters => fixation_every,
+                SupportKind::StandingSeam => 1,
+            };
+            fixations(&rails, &lines, edge, cantilever, every)
+        })
+    };
     if turned {
         rails = rails.transposed();
         fixations = fixations.map(Fixations::transposed);

@@ -47,15 +47,26 @@ fn rail_system(
         return Ok(None);
     };
     let face = ctx.get::<FaceIn>(Instance::Face(array.roof_face_id))?;
-    let grid = support_grid(&face)
-        .ok_or_else(|| GraphError::from(CommandError::new(keys::STATICS_NO_SUPPORT_GRID)))?;
     let single_layer = spec.layers == RailLayers::One;
     let (footprint_u, footprint_v) = array.half_footprint();
     // Width carried by one module-carrying rail: the module dimension across it, shared by
     // the rails of a module. Module-carrying rails run along `v` (two layers) or `u` (one
     // layer); on purlins the pattern is turned a quarter, so the other way.
     let along_v = single_layer == pv_layout::model::is_turned(&face);
-    let across = if along_v { footprint_u } else { footprint_v };
+    let (across, along) = if along_v {
+        (footprint_u, footprint_v)
+    } else {
+        (footprint_v, footprint_u)
+    };
+    // Short rails under the clamps: one fixation per clamp, a module apart.
+    let grid = if spec.at_clamps && single_layer {
+        SupportGrid::Clamps {
+            pitch_m: 2.0 * along,
+        }
+    } else {
+        support_grid(&face)
+            .ok_or_else(|| GraphError::from(CommandError::new(keys::STATICS_NO_SUPPORT_GRID)))?
+    };
     let system = CrossRailSystem {
         top_rail: rail_section(&rails.top_rail),
         bottom_rail: rail_section(&rails.bottom_rail),
@@ -103,7 +114,7 @@ impl Derived for Descent {
             SupportGrid::Rafters { .. } | SupportGrid::Purlins { .. } => {
                 largest_fixation_spacing(&*ctx.get::<Hardware>(i)?)
             }
-            SupportGrid::StandingSeam { .. } => None,
+            SupportGrid::StandingSeam { .. } | SupportGrid::Clamps { .. } => None,
         };
         // Purlins: every zone is checked at the spacing laid out for the whole field (read
         // only there: dynamic dependency).

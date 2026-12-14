@@ -425,6 +425,32 @@ impl Fixations {
     }
 }
 
+/// Fixations of one-layer rails at the module clamps (K2 MultiRail: a short rail screwed to
+/// the roof under each clamp): on each rail, at both outer module edges and at every joint
+/// between its modules. `pitch_m` is the module pitch along the rails (footprint + gap).
+#[must_use]
+pub fn clamp_fixations(rails: &RailLayout, pitch_m: f64, gap_m: f64, overhang_m: f64) -> Fixations {
+    let positions = rails
+        .bottom
+        .iter()
+        .zip(&rails.bottom_modules)
+        .map(|(rail, &n)| {
+            let lo = rail.start.u.min(rail.end.u) + overhang_m;
+            (0..=n)
+                .map(|k| match k {
+                    0 => lo,
+                    k if k == n => lo + f64::from(k) * pitch_m - gap_m,
+                    k => lo + f64::from(k) * pitch_m - gap_m / 2.0,
+                })
+                .collect()
+        })
+        .collect();
+    Fixations {
+        bottom: rails.bottom.clone(),
+        positions,
+    }
+}
+
 /// Places the fixations of each bottom rail on every support line under it, keeping
 /// `min_edge_m` from the rail ends. With `max_cantilever_m` (K2: « longueur maximale en
 /// porte-à-faux » of the bottom rail), a rail end further than that from its outer

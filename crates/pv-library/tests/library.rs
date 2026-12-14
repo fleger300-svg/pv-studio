@@ -277,6 +277,7 @@ fn search_filters_on_generated_columns() {
             "K2 BasicRail 22; 2.40 m",
             "K2 BasicRail 22; 4.80 m",
             "K2 BasicRail 22; 5.95 m",
+            "K2 Systems MultiRail 15",
             "SingleRail 36; 2.40 m",
             "SingleRail 36; 4.80 m"
         ]

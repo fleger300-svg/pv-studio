@@ -134,6 +134,11 @@ pub enum SupportGrid {
     /// rails): the largest multiple of `step_m` (the corrugation pitch: the bolts go through
     /// the crests) that the top rail, the bottom rail and the fixation allow.
     Purlins { spacing_m: f64, step_m: f64 },
+    /// Short rails screwed to the sheet under each module clamp (K2 MultiRail, one layer):
+    /// one fixation per clamp, `pitch_m` apart (the module dimension along the rails, so
+    /// that a fixation carries half a module each side, as K2 Base counts it). The short
+    /// rails do not span and are not checked in bending.
+    Clamps { pitch_m: f64 },
 }
 
 /// Design resistance of one fixation [kN].
@@ -350,7 +355,10 @@ pub fn descend(
     } else {
         SUPPORT_REACTION_FACTOR
     };
-    let kappa_fix = if system.single_layer {
+    let at_clamps = matches!(system.support_grid, SupportGrid::Clamps { .. });
+    let kappa_fix = if at_clamps {
+        1.0
+    } else if system.single_layer {
         ONE_LAYER_FIXATION_FACTOR
     } else {
         kappa
@@ -424,17 +432,22 @@ pub fn descend(
             spacing_m,
             "Hanger bolt at every purlin crossed by the bottom rails".to_string(),
         ),
+        SupportGrid::Clamps { pitch_m } => (
+            pitch_m,
+            "Short rail under each module clamp".to_string(),
+        ),
     };
     let fixation_spacing = Traced::new("s_fix", spacing, Unit::Metre)
         .formula("s_fix from support grid and L_max")
         .input_from(&free.max_span)
         .assume("statics.assumption.descent.fixation_grid", rule);
     let s_fix = system.actual_fixation_spacing_m.unwrap_or(spacing);
+    // Short rails under the clamps carry no span.
     let mut bottom_rail = rail_check(
         &system.bottom_rail,
         BeamScheme::SimpleSpan,
         bottom_width,
-        s_fix,
+        if at_clamps { 0.0 } else { s_fix },
         loads,
         false,
         fixation_limit,
@@ -443,6 +456,12 @@ pub fn descend(
         bottom_rail.max_span = bottom_rail.max_span.assume(
             "statics.assumption.descent.standing_seam",
             "Not governing: one clamp per seam",
+        );
+    }
+    if at_clamps {
+        bottom_rail.max_span = bottom_rail.max_span.assume(
+            "statics.assumption.descent.at_clamps",
+            "Not governing: a short rail under each clamp, no span",
         );
     }
 
@@ -454,7 +473,9 @@ pub fn descend(
         .input("s_fix", s_fix, Unit::Metre)
         .assume(
             "statics.assumption.descent.reaction_factor",
-            if system.single_layer {
+            if at_clamps {
+                "κ = 1.0: one short rail per clamp, carrying half a module on each side (K2 Base, MultiRail)"
+            } else if system.single_layer {
                 "κ = 1.1: one-layer rail continuous over its fixations, s_top = tributary width of the rail, calibrated on K2 Base"
             } else {
                 "κ = 1.05: reaction of the continuous top rail, calibrated on K2 Base"
@@ -712,6 +733,62 @@ mod tests {
         );
         let eta = r.fixation_check.unwrap().perpendicular_utilisation.value;
         assert!((eta - 0.761).abs() < 0.005, "{eta}");
+    }
+
+    /// K2 Base report Ström (La Chaux-de-Fonds, 27.10.2026): K2 MultiRail 15 under each
+    /// clamp, 3 screws 6x25 each (1.11 kN uplift, 0.95 kN shear per screw), steel sheet
+    /// 0.80 mm, modules 1722 × 1134 clamped on the long edges, two clamps per edge. K2, per
+    /// clamp: 5.948 kN pressure, −2.976 kN uplift in the ridge corner; screws 90.0 % there,
+    /// 38.3 % in the interior (−1.259 kN).
+    #[test]
+    fn multirail_under_each_clamp_matches_k2_base() {
+        let loads = |uplift: f64| ZoneSurfaceLoads {
+            uls_pressure_perp: 6.092,
+            uls_pressure_par: 0.533,
+            uls_uplift_perp: uplift,
+            uls_uplift_par: 0.009,
+            sls_pressure_perp: 4.073,
+            sls_pressure_par: 0.356,
+            sls_uplift_perp: uplift / 1.5,
+            sls_uplift_par: 0.010,
+        };
+        let multirail = RailSection {
+            name: "K2 MultiRail".into(),
+            area_cm2: 2.16,
+            iy_cm4: 2.66,
+            iz_cm4: 4.74,
+            wy_cm3: 1.65,
+            wz_cm3: 2.43,
+            ..RailSection::k2_single_rail_36()
+        };
+        let system = CrossRailSystem {
+            top_rail: multirail.clone(),
+            bottom_rail: multirail,
+            top_rail_tributary_width_m: 1.722 / 2.0,
+            bottom_rail_spacing_m: 1.0,
+            support_grid: SupportGrid::Clamps { pitch_m: 1.134 },
+            actual_fixation_spacing_m: None,
+            actual_bottom_rail_spacing_m: None,
+            fixation: Some(FixationResistance {
+                name: "3 × screw 6x25".into(),
+                uplift_kn: 3.0 * 1.11,
+                pressure_kn: 3.0 * 1.11,
+                parallel_kn: 3.0 * 0.95,
+                combined: true,
+            }),
+            single_layer: true,
+        };
+        for (uplift, force, k2) in [(-3.048, -2.976, 0.900), (-1.289, -1.259, 0.383)] {
+            let r = descend(&system, &loads(uplift)).unwrap();
+            assert!((r.fixation_spacing.value - 1.134).abs() < 1e-9);
+            let f = &r.fixation_forces;
+            assert!((f.uls_pressure_perp - 5.948).abs() < 2e-3, "{}", f.uls_pressure_perp);
+            assert!((f.uls_uplift_perp - force).abs() < 2e-3, "{}", f.uls_uplift_perp);
+            let eta = r.fixation_check.unwrap().perpendicular_utilisation.value;
+            assert!((eta - k2).abs() < 0.006, "{eta} vs {k2}");
+            // The short rails carry no span.
+            assert!(r.bottom_rail.bending_utilisation.value.abs() < 1e-12);
+        }
     }
 
     /// K2 Base report Schär (Safenwil, 20.10.2026): corrugated roof on wooden purlins every

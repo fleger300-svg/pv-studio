@@ -1,5 +1,5 @@
 {
- "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight 3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. No prices.",
+ "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight 3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). K2 MultiRail 15 under each clamp (trapezoidal steel sheet 0.80 mm): K2 Base report Ström (gen_multirail.py). Unverified until reviewed. No prices.",
  "components": [
   {
    "id": "a9bca76b-2d35-8d8c-b524-dcf8bca05b07",
@@ -517,6 +517,63 @@
       "upliftKn": 2.32,
       "pressureKn": 1.81,
       "parallelKn": 0.44
+     }
+    }
+   }
+  },
+  {
+   "id": "b09f92ee-a93c-8e6d-b360-add2230f6e05",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "MultiRail 15",
+   "articleNo": "2004868",
+   "label": "K2 Systems MultiRail 15",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingPart",
+    "unitMassKg": 0.0887,
+    "packQty": 1,
+    "kind": {
+     "kind": "rail",
+     "stock_length_m": 0.15,
+     "section": {
+      "name": "K2 MultiRail",
+      "areaCm2": 2.16,
+      "iyCm4": 2.66,
+      "izCm4": 4.74,
+      "wyCm3": 1.65,
+      "wzCm3": 2.43,
+      "f0Mpa": 200.0,
+      "gammaM1": 1.1,
+      "eMpa": 70000.0,
+      "deflectionLimitM": 0.011925
+     }
+    }
+   }
+  },
+  {
+   "id": "13017839-8433-8fd2-ae95-2d2b4b78742b",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Thread-forming metal screw 6x25, steel 0.80 mm",
+   "articleNo": "1005207",
+   "label": "K2 Systems Thread-forming metal screw 6x25, steel 0.80 mm",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingPart",
+    "unitMassKg": 0.006,
+    "packQty": 1,
+    "kind": {
+     "kind": "fixation",
+     "capacity": {
+      "upliftKn": 1.11,
+      "pressureKn": 1.11,
+      "parallelKn": 0.95,
+      "combined": true
      }
     }
    }
@@ -3345,6 +3402,105 @@
     "railOptions": [
      "01930000-0000-7000-8000-00000000010d"
     ]
+   }
+  },
+  {
+   "id": "be88b524-06bb-87a1-a909-72d5893032a1",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "MultiRail 15, steel 0.80 mm",
+   "articleNo": "",
+   "label": "K2 Systems MultiRail 15, steel 0.80 mm",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingSystem",
+    "structure": {
+     "kind": "crossRail",
+     "top_rail": "b09f92ee-a93c-8e6d-b360-add2230f6e05",
+     "bottom_rail": "b09f92ee-a93c-8e6d-b360-add2230f6e05",
+     "checked_fixation": "13017839-8433-8fd2-ae95-2d2b4b78742b"
+    },
+    "defaults": {
+     "boundaryUv": [],
+     "moduleGapUM": 0.02,
+     "moduleGapVM": 0.02,
+     "block": null,
+     "edgeSetbackM": 0,
+     "edgeSetbacks": [],
+     "obstacleClearanceM": 0.3,
+     "rowPitchM": null,
+     "anchor": "lowerLeft",
+     "expansionJoints": [],
+     "maxBlockLengthUM": null,
+     "maxBlockLengthVM": null,
+     "minDistanceToOtherArraysM": 0,
+     "rails": {
+      "layers": "one",
+      "perColumn": 2,
+      "topInsetM": 0.4,
+      "topOverhangM": 0.0,
+      "bottomSpacingM": 1,
+      "minSupportOverhangM": 0.06,
+      "spacingStepM": 0.01,
+      "bottomInsetM": 0.275,
+      "fixationEdgeM": 0.0,
+      "maxCantileverM": null,
+      "atClamps": true
+     },
+     "pairedWith": null
+    },
+    "statics": {
+     "systemMassPerModuleKg": 0.7,
+     "loadedAreaM2": 10,
+     "psi0Snow": null,
+     "cp": {
+      "kind": "standard"
+     }
+    },
+    "parts": [
+     {
+      "part": "b09f92ee-a93c-8e6d-b360-add2230f6e05",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 1
+     },
+     {
+      "part": "13017839-8433-8fd2-ae95-2d2b4b78742b",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 3
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000104",
+      "driver": {
+       "kind": "topRailInnerJoint"
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000105",
+      "driver": {
+       "kind": "topRailEnd"
+      },
+      "per": 1
+     }
+    ],
+    "compatibility": {
+     "supports": [
+      "rafters"
+     ],
+     "moduleLength": null,
+     "moduleWidth": null,
+     "coverings": [
+      "trapezoidalSheet"
+     ]
+    },
+    "approval": null,
+    "railOptions": []
    }
   }
  ]

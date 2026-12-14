@@ -34,6 +34,19 @@ CLAMP_MC = seed(0x0104)
 CLAMP_EC = seed(0x0105)
 
 
+ABOUT = (
+    "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as "
+    "printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight "
+    "3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 "
+    "reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt "
+    "approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). "
+    "K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and "
+    "quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). K2 "
+    "MultiRail 15 under each clamp (trapezoidal steel sheet 0.80 mm): K2 Base report Ström "
+    "(gen_multirail.py). Unverified until reviewed. No prices."
+)
+
+
 def fixed_id(name):
     b = bytearray(hashlib.sha256(("pv-studio catalogue " + name).encode()).digest()[:16])
     b[6] = (b[6] & 0x0F) | 0x80  # version 8
@@ -180,15 +193,7 @@ def main():
     parts = [c for c in kept if c["spec"]["family"] != "mountingSystem"]
     others = [c for c in kept if c["spec"]["family"] == "mountingSystem"]
     data["components"] = parts + new + others + systems
-    data["_about"] = (
-        "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as "
-        "printed in K2 Base reports, quantity rules checked on 112 roof zones. K2 BasicRail 22 on "
-        "BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, "
-        "quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger "
-        "bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 "
-        "Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. "
-        "No prices."
-    )
+    data["_about"] = ABOUT
     PATH.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(new)} parts, {len(systems)} systems")
 
