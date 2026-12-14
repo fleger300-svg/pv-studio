@@ -170,7 +170,7 @@ fn design_figures(project: &Project) -> VariantFigures {
 /// only meaningful for the open project (`with_quote`).
 fn figures(app: &AppHandle, project: &Project, with_quote: bool) -> VariantFigures {
     let mut f = design_figures(project);
-    if let Ok(y) = simulate(project, &SimulationAssumptions::default()) {
+    if let Ok(y) = simulate(project, &SimulationAssumptions::of(project)) {
         f.yield_kwh = Some(y.ac_energy_kwh);
         f.specific_yield = Some(y.specific_yield);
         f.performance_ratio = Some(y.performance_ratio);

@@ -219,6 +219,9 @@
       "unknown": "Cette variante n’existe plus dans le projet.",
       "active": "La variante en cours ne peut pas être supprimée : ouvrez d’abord une autre variante.",
       "nameEmpty": "Donnez un nom à la variante."
+    },
+    "assumptions": {
+      "invalid": "Valeur invalide des hypothèses de simulation : {field}."
     }
   },
   "hud": {
@@ -2127,5 +2130,24 @@
     "zone_ridge_corner": "Angle (faîte)",
     "topRail": "rail haut",
     "bottomRail": "rail de base"
+  },
+  "assumptions": {
+    "title": "Hypothèses de simulation",
+    "changed": "{count, plural, one {# valeur modifiée} other {# valeurs modifiées}}",
+    "hint": "Valeurs propres à ce projet (et à sa variante). Les valeurs par défaut sont celles de PV Studio, calées sur PV*SOL (119 projets). Une production déjà affichée est recalculée.",
+    "reset": "Revenir aux valeurs par défaut",
+    "fields": {
+      "albedo": "Albédo",
+      "soilingLoss": "Salissure",
+      "mismatchLoss": "Mismatch des modules",
+      "dcCableLoss": "Pertes câbles DC (forfait)",
+      "computedCables": "Pertes câbles DC calculées depuis le câblage (sinon le forfait)",
+      "uRoof": "Échange thermique, toit incliné",
+      "uFree": "Échange thermique, rangées libres",
+      "iamB0": "Réflexion (IAM ASHRAE b₀)",
+      "iamDiffuse": "Réflexion du diffus",
+      "lowLightA": "Faible éclairement (a)",
+      "defaultInverterEfficiency": "Rendement de l'onduleur générique"
+    }
   }
 }

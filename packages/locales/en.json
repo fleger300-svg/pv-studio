@@ -219,6 +219,9 @@
       "unknown": "This variant no longer exists in the project.",
       "active": "The variant being edited cannot be deleted: open another variant first.",
       "nameEmpty": "Give the variant a name."
+    },
+    "assumptions": {
+      "invalid": "Invalid simulation assumption: {field}."
     }
   },
   "hud": {
@@ -2127,5 +2130,24 @@
     "zone_ridge_corner": "Corner (ridge)",
     "topRail": "top rail",
     "bottomRail": "base rail"
+  },
+  "assumptions": {
+    "title": "Simulation assumptions",
+    "changed": "{count, plural, one {# value changed} other {# values changed}}",
+    "hint": "Values of this project (and its variant). The defaults are PV Studio's, calibrated on PV*SOL (119 projects). A yield already shown is simulated again.",
+    "reset": "Back to the defaults",
+    "fields": {
+      "albedo": "Albedo",
+      "soilingLoss": "Soiling",
+      "mismatchLoss": "Module mismatch",
+      "dcCableLoss": "DC cable loss (flat)",
+      "computedCables": "DC cable loss computed from the cabling (else the flat rate)",
+      "uRoof": "Heat loss factor, pitched roof",
+      "uFree": "Heat loss factor, free-standing rows",
+      "iamB0": "Reflection (IAM ASHRAE b₀)",
+      "iamDiffuse": "Reflection of the diffuse",
+      "lowLightA": "Low light (a)",
+      "defaultInverterEfficiency": "Efficiency of the generic inverter"
+    }
   }
 }

@@ -69,6 +69,7 @@ impl Builder {
                 consumption: crate::consumption::Consumption::default(),
                 quote: crate::quote::QuoteSettings::default(),
                 quick: crate::quick::QuickDesign::default(),
+                assumptions: crate::assumptions::Assumptions::default(),
             },
         }
     }

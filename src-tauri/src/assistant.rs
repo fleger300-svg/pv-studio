@@ -68,7 +68,7 @@ impl ProposalFigures {
                 .unwrap_or(0.0);
             kwp += wp * n as f64 / 1000.0;
         }
-        let yield_kwh = pv_solar::simulate(p, &pv_solar::SimulationAssumptions::default())
+        let yield_kwh = pv_solar::simulate(p, &pv_solar::SimulationAssumptions::of(p))
             .ok()
             .map(|r| r.ac_energy_kwh.round());
         Self {
@@ -623,7 +623,10 @@ fn run_tool(
             state.with(|s| Ok((to_value(&pv_pipeline::health(s.project(), &fields)), false)))
         }
         "simulate_yield" => state.with(|s| {
-            let r = pv_solar::simulate(s.project(), &pv_solar::SimulationAssumptions::default());
+            let r = pv_solar::simulate(
+                s.project(),
+                &pv_solar::SimulationAssumptions::of(s.project()),
+            );
             Ok((
                 match r {
                     Ok(r) => to_value(&r),

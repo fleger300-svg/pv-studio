@@ -43,7 +43,7 @@ pub async fn surroundings_view(
 pub async fn roof_shading(state: State<'_, AppState>) -> Result<RoofShadingMap, CommandError> {
     let project = state.with(|store| Ok(store.project().clone()))?;
     tauri::async_runtime::spawn_blocking(move || {
-        roof_map(&project, SimulationAssumptions::default().albedo).map_err(not_simulated)
+        roof_map(&project, project.assumptions.albedo).map_err(not_simulated)
     })
     .await
     .map_err(|e| CommandError::new(keys::STATICS_INTERNAL).with_text("detail", e.to_string()))?
@@ -56,7 +56,7 @@ pub async fn roof_shading(state: State<'_, AppState>) -> Result<RoofShadingMap, 
 pub async fn module_shading(state: State<'_, AppState>) -> Result<ShadingMap, CommandError> {
     let project = state.with(|store| Ok(store.project().clone()))?;
     tauri::async_runtime::spawn_blocking(move || {
-        shading_of(&project, SimulationAssumptions::default().albedo).map_err(not_simulated)
+        shading_of(&project, project.assumptions.albedo).map_err(not_simulated)
     })
     .await
     .map_err(|e| CommandError::new(keys::STATICS_INTERNAL).with_text("detail", e.to_string()))?
@@ -70,7 +70,7 @@ pub async fn simulate_yield(state: State<'_, AppState>) -> Result<YieldReport, C
     // A year of hourly steps over a few hundred modules: well under a second, off the
     // store lock.
     tauri::async_runtime::spawn_blocking(move || {
-        simulate(&project, &SimulationAssumptions::default()).map_err(not_simulated)
+        simulate(&project, &SimulationAssumptions::of(&project)).map_err(not_simulated)
     })
     .await
     .map_err(|e| CommandError::new(keys::STATICS_INTERNAL).with_text("detail", e.to_string()))?

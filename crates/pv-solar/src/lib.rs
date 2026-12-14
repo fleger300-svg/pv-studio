@@ -61,23 +61,35 @@ pub struct SimulationAssumptions {
 }
 
 impl Default for SimulationAssumptions {
+    /// PV Studio's defaults ([`pv_model::Assumptions::default`]).
     fn default() -> Self {
+        Self::from(&pv_model::Assumptions::default())
+    }
+}
+
+impl From<&pv_model::Assumptions> for SimulationAssumptions {
+    fn from(a: &pv_model::Assumptions) -> Self {
         Self {
-            albedo: 0.2,
-            // Calibrated on PV*SOL over the 119 completely imported projects of the corpus
-            // (same weather, M10): median reflection gap 0.0 pt, temperature −0.05 pt, low
-            // light 0.0 pt (`iam_b0`, `iam_diffuse`, `u_roof`, `low_light_a`).
-            iam_b0: 0.03,
-            iam_diffuse: 0.97,
-            soiling_loss: 0.02,
-            mismatch_loss: 0.01,
-            dc_cable_loss: 0.01,
-            computed_cables: true,
-            u_roof: 27.5,
-            u_free: 29.0,
-            low_light_a: 0.0275,
-            default_inverter_efficiency: 0.96,
+            albedo: a.albedo,
+            iam_b0: a.iam_b0,
+            iam_diffuse: a.iam_diffuse,
+            soiling_loss: a.soiling_loss,
+            mismatch_loss: a.mismatch_loss,
+            dc_cable_loss: a.dc_cable_loss,
+            computed_cables: a.computed_cables,
+            u_roof: a.u_roof,
+            u_free: a.u_free,
+            low_light_a: a.low_light_a,
+            default_inverter_efficiency: a.default_inverter_efficiency,
         }
+    }
+}
+
+impl SimulationAssumptions {
+    /// The assumptions set in `project`.
+    #[must_use]
+    pub fn of(project: &Project) -> Self {
+        Self::from(&project.assumptions)
     }
 }
 

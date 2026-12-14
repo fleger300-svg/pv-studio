@@ -9,6 +9,7 @@
 //! This crate has no dependency on Tauri or on storage.
 
 pub mod article;
+pub mod assumptions;
 pub mod command;
 pub mod component;
 pub mod consumption;
@@ -31,6 +32,7 @@ pub mod weather;
 pub mod wiring;
 
 pub use article::Article;
+pub use assumptions::Assumptions;
 pub use command::{ChangeSet, Command, CommandError, ErrorParam, ModulePosition, ModuleSlot};
 pub use component::{Component, ComponentSnapshot, ComponentSpec};
 pub use consumption::{

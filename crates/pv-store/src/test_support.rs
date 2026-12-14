@@ -142,5 +142,6 @@ pub fn fixture_project() -> Project {
         consumption: pv_model::Consumption::default(),
         quote: pv_model::QuoteSettings::default(),
         quick: pv_model::QuickDesign::default(),
+        assumptions: pv_model::Assumptions::default(),
     }
 }

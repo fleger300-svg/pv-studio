@@ -748,6 +748,73 @@ export type AssistantReply_Serialize = {
 	proposal?: Proposal_Serialize | null,
 };
 
+/**  Assumptions of the yield simulation. Losses are fractions (0.02 = 2 %). */
+export type Assumptions = Assumptions_Serialize | Assumptions_Deserialize;
+
+/**  Assumptions of the yield simulation. Losses are fractions (0.02 = 2 %). */
+export type Assumptions_Deserialize = {
+	/**  Ground reflectance [-]. */
+	albedo?: number,
+	/**  ASHRAE incidence angle modifier coefficient b₀ [-]. */
+	iamB0?: number,
+	/**  Incidence modifier applied to sky and ground diffuse [-]. */
+	iamDiffuse?: number,
+	/**  Soiling loss [-]. */
+	soilingLoss?: number,
+	/**  Module mismatch loss [-]. */
+	mismatchLoss?: number,
+	/**
+	 *  DC cable loss of modules without a computed cable (no inverter), and of every module
+	 *  when `computed_cables` is off [-].
+	 */
+	dcCableLoss?: number,
+	/**
+	 *  Use the cabling: each inverter's cable loss at STC, scaled with the square of its
+	 *  hourly DC power. Off: the fixed `dc_cable_loss` everywhere.
+	 */
+	computedCables?: boolean,
+	/**  Heat loss factor of modules on a pitched roof [W/(m²·K)]. */
+	uRoof?: number,
+	/**  Heat loss factor of free-standing rows [W/(m²·K)]. */
+	uFree?: number,
+	/**  Low-light coefficient: relative efficiency `1 + a·ln(G/1000)` [-]. */
+	lowLightA?: number,
+	/**  Efficiency of the generic inverter (modules in no string) [-]. */
+	defaultInverterEfficiency?: number,
+};
+
+/**  Assumptions of the yield simulation. Losses are fractions (0.02 = 2 %). */
+export type Assumptions_Serialize = {
+	/**  Ground reflectance [-]. */
+	albedo: number,
+	/**  ASHRAE incidence angle modifier coefficient b₀ [-]. */
+	iamB0: number,
+	/**  Incidence modifier applied to sky and ground diffuse [-]. */
+	iamDiffuse: number,
+	/**  Soiling loss [-]. */
+	soilingLoss: number,
+	/**  Module mismatch loss [-]. */
+	mismatchLoss: number,
+	/**
+	 *  DC cable loss of modules without a computed cable (no inverter), and of every module
+	 *  when `computed_cables` is off [-].
+	 */
+	dcCableLoss: number,
+	/**
+	 *  Use the cabling: each inverter's cable loss at STC, scaled with the square of its
+	 *  hourly DC power. Off: the fixed `dc_cable_loss` everywhere.
+	 */
+	computedCables: boolean,
+	/**  Heat loss factor of modules on a pitched roof [W/(m²·K)]. */
+	uRoof: number,
+	/**  Heat loss factor of free-standing rows [W/(m²·K)]. */
+	uFree: number,
+	/**  Low-light coefficient: relative efficiency `1 + a·ln(G/1000)` [-]. */
+	lowLightA: number,
+	/**  Efficiency of the generic inverter (modules in no string) [-]. */
+	defaultInverterEfficiency: number,
+};
+
 /**  Summary of one field (for the view). */
 export type BallastFieldSummary = {
 	product: string,
@@ -1499,6 +1566,8 @@ export type ChangeSet_Deserialize = {
 	quote?: boolean,
 	/**  The quick design (fields typed in by hand) changed. */
 	quick?: boolean,
+	/**  The simulation assumptions changed. */
+	assumptions?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1530,6 +1599,8 @@ export type ChangeSet_Serialize = {
 	quote: boolean,
 	/**  The quick design (fields typed in by hand) changed. */
 	quick: boolean,
+	/**  The simulation assumptions changed. */
+	assumptions: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1654,6 +1725,8 @@ export type Command_Deserialize =
 { type: "SetQuote"; quote: QuoteSettings_Deserialize } | 
 /**  Replaces the PV fields typed in by hand. */
 { type: "SetQuick"; quick: QuickDesign_Deserialize } | 
+/**  Replaces the assumptions of the yield simulation. */
+{ type: "SetAssumptions"; assumptions: Assumptions_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1719,6 +1792,8 @@ export type Command_Serialize =
 { type: "SetQuote"; quote: QuoteSettings_Serialize } | 
 /**  Replaces the PV fields typed in by hand. */
 { type: "SetQuick"; quick: QuickDesign_Serialize } | 
+/**  Replaces the assumptions of the yield simulation. */
+{ type: "SetAssumptions"; assumptions: Assumptions_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -4663,6 +4738,8 @@ export type ProjectSummary_Deserialize = {
 	quote: QuoteSettings_Deserialize,
 	/**  PV fields typed in by hand (sent back with `SetQuick`). */
 	quick: QuickDesign_Deserialize,
+	/**  Assumptions of the yield simulation (sent back with `SetAssumptions`). */
+	assumptions: Assumptions_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -4704,6 +4781,8 @@ export type ProjectSummary_Serialize = {
 	quote: QuoteSettings_Serialize,
 	/**  PV fields typed in by hand (sent back with `SetQuick`). */
 	quick: QuickDesign_Serialize,
+	/**  Assumptions of the yield simulation (sent back with `SetAssumptions`). */
+	assumptions: Assumptions_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };

@@ -7,6 +7,7 @@ import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { useViewStore } from '../store/view';
+import { AssumptionsSection } from './AssumptionsSection';
 
 const BALANCE = [
   'horizonKwh',
@@ -99,6 +100,12 @@ export function ProductionPanel() {
           </p>
         </>
       )}
+      <AssumptionsSection
+        onSaved={() => {
+          // A yield already shown follows the new assumptions.
+          if (report) void run();
+        }}
+      />
     </Panel>
   );
 }

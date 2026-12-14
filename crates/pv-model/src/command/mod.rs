@@ -124,6 +124,8 @@ pub mod keys {
     pub const QUOTE_WORKBOOK: &str = "errors.quote.workbook";
     /// Quick design (fields typed in by hand).
     pub const QUICK_INVALID: &str = "errors.quick.invalid";
+    /// Simulation assumptions.
+    pub const ASSUMPTIONS_INVALID: &str = "errors.assumptions.invalid";
     /// API key (pv-secrets).
     pub const SECRETS_FORMAT: &str = "errors.secrets.format";
     pub const SECRETS_UNAVAILABLE: &str = "errors.secrets.unavailable";
@@ -217,6 +219,7 @@ pub mod keys {
         QUOTE_NO_CATALOG,
         QUOTE_WORKBOOK,
         QUICK_INVALID,
+        ASSUMPTIONS_INVALID,
     ];
 }
 
@@ -334,6 +337,10 @@ pub enum Command {
     SetQuick {
         quick: Box<crate::quick::QuickDesign>,
     },
+    /// Replaces the assumptions of the yield simulation.
+    SetAssumptions {
+        assumptions: Box<crate::assumptions::Assumptions>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -364,6 +371,9 @@ pub struct ChangeSet {
     /// The quick design (fields typed in by hand) changed.
     #[serde(default)]
     pub quick: bool,
+    /// The simulation assumptions changed.
+    #[serde(default)]
+    pub assumptions: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -421,6 +431,7 @@ impl ChangeSet {
         self.consumption |= other.consumption;
         self.quote |= other.quote;
         self.quick |= other.quick;
+        self.assumptions |= other.assumptions;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -443,6 +454,7 @@ impl ChangeSet {
             && !self.consumption
             && !self.quote
             && !self.quick
+            && !self.assumptions
             && self.modules_only()
     }
 }
@@ -544,6 +556,9 @@ impl Command {
             Command::SetQuick { .. } => Command::SetQuick {
                 quick: Box::new(project.quick.clone()),
             },
+            Command::SetAssumptions { .. } => Command::SetAssumptions {
+                assumptions: Box::new(project.assumptions),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -617,6 +632,17 @@ impl Command {
                     &mut project.consumption.price_curve,
                     next,
                 ))
+            }
+            Command::SetAssumptions { assumptions } => {
+                crate::assumptions::validate_assumptions(assumptions)?;
+                let changed = project.assumptions != **assumptions;
+                if changed {
+                    project.assumptions = **assumptions;
+                }
+                Ok(ChangeSet {
+                    assumptions: changed,
+                    ..ChangeSet::default()
+                })
             }
             Command::SetQuick { quick } => {
                 crate::quick::validate_quick(quick)?;

@@ -219,6 +219,9 @@
       "unknown": "Diese Variante gibt es im Projekt nicht mehr.",
       "active": "Die bearbeitete Variante kann nicht gelöscht werden: Öffnen Sie zuerst eine andere Variante.",
       "nameEmpty": "Geben Sie der Variante einen Namen."
+    },
+    "assumptions": {
+      "invalid": "Ungültiger Wert der Simulationsannahmen: {field}."
     }
   },
   "hud": {
@@ -2127,5 +2130,24 @@
     "zone_ridge_corner": "Eckbereich (First)",
     "topRail": "obere Schiene",
     "bottomRail": "Basisschiene"
+  },
+  "assumptions": {
+    "title": "Simulationsannahmen",
+    "changed": "{count, plural, one {# Wert geändert} other {# Werte geändert}}",
+    "hint": "Werte dieses Projekts (und seiner Variante). Die Standardwerte sind die von PV Studio, auf PV*SOL abgeglichen (119 Projekte). Ein bereits angezeigter Ertrag wird neu berechnet.",
+    "reset": "Standardwerte wiederherstellen",
+    "fields": {
+      "albedo": "Albedo",
+      "soilingLoss": "Verschmutzung",
+      "mismatchLoss": "Modul-Mismatch",
+      "dcCableLoss": "DC-Kabelverluste (pauschal)",
+      "computedCables": "DC-Kabelverluste aus der Verkabelung berechnen (sonst pauschal)",
+      "uRoof": "Wärmeübergang, Schrägdach",
+      "uFree": "Wärmeübergang, freie Reihen",
+      "iamB0": "Reflexion (IAM ASHRAE b₀)",
+      "iamDiffuse": "Reflexion der Diffusstrahlung",
+      "lowLightA": "Schwachlicht (a)",
+      "defaultInverterEfficiency": "Wirkungsgrad des generischen Wechselrichters"
+    }
   }
 }

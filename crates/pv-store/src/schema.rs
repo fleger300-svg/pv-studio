@@ -219,6 +219,11 @@ const MIGRATIONS: &[&str] = &[
         share_load INTEGER NOT NULL DEFAULT 1 CHECK (share_load IN (0, 1))
     ) STRICT;
     "#,
+    // v17: assumptions of the yield simulation (albedo, losses…), replaced as a whole by
+    // `SetAssumptions`.
+    r#"
+    ALTER TABLE project ADD COLUMN assumptions_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

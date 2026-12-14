@@ -30,7 +30,7 @@ pub(crate) fn series(project: &Project) -> Result<(Vec<f64>, Vec<f64>, u32), Com
         .as_ref()
         .ok_or_else(|| CommandError::new(keys::CONSUMPTION_NO_PROFILE))?;
     let yield_report =
-        simulate(project, &SimulationAssumptions::default()).map_err(|e| match e {
+        simulate(project, &SimulationAssumptions::of(project)).map_err(|e| match e {
             NotSimulated::NoWeather => CommandError::new(keys::YIELD_NO_WEATHER),
             NotSimulated::NoModules => CommandError::new(keys::YIELD_NO_MODULES),
         })?;

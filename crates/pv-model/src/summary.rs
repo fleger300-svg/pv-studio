@@ -111,6 +111,8 @@ pub struct ProjectSummary {
     pub quote: crate::quote::QuoteSettings,
     /// PV fields typed in by hand (sent back with `SetQuick`).
     pub quick: crate::quick::QuickDesign,
+    /// Assumptions of the yield simulation (sent back with `SetAssumptions`).
+    pub assumptions: crate::assumptions::Assumptions,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -196,6 +198,7 @@ impl ProjectSummary {
             consumption: (&project.consumption).into(),
             quote: project.quote.clone(),
             quick: project.quick.clone(),
+            assumptions: project.assumptions,
             can_undo,
             can_redo,
         }

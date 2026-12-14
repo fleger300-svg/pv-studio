@@ -349,6 +349,9 @@ pub struct Project {
     /// PV fields typed in by hand, for an estimate before any 3-D layout.
     #[serde(default)]
     pub quick: crate::quick::QuickDesign,
+    /// Assumptions of the yield simulation.
+    #[serde(default)]
+    pub assumptions: crate::assumptions::Assumptions,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -394,6 +397,7 @@ impl Project {
             consumption: crate::consumption::Consumption::default(),
             quote: crate::quote::QuoteSettings::default(),
             quick: crate::quick::QuickDesign::default(),
+            assumptions: crate::assumptions::Assumptions::default(),
         }
     }
 
@@ -680,6 +684,7 @@ pub(crate) mod fixtures {
             consumption: crate::consumption::Consumption::default(),
             quote: crate::quote::QuoteSettings::default(),
             quick: crate::quick::QuickDesign::default(),
+            assumptions: crate::assumptions::Assumptions::default(),
         }
     }
 }

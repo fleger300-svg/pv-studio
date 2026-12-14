@@ -739,3 +739,41 @@ fn modules_laid_out_in_3d_take_over_from_the_fields_typed_in_by_hand() {
     assert!(!r.quick);
     assert!((r.ac_energy_kwh - full.ac_energy_kwh).abs() < 1e-9);
 }
+
+#[test]
+fn the_projects_assumptions_drive_the_simulation_and_undo_restores_them() {
+    let mut p = located(ref_a_roof1());
+    let base = simulate(&p, &SimulationAssumptions::of(&p)).unwrap();
+    assert_eq!(
+        SimulationAssumptions::of(&p),
+        SimulationAssumptions::default()
+    );
+    let cmd = Command::SetAssumptions {
+        assumptions: Box::new(pv_model::Assumptions {
+            soiling_loss: 0.05,
+            albedo: 0.6,
+            ..pv_model::Assumptions::default()
+        }),
+    };
+    let undo = cmd.inverse(&p);
+    let changes = cmd.apply(&mut p).unwrap();
+    assert!(changes.assumptions);
+    let r = simulate(&p, &SimulationAssumptions::of(&p)).unwrap();
+    assert!((r.assumptions.soiling_loss - 0.05).abs() < 1e-12);
+    // 5 % soiling instead of 2 %: the soiling loss grows about 2.5 times.
+    let ratio = r.balance.soiling_kwh / base.balance.soiling_kwh;
+    assert!((2.3..2.7).contains(&ratio), "soiling × {ratio}");
+    assert!(balance_closes(&r));
+    // An invalid value is refused, nothing changes.
+    let bad = Command::SetAssumptions {
+        assumptions: Box::new(pv_model::Assumptions {
+            albedo: 1.5,
+            ..pv_model::Assumptions::default()
+        }),
+    };
+    assert!(bad.apply(&mut p).is_err());
+    assert!((p.assumptions.albedo - 0.6).abs() < 1e-12);
+    undo.apply(&mut p).unwrap();
+    let back = simulate(&p, &SimulationAssumptions::of(&p)).unwrap();
+    assert!((back.ac_energy_kwh - base.ac_energy_kwh).abs() < 1e-6);
+}
