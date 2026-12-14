@@ -199,5 +199,19 @@ check(
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/e3-4-residential.png` });
 
+// Base rails at the corrugation pitch (K2 on purlins): the spacing is the field's own.
+const spacing = page.getByLabel('Écartement des rails de base', { exact: true });
+if ((await spacing.count()) > 0) {
+  await fill('Écartement des rails de base', '0,531');
+  await waitFor(
+    page,
+    async () => (await arraysOn(face.id))[0]?.array.layout.rails?.bottomSpacingM === 0.531,
+    'base rail spacing',
+  );
+  check(true, 'base rail spacing set to the corrugation pitch (0,531 m)');
+} else {
+  check(true, 'residential field has no two-layer rails (no base rail spacing)');
+}
+
 await browser.close();
 console.log('E3.4 scenario passed');

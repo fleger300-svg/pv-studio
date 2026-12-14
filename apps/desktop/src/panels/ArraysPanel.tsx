@@ -221,6 +221,21 @@ function ArrayForm({
           max={10}
           onCommit={num((v) => setLayout({ minDistanceToOtherArraysM: v }))}
         />
+        {a.layout.rails?.layers === 'two' && (
+          <NumberField
+            label={t('arrays.bottomSpacing')}
+            unit="m"
+            decimals={3}
+            value={a.layout.rails.bottomSpacingM}
+            min={0.2}
+            max={3}
+            onCommit={num((v) =>
+              a.layout.rails
+                ? setLayout({ rails: { ...a.layout.rails, bottomSpacingM: v } })
+                : Promise.resolve(false),
+            )}
+          />
+        )}
       </div>
       <ArrayComponents array={a} />
       {railLengths.length > 1 && (

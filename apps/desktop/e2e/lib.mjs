@@ -17,13 +17,26 @@ export async function connect() {
   return { browser, page };
 }
 
-/** Polls `check` (async, returns a value or a falsy one) until it returns something. */
+/**
+ * Polls `check` (async, returns a value or a falsy one) until it returns something. A
+ * check that throws (a command called while the project is being replaced) is tried
+ * again; its last error is reported on timeout.
+ */
 export async function waitFor(page, check, what, timeoutMs = 60000) {
   const started = Date.now();
+  let last = null;
   for (;;) {
-    const v = await check();
-    if (v) return v;
-    if (Date.now() - started > timeoutMs) throw new Error(`timed out waiting for ${what}`);
+    try {
+      const v = await check();
+      if (v) return v;
+      last = null;
+    } catch (e) {
+      last = e;
+    }
+    if (Date.now() - started > timeoutMs) {
+      const why = last ? ` (last error: ${JSON.stringify(last.message ?? last)})` : '';
+      throw new Error(`timed out waiting for ${what}${why}`);
+    }
     await page.waitForTimeout(100);
   }
 }
