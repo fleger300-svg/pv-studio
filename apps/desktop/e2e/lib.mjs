@@ -24,7 +24,7 @@ export async function connect() {
  */
 export async function waitFor(page, check, what, timeoutMs = 60000) {
   const started = Date.now();
-  let last = null;
+  let last;
   for (;;) {
     try {
       const v = await check();
