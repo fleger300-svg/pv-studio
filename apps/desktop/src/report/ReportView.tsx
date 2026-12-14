@@ -22,6 +22,7 @@ import { loadHidden, loadTitle } from '../stringPlan/prefs';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { VARIANT_ROWS, variantCell } from '../variants/rows';
+import { StaticsNote } from './StaticsNote';
 
 interface ReportState {
   open: boolean;
@@ -578,6 +579,13 @@ export function ReportView() {
             </p>
           </>
         )}
+
+        <StaticsNote
+          fieldName={(id) => {
+            const a = summary.arrays.find((x) => x.array.id === id);
+            return a ? faceName(a.array.roofFaceId) : '';
+          }}
+        />
 
         {plan && plan.strings.length > 0 && (
           <PlanPage

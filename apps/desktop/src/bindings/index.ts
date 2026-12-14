@@ -397,6 +397,8 @@ export const commands = {
 	wiringAuto: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_auto")),
 	/**  Latest statics results of the open project (no computation: read from the cache). */
 	getStaticsSnapshot: () => typedError<StaticsSnapshot_Serialize, CommandError>(__TAURI_INVOKE("get_statics_snapshot")),
+	/**  Traced statics of every field of the open project. */
+	staticsNote: () => typedError<FieldNote[], CommandError>(__TAURI_INVOKE("statics_note")),
 	/**
 	 *  Health of the open project: what is missing or wrong, step by step (statics from the
 	 *  cache, as last computed).
@@ -2051,6 +2053,11 @@ export type CrossRailSpec_Deserialize = {
 	fixationEdgeM: number,
 	/**  Maximum bottom-rail cantilever beyond the outer fixation, m. */
 	maxCantileverM?: number | null,
+	/**
+	 *  Short rails screwed to the roof under each module clamp (K2 MultiRail, one layer):
+	 *  the fixations are the clamp points, not a support grid, and there are no rail bars.
+	 */
+	atClamps?: boolean,
 };
 
 /**
@@ -2070,6 +2077,11 @@ export type CrossRailSpec_Serialize = {
 	fixationEdgeM: number,
 	/**  Maximum bottom-rail cantilever beyond the outer fixation, m. */
 	maxCantileverM?: number | null,
+	/**
+	 *  Short rails screwed to the roof under each module clamp (K2 MultiRail, one layer):
+	 *  the fixations are the clamp points, not a support grid, and there are no rail bars.
+	 */
+	atClamps?: boolean,
 };
 
 /**  Currency of a price (ISO 4217). */
@@ -2733,6 +2745,16 @@ export type FieldChange_Serialize = {
 	path: string,
 	before?: string | null,
 	after?: string | null,
+};
+
+/**  Calculation note of one field. */
+export type FieldNote = {
+	arrayId: ArrayId,
+	/**
+	 *  JSON object `{ loads, descent, ballast }` of the engine's traced results (each `null`
+	 *  when it does not apply or cannot be computed: the statics summary says why).
+	 */
+	json: string,
 };
 
 /**  Outcome of a field's statics. */

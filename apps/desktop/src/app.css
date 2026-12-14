@@ -1142,6 +1142,30 @@ body,
   color: #5e5e66;
   font-size: 9pt;
 }
+.report__calc {
+  break-before: page;
+}
+.report__calc h4 {
+  margin: 3mm 0 1mm;
+  font-size: 10pt;
+}
+.report__note-field {
+  margin-bottom: 6mm;
+}
+.report__note-table {
+  font-size: 8pt;
+}
+.report__note-table tr {
+  break-inside: avoid;
+}
+.report__num {
+  text-align: right;
+  white-space: nowrap;
+}
+.report__small {
+  color: #5e5e66;
+  font-size: 7pt;
+}
 @media print {
   @page {
     size: A4;

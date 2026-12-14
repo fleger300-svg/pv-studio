@@ -11,6 +11,7 @@ mod export;
 mod layout;
 mod library;
 mod nibt;
+mod note;
 mod pdf;
 mod production;
 mod pvsol;
@@ -151,6 +152,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             wiring::cabling_report,
             wiring::wiring_auto,
             compute::get_statics_snapshot,
+            note::statics_note,
             compute::project_health,
             compute::get_bom,
             compute::freeze_bom,
