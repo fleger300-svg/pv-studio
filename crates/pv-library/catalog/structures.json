@@ -1,5 +1,5 @@
 {
- "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. No prices.",
+ "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight 3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). Unverified until reviewed. No prices.",
  "components": [
   {
    "id": "a9bca76b-2d35-8d8c-b524-dcf8bca05b07",
@@ -568,7 +568,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 2.8,
+     "systemMassPerModuleKg": 3.5,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -689,7 +689,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 4.3,
+     "systemMassPerModuleKg": 5.3,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -836,7 +836,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 2.8,
+     "systemMassPerModuleKg": 3.5,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -957,7 +957,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 4.3,
+     "systemMassPerModuleKg": 5.3,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1104,7 +1104,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 2.8,
+     "systemMassPerModuleKg": 3.5,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1225,7 +1225,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 4.3,
+     "systemMassPerModuleKg": 5.3,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1372,7 +1372,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 2.8,
+     "systemMassPerModuleKg": 3.5,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1493,7 +1493,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 4.3,
+     "systemMassPerModuleKg": 5.3,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1640,7 +1640,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 2.8,
+     "systemMassPerModuleKg": 3.5,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
@@ -1782,7 +1782,7 @@
      "pairedWith": null
     },
     "statics": {
-     "systemMassPerModuleKg": 4.3,
+     "systemMassPerModuleKg": 5.3,
      "loadedAreaM2": 10,
      "psi0Snow": null,
      "cp": {
