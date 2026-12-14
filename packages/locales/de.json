@@ -1007,7 +1007,16 @@
     "label": "Bezeichnung",
     "quantity": "Menge",
     "mass": "Masse",
-    "wiring": "Wechselrichter und Stringplan"
+    "wiring": "Wechselrichter und Stringplan",
+    "savePdf": "Als PDF speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Bericht gespeichert: {path}",
+    "fileName": "Bericht",
+    "variants": "Vergleich der Varianten",
+    "variantsNote": "* Variante in Bearbeitung. Die anderen Varianten werden wie gespeichert gezeigt.",
+    "variantsStale": "Einige Varianten sind nicht aktuell: «Andere Varianten neu berechnen» in der Ansicht «Projektvarianten».",
+    "stringPlan": "Stringplan",
+    "ballastPlan": "Ballastplan"
   },
   "pvsol": {
     "title": "PV*SOL-Import",

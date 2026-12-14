@@ -1007,7 +1007,16 @@
     "label": "Désignation",
     "quantity": "Quantité",
     "mass": "Masse",
-    "wiring": "Onduleurs et plan de strings"
+    "wiring": "Onduleurs et plan de strings",
+    "savePdf": "Enregistrer en PDF",
+    "saving": "Enregistrement…",
+    "saved": "Rapport enregistré : {path}",
+    "fileName": "Rapport",
+    "variants": "Comparaison des variantes",
+    "variantsNote": "* variante en cours. Les autres variantes sont reprises telles qu'enregistrées.",
+    "variantsStale": "Certaines variantes ne sont plus à jour : « Recalculer les autres variantes » dans la vue « Variantes du projet ».",
+    "stringPlan": "Plan de strings",
+    "ballastPlan": "Plan de lestage"
   },
   "pvsol": {
     "title": "Import PV*SOL",

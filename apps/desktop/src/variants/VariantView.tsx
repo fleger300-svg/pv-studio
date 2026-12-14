@@ -8,6 +8,7 @@ import { api, unwrap } from '../ipc';
 import { TextInput } from '../library/inputs';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
+import { VARIANT_ROWS as ROWS, variantCell, type VariantRow as Row } from './rows';
 
 interface VariantViewState {
   open: boolean;
@@ -36,42 +37,6 @@ export const useVariantStore = create<VariantViewState>()((set) => ({
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
 }
-
-/** One line of the comparison: label key, value, decimals, unit scale. */
-type Row = {
-  key: string;
-  value: (f: VariantFigures) => number | string | null | undefined;
-  decimals?: number;
-};
-
-const ROWS: Row[] = [
-  { key: 'modules', value: (f) => f.modules, decimals: 0 },
-  { key: 'peakKwp', value: (f) => f.peakKwp, decimals: 2 },
-  { key: 'moduleLabels', value: (f) => f.moduleLabels.join(', ') },
-  { key: 'inverters', value: (f) => f.inverters.join(', ') },
-  { key: 'inverterAcKw', value: (f) => f.inverterAcKw, decimals: 1 },
-  { key: 'yieldKwh', value: (f) => f.yieldKwh, decimals: 0 },
-  { key: 'specificYield', value: (f) => f.specificYield, decimals: 0 },
-  {
-    key: 'performanceRatio',
-    value: (f) => (f.performanceRatio == null ? null : f.performanceRatio * 100),
-    decimals: 1,
-  },
-  { key: 'batteryKwh', value: (f) => f.batteryKwh, decimals: 1 },
-  {
-    key: 'selfConsumption',
-    value: (f) => (f.selfConsumptionRate == null ? null : f.selfConsumptionRate * 100),
-    decimals: 1,
-  },
-  {
-    key: 'autarky',
-    value: (f) => (f.autarkyRate == null ? null : f.autarkyRate * 100),
-    decimals: 1,
-  },
-  { key: 'quoteTotal', value: (f) => f.quoteTotalChf, decimals: 0 },
-  { key: 'npv', value: (f) => f.npvChf, decimals: 0 },
-  { key: 'payback', value: (f) => f.paybackYears, decimals: 1 },
-];
 
 /** Variants of the project, side by side (as in PVsyst), and how to make and open them. */
 export function VariantView() {
@@ -118,13 +83,7 @@ export function VariantView() {
       : [{ info: null, figures: list?.current ?? null }];
   const base = baseName ?? t('variants.baseDefault');
   const next = newName ?? t('variants.newDefault', { n: Math.max(variants.length, 1) + 1 });
-  const fmt = (v: number, decimals: number) =>
-    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: decimals }).format(v);
-  const cell = (row: Row, f: VariantFigures | null) => {
-    const v = f ? row.value(f) : null;
-    if (v == null || v === '') return '—';
-    return typeof v === 'number' ? fmt(v, row.decimals ?? 0) : v;
-  };
+  const cell = (row: Row, f: VariantFigures | null) => variantCell(row, f, i18n.language);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);

@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { Button } from '@pv/ui';
 import type {
+  BallastSheet_Serialize,
+  StringPlan_Serialize,
+  VariantList,
   CablingReport,
   BomReport_Serialize,
   ConsumptionReport_Serialize,
@@ -12,7 +16,12 @@ import type {
 } from '../bindings';
 import { api, unwrap } from '../ipc';
 import { CABLE_TOTAL_KEYS } from '../panels/wiringModel';
+import { toCommandError } from '../commands/runCommand';
+import { toSvg } from '../stringPlan/model';
+import { loadHidden, loadTitle } from '../stringPlan/prefs';
 import { useProjectStore } from '../store/project';
+import { useToastStore } from '../store/toast';
+import { VARIANT_ROWS, variantCell } from '../variants/rows';
 
 interface ReportState {
   open: boolean;
@@ -29,8 +38,9 @@ export const useReportStore = create<ReportState>()((set) => ({
 /**
  * Project report (A4, printable; « Imprimer → Enregistrer en PDF »): location and weather,
  * buildings and fields, statics per field, bill of materials (quantities), inverters and
- * string plan (Voc × kT), yield and energy balance. Built from the same engines as the
- * screens: the report always matches the model.
+ * string plan (Voc × kT), yield and energy balance, the house plans (strings, ballast) and
+ * the comparison of the variants. Built from the same engines as the screens: the report
+ * always matches the model. Saved as PDF by the webview's printer (`save_pdf`).
  */
 export function ReportView() {
   const { t, i18n } = useTranslation();
@@ -43,6 +53,10 @@ export function ReportView() {
   const [cabling, setCabling] = useState<CablingReport | null>(null);
   const [yieldReport, setYield] = useState<YieldReport | null>(null);
   const [consumption, setConsumption] = useState<ConsumptionReport_Serialize | null>(null);
+  const [plan, setPlan] = useState<StringPlan_Serialize | null>(null);
+  const [ballast, setBallast] = useState<BallastSheet_Serialize | null>(null);
+  const [variants, setVariants] = useState<VariantList | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +71,24 @@ export function ReportView() {
       .catch(() => {
         setYield(null);
       });
+    // The plans with the title block of the « Plans » view; a plan that fails is left out.
+    const projectId = useProjectStore.getState().summary?.projectId ?? '';
+    const title = { ...loadTitle(projectId), date: new Date().toLocaleDateString('fr-CH') };
+    unwrap(api.stringPlan(title))
+      .then(setPlan)
+      .catch(() => {
+        setPlan(null);
+      });
+    unwrap(api.ballastPlan(title))
+      .then(setBallast)
+      .catch(() => {
+        setBallast(null);
+      });
+    unwrap(api.variantList())
+      .then(setVariants)
+      .catch(() => {
+        setVariants(null);
+      });
     // No profile or no weather: the report has no consumption section.
     unwrap(api.consumptionReport())
       .then(setConsumption)
@@ -65,16 +97,46 @@ export function ReportView() {
       });
   }, [open]);
 
+  const savePdf = async (path: string | null = null) => {
+    if (!summary) return;
+    setSaving(true);
+    try {
+      const saved = await unwrap(
+        api.savePdf(`${summary.name} - ${t('report.fileName')}.pdf`, path),
+      );
+      if (saved) useToastStore.getState().push({ key: 'report.saved', params: { path: saved } });
+    } catch (e) {
+      useToastStore.getState().push(toCommandError(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Development builds: automated checks save without the native dialog.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !open) return;
+    const w = window as unknown as { __pvReportPdf?: (p: string) => Promise<void> };
+    w.__pvReportPdf = (p: string) => savePdf(p);
+    return () => {
+      delete w.__pvReportPdf;
+    };
+  });
+
   if (!open || !summary) return null;
   const n = (v: number, d = 1) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: d }).format(v);
   const faceName = (id: string) => summary.roofFaces.find((f) => f.face.id === id)?.face.name ?? '';
   const total = bom?.outcome.status === 'ok' ? bom.outcome.bom.total : null;
 
-  return (
+  // On the page itself, not in the app's frame: the print style sheet lays it out alone.
+  return createPortal(
     <div className="report-overlay">
       <div className="report-toolbar">
+        <Button disabled={saving} onClick={() => void savePdf()}>
+          {saving ? t('report.saving') : t('report.savePdf')}
+        </Button>
         <Button
+          variant="secondary"
           onClick={() => {
             window.print();
           }}
@@ -481,7 +543,88 @@ export function ReportView() {
             )}
           </>
         )}
+
+        {variants && variants.variants.length >= 2 && (
+          <>
+            <h2>{t('report.variants')}</h2>
+            <table className="report__variants">
+              <thead>
+                <tr>
+                  <th />
+                  {variants.variants.map((v) => (
+                    <th key={v.id} className="num">
+                      {v.name}
+                      {v.active ? ' *' : ''}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {VARIANT_ROWS.map((row) => (
+                  <tr key={row.key}>
+                    <th>{t(`variants.rows.${row.key}`)}</th>
+                    {variants.variants.map((v) => (
+                      <td key={v.id} className="num">
+                        {variantCell(row, v.figures ?? null, i18n.language)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="report__note">
+              {t('report.variantsNote')}
+              {variants.variants.some((v) => v.stale) ? ` ${t('report.variantsStale')}` : ''}
+            </p>
+          </>
+        )}
+
+        {plan && plan.strings.length > 0 && (
+          <PlanPage
+            title={t('report.stringPlan')}
+            svg={toSvg(plan, t, loadHidden('strings'))}
+            sheet={plan}
+          />
+        )}
+        {ballast && ballast.fields.length > 0 && (
+          <PlanPage
+            title={t('report.ballastPlan')}
+            svg={toSvg(ballast, t, loadHidden('ballast'))}
+            sheet={ballast}
+          />
+        )}
       </article>
-    </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * A house plan (A3 landscape) on a page of its own, turned a quarter (top to the left, as
+ * landscape pages of a bound document) to fill the A4 portrait page: flat, its text would
+ * shrink to a third.
+ */
+function PlanPage({
+  title,
+  svg,
+  sheet,
+}: {
+  title: string;
+  svg: string;
+  sheet: { width: number; height: number };
+}) {
+  const { width: w, height: h } = sheet;
+  return (
+    <section className="report__plan">
+      <h2>{title}</h2>
+      <div className="report__sheet" style={{ aspectRatio: `${h} / ${w}` }}>
+        <div
+          className="report__sheet-turned"
+          style={{ width: `${(w / h) * 100}%`, height: `${(h / w) * 100}%` }}
+          // The plan's SVG, drawn by PV Studio itself (stringPlan/model.ts).
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      </div>
+    </section>
   );
 }

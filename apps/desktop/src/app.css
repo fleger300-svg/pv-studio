@@ -1181,6 +1181,34 @@ body,
   }
 }
 
+/* House plans in the report: one page each, turned a quarter to fill A4 portrait. */
+.report__plan {
+  break-before: page;
+}
+.report__sheet {
+  position: relative;
+  /* The turned plan keeps its unturned box in the layout: clip it (else a blank page). */
+  overflow: hidden;
+  width: 92%;
+  margin: 4mm auto 0;
+  border: 1px solid #ddd;
+}
+.report__sheet-turned {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  transform-origin: 0 0;
+  transform: rotate(-90deg);
+}
+.report__sheet-turned svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.report__variants .num {
+  text-align: right;
+}
+
 /* Client offer of the quote (A4, saved as PDF): letterhead, sections, totals. */
 .quote-doc__head {
   display: flex;

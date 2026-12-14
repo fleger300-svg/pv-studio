@@ -1007,7 +1007,16 @@
     "label": "Description",
     "quantity": "Quantity",
     "mass": "Mass",
-    "wiring": "Inverters and string plan"
+    "wiring": "Inverters and string plan",
+    "savePdf": "Save as PDF",
+    "saving": "Saving…",
+    "saved": "Report saved: {path}",
+    "fileName": "Report",
+    "variants": "Comparison of the variants",
+    "variantsNote": "* variant being edited. The other variants are shown as stored.",
+    "variantsStale": "Some variants are out of date: “Recompute the other variants” in the “Project variants” view.",
+    "stringPlan": "String plan",
+    "ballastPlan": "Ballast plan"
   },
   "pvsol": {
     "title": "PV*SOL import",
