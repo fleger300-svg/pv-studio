@@ -1000,7 +1000,6 @@
     "open": "Rapport",
     "print": "Imprimer / PDF",
     "close": "Fermer",
-    "date": "Établi le {date} avec PV Studio",
     "site": "Situation",
     "fields": "Champs photovoltaïques",
     "face": "Pan",
@@ -1025,7 +1024,13 @@
     "variantsNote": "* variante en cours. Les autres variantes sont reprises telles qu'enregistrées.",
     "variantsStale": "Certaines variantes ne sont plus à jour : « Recalculer les autres variantes » dans la vue « Variantes du projet ».",
     "stringPlan": "Plan de strings",
-    "ballastPlan": "Plan de lestage"
+    "ballastPlan": "Plan de lestage",
+    "category": "Photovoltaïque",
+    "kicker": "Rapport de projet photovoltaïque",
+    "footer": "Rapport · {name}",
+    "project": "Projet",
+    "dateLabel": "Date",
+    "madeWith": "Établi avec"
   },
   "pvsol": {
     "title": "Import PV*SOL",

@@ -16,7 +16,8 @@ fn failure(e: impl std::fmt::Display) -> CommandError {
 
 /// Saves the calling page, as printed, to a PDF file. Without `path`, asks the user where
 /// (native dialog, `suggested_name` pre-filled); `None` when the user cancels. With `path`
-/// (automation), writes there without asking.
+/// (automation), writes there without asking. `branded`: margins for the Younergy header and
+/// footer drawn by the page's `@page` rules (the project report).
 #[tauri::command]
 #[specta::specta]
 pub async fn save_pdf(
@@ -24,6 +25,7 @@ pub async fn save_pdf(
     webview: Webview,
     suggested_name: String,
     path: Option<String>,
+    branded: Option<bool>,
 ) -> Result<Option<String>, CommandError> {
     let target: PathBuf = match path {
         Some(p) => PathBuf::from(p),
@@ -41,7 +43,7 @@ pub async fn save_pdf(
         }
     };
     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
-    print_to_pdf(&webview, &target, tx)?;
+    print_to_pdf(&webview, &target, branded.unwrap_or(false), tx)?;
     // The webview prints on its own thread and calls back when the file is written.
     let done =
         tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(60)))
@@ -58,6 +60,7 @@ pub async fn save_pdf(
 fn print_to_pdf(
     webview: &Webview,
     target: &std::path::Path,
+    branded: bool,
     tx: std::sync::mpsc::Sender<Result<(), String>>,
 ) -> Result<(), CommandError> {
     let target = target.to_path_buf();
@@ -68,7 +71,11 @@ fn print_to_pdf(
                 &pw.controller(),
                 &pw.environment(),
                 &target,
-                pv_webview_pdf::PdfPage::A4,
+                if branded {
+                    pv_webview_pdf::PdfPage::A4_BRANDED
+                } else {
+                    pv_webview_pdf::PdfPage::A4
+                },
                 move |r| {
                     let _ = tx.send(r);
                 },
@@ -84,6 +91,7 @@ fn print_to_pdf(
 fn print_to_pdf(
     _webview: &Webview,
     _target: &std::path::Path,
+    _branded: bool,
     _tx: std::sync::mpsc::Sender<Result<(), String>>,
 ) -> Result<(), CommandError> {
     Err(failure("PDF export is only available on Windows for now"))

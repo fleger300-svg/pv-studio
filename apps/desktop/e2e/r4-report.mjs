@@ -57,7 +57,7 @@ const variants = page.locator('.report__variants');
 await variants.waitFor();
 const heads = await variants.locator('thead th').allInnerTexts();
 check(
-  heads.some((h) => h.includes('Base')) && heads.some((h) => h.includes('Variante B')),
+  heads.some((h) => /base/i.test(h)) && heads.some((h) => /variante b/i.test(h)),
   `variants compared (${heads.filter(Boolean).join(' | ')})`,
 );
 // First row of the comparison: the modules of each variant.

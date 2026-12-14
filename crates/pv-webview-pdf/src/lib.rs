@@ -8,7 +8,9 @@
 pub struct PdfPage {
     pub width_mm: f64,
     pub height_mm: f64,
-    pub margin_mm: f64,
+    pub margin_top_mm: f64,
+    pub margin_bottom_mm: f64,
+    pub margin_side_mm: f64,
 }
 
 impl PdfPage {
@@ -16,7 +18,20 @@ impl PdfPage {
     pub const A4: Self = Self {
         width_mm: 210.0,
         height_mm: 297.0,
-        margin_mm: 12.0,
+        margin_top_mm: 12.0,
+        margin_bottom_mm: 12.0,
+        margin_side_mm: 12.0,
+    };
+
+    /// A4 portrait with room for the Younergy header (logo, category, title) and footer
+    /// (« Beyond solar », document name, page numbers), drawn by the page's `@page` margin
+    /// boxes.
+    pub const A4_BRANDED: Self = Self {
+        width_mm: 210.0,
+        height_mm: 297.0,
+        margin_top_mm: 28.0,
+        margin_bottom_mm: 20.0,
+        margin_side_mm: 16.0,
     };
 }
 
@@ -52,10 +67,10 @@ pub fn print_to_pdf(
             s.SetOrientation(COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT)?;
             s.SetPageWidth(inch(page.width_mm))?;
             s.SetPageHeight(inch(page.height_mm))?;
-            s.SetMarginTop(inch(page.margin_mm))?;
-            s.SetMarginBottom(inch(page.margin_mm))?;
-            s.SetMarginLeft(inch(page.margin_mm))?;
-            s.SetMarginRight(inch(page.margin_mm))?;
+            s.SetMarginTop(inch(page.margin_top_mm))?;
+            s.SetMarginBottom(inch(page.margin_bottom_mm))?;
+            s.SetMarginLeft(inch(page.margin_side_mm))?;
+            s.SetMarginRight(inch(page.margin_side_mm))?;
             s.SetShouldPrintBackgrounds(true)?;
             s.SetShouldPrintHeaderAndFooter(false)?;
             let handler = PrintToPdfCompletedHandler::create(Box::new(move |hr, ok| {

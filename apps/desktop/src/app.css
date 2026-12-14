@@ -1205,6 +1205,159 @@ body,
   }
 }
 
+/* Project report in the Younergy charter (skill « younergy-documents »): Georgia titles, Inter
+   text, ochre #FF6727, night blue #14222D, text grey #4A5660, titanium #E1E1E1, light grounds
+   #F2F2F2 / #F5F6F6 / #FFF3ED; thin rules, no frames, no shadows, no rounded corners. */
+.report--brand {
+  counter-reset: section;
+  color: #14222d;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.5;
+}
+.report--brand h1,
+.report--brand h2,
+.report--brand h3 {
+  font-family: Georgia, 'Gelasio', serif;
+  font-weight: 400;
+  color: #14222d;
+}
+.report--brand h2 {
+  counter-increment: section;
+  margin: 9mm 0 3mm;
+  padding-top: 5mm;
+  border-top: 0.5pt solid #e1e1e1;
+  border-bottom: none;
+  font-size: 16pt;
+}
+.report--brand h2::before {
+  content: counter(section, decimal-leading-zero);
+  display: inline-block;
+  min-width: 11mm;
+  color: #ff6727;
+}
+.report--brand h3 {
+  font-size: 12pt;
+}
+.report--brand h4 {
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+.report--brand th,
+.report--brand td {
+  border-bottom: none;
+  padding: 1.2mm 2mm;
+}
+.report--brand tbody tr:nth-child(odd) {
+  background: #f5f6f6;
+}
+.report--brand thead th {
+  border-bottom: 0.75pt solid #d8dde0;
+  color: #4a5660;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.report--brand tbody th {
+  font-weight: 600;
+}
+.report--brand .report__note,
+.report--brand .report__small {
+  color: #4a5660;
+}
+.report__screen-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 0 0 6mm;
+}
+.report__screen-head div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 7pt;
+  letter-spacing: 0.08em;
+}
+.report__screen-head span {
+  color: #4a5660;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.report__banner {
+  margin: 0 -15mm 7mm;
+  padding: 14mm 15mm 12mm;
+  min-height: 40mm;
+  background-color: #ff6727;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  color: #fff;
+}
+.report__banner h1 {
+  margin: 0 0 4mm;
+  max-width: 60%;
+  color: #fff;
+  font-size: 27pt;
+  line-height: 1.15;
+}
+.report__banner p {
+  margin: 0;
+  max-width: 60%;
+}
+.report__banner .report__kicker {
+  margin-bottom: 4mm;
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.report__infos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1pt;
+  margin: 0 0 4mm;
+}
+.report__infos div {
+  padding: 2.5mm 3.5mm;
+  background: #f2f2f2;
+}
+.report__infos dt {
+  color: #ff6727;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.report__infos dd {
+  margin: 0.5mm 0 0;
+}
+.report--brand .report__note-table thead th {
+  /* Symbols (η, c_pe, q_d…) keep their case. */
+  letter-spacing: 0;
+  text-transform: none;
+}
+.report--brand h3,
+.report--brand h4 {
+  break-after: avoid;
+}
+.report--brand .report__plan h2 {
+  margin-top: 0;
+}
+@media print {
+  .report__screen-head {
+    display: none;
+  }
+  .report__banner {
+    /* Full width of the sheet: out over the side margins of the branded PDF (16 mm). */
+    margin: 0 -16mm 7mm;
+    padding: 14mm 16mm 12mm;
+  }
+  .report--brand h2 {
+    break-after: avoid;
+  }
+}
+
 /* House plans in the report: one page each, turned a quarter to fill A4 portrait. */
 .report__plan {
   break-before: page;
@@ -1213,7 +1366,8 @@ body,
   position: relative;
   /* The turned plan keeps its unturned box in the layout: clip it (else a blank page). */
   overflow: hidden;
-  width: 92%;
+  /* Turned A3 in the branded A4 page (174 × 249 mm under the header and footer). */
+  width: 84%;
   margin: 4mm auto 0;
   border: 1px solid #ddd;
 }

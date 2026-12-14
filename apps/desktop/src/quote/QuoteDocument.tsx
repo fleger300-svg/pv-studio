@@ -49,7 +49,7 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
     setBusy(true);
     try {
       const name = `${summary.name} - ${tt('quote.doc.fileName')}.pdf`;
-      const saved = await unwrap(api.savePdf(name, path));
+      const saved = await unwrap(api.savePdf(name, path, null));
       if (saved) useToastStore.getState().push({ key: 'quote.saved', params: { path: saved } });
     } catch (e) {
       useToastStore.getState().push(toCommandError(e));

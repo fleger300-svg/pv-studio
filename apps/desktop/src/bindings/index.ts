@@ -273,9 +273,10 @@ export const commands = {
 	/**
 	 *  Saves the calling page, as printed, to a PDF file. Without `path`, asks the user where
 	 *  (native dialog, `suggested_name` pre-filled); `None` when the user cancels. With `path`
-	 *  (automation), writes there without asking.
+	 *  (automation), writes there without asking. `branded`: margins for the Younergy header and
+	 *  footer drawn by the page's `@page` rules (the project report).
 	 */
-	savePdf: (suggestedName: string, path: string | null) => typedError<string | null, CommandError>(__TAURI_INVOKE("save_pdf", { suggestedName, path })),
+	savePdf: (suggestedName: string, path: string | null, branded: boolean | null) => typedError<string | null, CommandError>(__TAURI_INVOKE("save_pdf", { suggestedName, path, branded })),
 	/**
 	 *  Evaluates the protections of the open project and draws its single-line diagram; `date`
 	 *  goes into the title block.

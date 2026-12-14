@@ -1000,7 +1000,6 @@
     "open": "Bericht",
     "print": "Drucken / PDF",
     "close": "Schliessen",
-    "date": "Erstellt am {date} mit PV Studio",
     "site": "Standort",
     "fields": "PV-Felder",
     "face": "Dachfläche",
@@ -1025,7 +1024,13 @@
     "variantsNote": "* Variante in Bearbeitung. Die anderen Varianten werden wie gespeichert gezeigt.",
     "variantsStale": "Einige Varianten sind nicht aktuell: «Andere Varianten neu berechnen» in der Ansicht «Projektvarianten».",
     "stringPlan": "Stringplan",
-    "ballastPlan": "Ballastplan"
+    "ballastPlan": "Ballastplan",
+    "category": "Photovoltaik",
+    "kicker": "Projektbericht Photovoltaik",
+    "footer": "Bericht · {name}",
+    "project": "Projekt",
+    "dateLabel": "Datum",
+    "madeWith": "Erstellt mit"
   },
   "pvsol": {
     "title": "PV*SOL-Import",

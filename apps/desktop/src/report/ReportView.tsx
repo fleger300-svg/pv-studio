@@ -23,6 +23,7 @@ import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { VARIANT_ROWS, variantCell } from '../variants/rows';
 import { StaticsNote } from './StaticsNote';
+import { bannerUrl, logoDataUri, pageRules } from './brand';
 
 interface ReportState {
   open: boolean;
@@ -103,7 +104,7 @@ export function ReportView() {
     setSaving(true);
     try {
       const saved = await unwrap(
-        api.savePdf(`${summary.name} - ${t('report.fileName')}.pdf`, path),
+        api.savePdf(`${summary.name} - ${t('report.fileName')}.pdf`, path, true),
       );
       if (saved) useToastStore.getState().push({ key: 'report.saved', params: { path: saved } });
     } catch (e) {
@@ -153,33 +154,58 @@ export function ReportView() {
           {t('report.close')}
         </Button>
       </div>
-      <article className="report">
-        <h1>{summary.name}</h1>
-        <p className="report__meta">
-          {t('report.date', { date: new Date().toLocaleDateString(i18n.language) })}
-        </p>
+      <style>
+        {pageRules({
+          category: t('report.category'),
+          title: summary.name,
+          footer: t('report.footer', { name: summary.name }),
+        })}
+      </style>
+      <article className="report report--brand">
+        {/* On screen only: in print, the page header draws it on every page. */}
+        <div className="report__screen-head">
+          <img src={logoDataUri(38)} alt="Younergy" />
+          <div>
+            <span>{t('report.category')}</span>
+            <strong>{summary.name}</strong>
+          </div>
+        </div>
+        <header className="report__banner" style={{ backgroundImage: `url("${bannerUrl}")` }}>
+          <p className="report__kicker">{t('report.kicker')}</p>
+          <h1>{summary.name}</h1>
+          {summary.location?.label && <p>{summary.location.label}</p>}
+        </header>
 
-        <h2>{t('report.site')}</h2>
-        <table>
-          <tbody>
-            <tr>
-              <th>{t('location.address')}</th>
-              <td>{summary.location?.label ?? '—'}</td>
-            </tr>
-            <tr>
-              <th>{t('location.altitude')}</th>
-              <td>{summary.location ? `${n(summary.location.altitudeM, 0)} m` : '—'}</td>
-            </tr>
-            <tr>
-              <th>{t('location.irradiation')}</th>
-              <td>
-                {summary.weather
-                  ? `${n(summary.weather.annualGhiKwhM2, 0)} kWh/m² (${summary.weather.source})`
-                  : '—'}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <dl className="report__infos">
+          <div>
+            <dt>{t('report.project')}</dt>
+            <dd>{summary.name}</dd>
+          </div>
+          <div>
+            <dt>{t('location.address')}</dt>
+            <dd>{summary.location?.label ?? '—'}</dd>
+          </div>
+          <div>
+            <dt>{t('location.altitude')}</dt>
+            <dd>{summary.location ? `${n(summary.location.altitudeM, 0)} m` : '—'}</dd>
+          </div>
+          <div>
+            <dt>{t('location.irradiation')}</dt>
+            <dd>
+              {summary.weather
+                ? `${n(summary.weather.annualGhiKwhM2, 0)} kWh/m² (${summary.weather.source})`
+                : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('report.dateLabel')}</dt>
+            <dd>{new Date().toLocaleDateString(i18n.language)}</dd>
+          </div>
+          <div>
+            <dt>{t('report.madeWith')}</dt>
+            <dd>PV Studio</dd>
+          </div>
+        </dl>
 
         <h2>{t('report.fields')}</h2>
         <table>

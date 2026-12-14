@@ -1000,7 +1000,6 @@
     "open": "Report",
     "print": "Print / PDF",
     "close": "Close",
-    "date": "Prepared on {date} with PV Studio",
     "site": "Site",
     "fields": "PV fields",
     "face": "Face",
@@ -1025,7 +1024,13 @@
     "variantsNote": "* variant being edited. The other variants are shown as stored.",
     "variantsStale": "Some variants are out of date: “Recompute the other variants” in the “Project variants” view.",
     "stringPlan": "String plan",
-    "ballastPlan": "Ballast plan"
+    "ballastPlan": "Ballast plan",
+    "category": "Photovoltaics",
+    "kicker": "Photovoltaic project report",
+    "footer": "Report · {name}",
+    "project": "Project",
+    "dateLabel": "Date",
+    "madeWith": "Made with"
   },
   "pvsol": {
     "title": "PV*SOL import",
