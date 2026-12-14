@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, Toggle } from '@pv/ui';
+import { Button, Select, Toggle } from '@pv/ui';
+import { SUPPORTED_LANGUAGES, type Language } from '@pv/locales';
 import type { Letterhead, Quote_Serialize } from '../bindings';
 import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
+import { isLanguage } from '../i18n/config';
+import { offerItem, offerUnit } from './offerLabels';
 import { countedLines } from './quoteXlsx';
 import { QUOTE_SECTIONS } from './sections';
+
+/** Each language in its own words (the selector serves the client's language). */
+const LANGUAGE_NAMES: Record<Language, string> = { fr: 'Français', de: 'Deutsch', en: 'English' };
 
 /**
  * The client offer, A4: letterhead, installation, the quote by section (client prices
@@ -21,6 +27,10 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
   const [head, setHead] = useState<Letterhead | null>(null);
   const [detail, setDetail] = useState(true);
   const [busy, setBusy] = useState(false);
+  // The client's language, not necessarily the user's (offers to German-speaking clients).
+  const [lang, setLang] = useState<Language>(isLanguage(i18n.language) ? i18n.language : 'fr');
+  const tt = useMemo(() => i18n.getFixedT(lang), [i18n, lang]);
+  const locale = `${lang}-CH`;
   useEffect(() => {
     unwrap(api.companyLetterhead())
       .then(setHead)
@@ -29,16 +39,16 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
       });
   }, []);
   const fmt = useMemo(() => {
-    const f0 = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 });
-    const f2 = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+    const f0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    const f2 = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
     return { chf: (v: number) => f0.format(v), qty: (v: number) => f2.format(v) };
-  }, [i18n.language]);
+  }, [locale]);
 
   const savePdf = async (path: string | null = null) => {
     if (!summary) return;
     setBusy(true);
     try {
-      const name = `${summary.name} - ${t('quote.doc.fileName')}.pdf`;
+      const name = `${summary.name} - ${tt('quote.doc.fileName')}.pdf`;
       const saved = await unwrap(api.savePdf(name, path));
       if (saved) useToastStore.getState().push({ key: 'quote.saved', params: { path: saved } });
     } catch (e) {
@@ -64,7 +74,7 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
     const total = quote.sections.find((s) => s.key === key);
     return lines.length > 0 && total ? [{ key, lines, price: total.price }] : [];
   });
-  const date = new Date().toLocaleDateString(i18n.language);
+  const date = new Date().toLocaleDateString(locale);
 
   // On the page itself, not in the quote view: the print style sheet lays it out alone.
   return createPortal(
@@ -74,11 +84,17 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
           {busy ? t('quote.doc.saving') : t('quote.doc.savePdf')}
         </Button>
         <Toggle label={t('quote.doc.detail')} checked={detail} onChange={setDetail} />
+        <Select<Language>
+          label={t('quote.offer.language')}
+          value={lang}
+          options={SUPPORTED_LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] }))}
+          onChange={setLang}
+        />
         <Button variant="secondary" onClick={onClose}>
           {t('quote.close')}
         </Button>
       </div>
-      <article className="report quote-doc">
+      <article className="report quote-doc" lang={lang}>
         <header className="quote-doc__head">
           {head && (
             <div
@@ -93,27 +109,27 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
             ))}
           </div>
         </header>
-        <h1>{t('quote.doc.title')}</h1>
+        <h1>{tt('quote.doc.title')}</h1>
         <table className="quote-doc__info">
           <tbody>
             <tr>
-              <th>{t('quote.doc.project')}</th>
+              <th>{tt('quote.doc.project')}</th>
               <td>{summary.name}</td>
             </tr>
             {summary.location && (
               <tr>
-                <th>{t('quote.doc.site')}</th>
+                <th>{tt('quote.doc.site')}</th>
                 <td>{summary.location.label}</td>
               </tr>
             )}
             <tr>
-              <th>{t('quote.doc.date')}</th>
+              <th>{tt('quote.doc.date')}</th>
               <td>{date}</td>
             </tr>
             <tr>
-              <th>{t('quote.doc.installation')}</th>
+              <th>{tt('quote.doc.installation')}</th>
               <td>
-                {t(
+                {tt(
                   quote.acKw > 0
                     ? 'quote.doc.installationValue'
                     : 'quote.doc.installationNoInverter',
@@ -131,27 +147,35 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
         <table className="quote-doc__lines">
           <thead>
             <tr>
-              <th>{t('quote.doc.item')}</th>
-              {detail && <th className="num">{t('quote.col.qty')}</th>}
-              {detail && <th>{t('quote.col.unit')}</th>}
-              <th className="num">{t('quote.doc.priceChf')}</th>
+              <th>{tt('quote.doc.item')}</th>
+              {detail && <th className="num">{tt('quote.col.qty')}</th>}
+              {detail && <th>{tt('quote.col.unit')}</th>}
+              <th className="num">{tt('quote.doc.priceChf')}</th>
             </tr>
           </thead>
           {sections.map((s) => (
             <tbody key={s.key}>
               <tr className="quote-doc__section">
-                <th colSpan={detail ? 3 : 1}>{t(`quote.sections.${s.key}`)}</th>
+                <th colSpan={detail ? 3 : 1}>{tt(`quote.sections.${s.key}`)}</th>
                 <th className="num">{fmt.chf(s.price)}</th>
               </tr>
               {detail &&
                 s.lines.map((l) => (
                   <tr key={l.id}>
                     <td>
-                      {l.item}
+                      {offerItem(l, tt)}
                       {l.product && <div className="quote-doc__product">{l.product}</div>}
                     </td>
-                    <td className="num">{fmt.qty(l.quantity)}</td>
-                    <td>{l.unit}</td>
+                    {(() => {
+                      // Lump sums and percentages: no quantity, the price says it all.
+                      const unit = offerUnit(l.unit, tt);
+                      return (
+                        <>
+                          <td className="num">{unit === null ? '' : fmt.qty(l.quantity)}</td>
+                          <td>{unit ?? ''}</td>
+                        </>
+                      );
+                    })()}
                     <td className="num">{fmt.chf(l.price)}</td>
                   </tr>
                 ))}
@@ -162,20 +186,20 @@ export function QuoteDocument({ quote, onClose }: { quote: Quote_Serialize; onCl
         <table className="quote-doc__totals">
           <tbody>
             <tr>
-              <th>{t('quote.priceExcl')}</th>
+              <th>{tt('quote.priceExcl')}</th>
               <td className="num">{fmt.chf(quote.price)} CHF</td>
             </tr>
             <tr>
-              <th>{t('quote.vat', { pct: quote.vatPct })}</th>
+              <th>{tt('quote.vat', { pct: quote.vatPct })}</th>
               <td className="num">{fmt.chf(quote.vat)} CHF</td>
             </tr>
             <tr className="quote-doc__grand">
-              <th>{t('quote.priceIncl')}</th>
+              <th>{tt('quote.priceIncl')}</th>
               <td className="num">{fmt.chf(quote.total)} CHF</td>
             </tr>
           </tbody>
         </table>
-        <p className="report__meta">{t('quote.doc.footer')}</p>
+        <p className="report__meta">{tt('quote.doc.footer')}</p>
       </article>
     </div>,
     document.body,

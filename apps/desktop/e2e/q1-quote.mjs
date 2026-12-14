@@ -109,6 +109,19 @@ check(
 );
 const offerText = await page.locator('.quote-doc').innerText();
 check(!/Coût|Marge/.test(offerText), 'the offer shows no cost nor margin');
+check(/Modules photovoltaïques/.test(offerText), 'French wording in the French offer');
+
+// The same offer for a German-speaking client (Swiss usage), whatever the app's language.
+await page.locator('.report-toolbar').getByLabel("Langue de l'offre").selectOption('de');
+const deText = await page.locator('.quote-doc').innerText();
+check(
+  /Offerte/.test(deText) && /Photovoltaikmodule/.test(deText) && !/ß/.test(deText),
+  'German offer (Offerte, Photovoltaikmodule, no ß)',
+);
+const pdfDe = path.join(out, 'q1-offer-de.pdf');
+fs.rmSync(pdfDe, { force: true });
+await hook((p) => window.__pvQuotePdf(p), pdfDe);
+check(fs.existsSync(pdfDe), 'German offer saved as PDF');
 await page.locator('.report-toolbar').getByRole('button', { name: 'Fermer' }).click();
 
 // The quote's price as investment (excl. VAT), then undo.
