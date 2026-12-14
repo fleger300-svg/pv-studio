@@ -57,6 +57,7 @@ fn face(b: &Building) -> RoofFace {
             kind: SupportGridKind::StandingSeam,
             origin_m: 0.15,
             spacing_m: 0.6,
+            direction: pv_model::SupportDirection::UpSlope,
         }),
         covering: None,
     }

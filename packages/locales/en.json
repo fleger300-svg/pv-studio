@@ -401,7 +401,12 @@
     },
     "spacing": "Spacing",
     "spacingCrests": "Crest spacing",
-    "gridOrigin": "Position of the first one"
+    "gridOrigin": "Position of the first one",
+    "supports": "Supports",
+    "directions": {
+      "upSlope": "Rafters (up the slope)",
+      "horizontal": "Purlins (horizontal)"
+    }
   },
   "obstacles": {
     "title": "Obstacles",

@@ -1312,6 +1312,7 @@ mod tests {
             kind: pv_model::SupportGridKind::StandingSeam,
             origin_m: 0.12,
             spacing_m: 0.6,
+            direction: pv_model::SupportDirection::UpSlope,
         });
         p.roof_faces[0].covering = Some(pv_model::RoofCovering::StandingSeam);
         let a = &mut p.arrays[0];

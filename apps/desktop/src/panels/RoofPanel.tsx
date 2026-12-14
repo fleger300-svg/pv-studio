@@ -5,6 +5,7 @@ import type {
   RoofCovering,
   RoofFace,
   RoofObstacle,
+  SupportDirection,
   SupportGridKind,
 } from '../bindings';
 import { commitFace } from '../editor2d/buildingCommands';
@@ -40,6 +41,8 @@ const COVERINGS: readonly Covering[] = [
   'other',
 ];
 /** What the fixations go to under each covering (`null`: none, ballasted flat roof). */
+const DIRECTIONS: SupportDirection[] = ['upSlope', 'horizontal'];
+
 const SUPPORT: Record<RoofCovering, SupportGridKind | null> = {
   tiles: 'rafters',
   slates: 'rafters',
@@ -152,6 +155,11 @@ function FaceForm({ face }: { face: RoofFace }) {
                 ? null
                 : {
                     kind,
+                    // Seams and sheet crests run up the slope; rafters or purlins keep theirs.
+                    direction:
+                      kind === 'rafters' && c !== 'trapezoidalSheet'
+                        ? (grid?.direction ?? 'upSlope')
+                        : 'upSlope',
                     originM: grid?.originM ?? 0,
                     spacingM:
                       c === 'trapezoidalSheet'
@@ -167,6 +175,16 @@ function FaceForm({ face }: { face: RoofFace }) {
       />
       {grid && (
         <>
+          {grid.kind === 'rafters' && covering !== 'trapezoidalSheet' && (
+            <Select<SupportDirection>
+              label={t('roof.supports')}
+              value={grid.direction ?? 'upSlope'}
+              options={DIRECTIONS.map((d) => ({ value: d, label: t(`roof.directions.${d}`) }))}
+              onChange={(direction) =>
+                void commitFace({ ...face, supportGrid: { ...grid, direction } })
+              }
+            />
+          )}
           <NumberField
             label={t(covering === 'trapezoidalSheet' ? 'roof.spacingCrests' : 'roof.spacing')}
             unit="m"

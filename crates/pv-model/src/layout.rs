@@ -109,14 +109,31 @@ pub enum SupportGridKind {
     Rafters,
 }
 
-/// Seams or rafters of a roof face: lines `u = origin + k·spacing` (they run up the slope).
+/// Direction of the support lines of a roof face.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SupportDirection {
+    /// Lines `u = const`, up the slope: seams, rafters. Bottom rails run along `u`.
+    #[default]
+    UpSlope,
+    /// Lines `v = const`, along the eave: purlins. The fixing pattern is turned a quarter:
+    /// bottom rails run up the slope (along `v`), fixed at each purlin they cross, and the
+    /// top rails, along `u`, carry the modules (K2 reports Schär, Grieder, Haines).
+    Horizontal,
+}
+
+/// Seams, rafters or purlins of a roof face: lines `origin + k·spacing`, in `u` for lines up
+/// the slope, in `v` for horizontal ones ([`SupportDirection`]).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SupportGridSpec {
     pub kind: SupportGridKind,
-    /// `u` of one seam / rafter, m.
+    /// `u` (or `v` for horizontal lines) of one seam / rafter / purlin, m.
     pub origin_m: f64,
     pub spacing_m: f64,
+    /// Up the slope unless stated (files written before purlins existed).
+    #[serde(default)]
+    pub direction: SupportDirection,
 }
 
 /// Rail layers of a rail system.

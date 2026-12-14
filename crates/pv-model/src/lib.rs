@@ -45,7 +45,7 @@ pub use ids::{
 pub use layout::{
     ArrayLayoutParams, BlockParams, CrossRailSpec, EdgeSetback, ExpansionJointSpec, JointAxis,
     LayoutAnchor, ObstacleKind, RailLayers, RoofEdgeKind, RoofObstacle, RoofOutlineSpec,
-    SupportGridKind, SupportGridSpec,
+    SupportDirection, SupportGridKind, SupportGridSpec,
 };
 pub use mounting::{
     AeroZoneSpec, BallastSpec, CpEntrySpec, CpSpec, Driver, FixationSpec, MembraneKind,

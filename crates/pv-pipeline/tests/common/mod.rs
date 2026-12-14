@@ -172,6 +172,7 @@ pub fn ref_a_roof1() -> Project {
             kind: SupportGridKind::StandingSeam,
             origin_m: 0.0,
             spacing_m: 0.6,
+            direction: pv_model::SupportDirection::UpSlope,
         }),
         covering: None,
     };

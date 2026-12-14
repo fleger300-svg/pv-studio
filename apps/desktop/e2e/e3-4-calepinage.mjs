@@ -138,6 +138,27 @@ await waitFor(
   'covering',
 );
 commands += 1;
+// Tiles on purlins: the support lines run along the eave (fixing pattern turned).
+check(
+  (await page.getByLabel('Supports').count()) === 0,
+  'standing seam: no support direction asked',
+);
+await page.getByLabel('Couverture').selectOption('tiles');
+await waitFor(
+  page,
+  async () => (await summary(page)).roofFaces.some((f) => f.face.supportGrid?.kind === 'rafters'),
+  'tiles',
+);
+commands += 1;
+await page.getByLabel('Supports').selectOption('horizontal');
+await waitFor(
+  page,
+  async () =>
+    (await summary(page)).roofFaces.some((f) => f.face.supportGrid?.direction === 'horizontal'),
+  'purlins',
+);
+commands += 1;
+check(true, 'tiles on horizontal purlins');
 await page.getByRole('button', { name: /Calepinage/ }).click();
 await statics.getByText('Les données de site du bâtiment').waitFor({ timeout: 30000 });
 check(true, 'statics: then the site data (wind, snow, terrain) asked for');

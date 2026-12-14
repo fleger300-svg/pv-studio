@@ -257,7 +257,16 @@ pub fn structure(
     Ok((s, active.iter().map(|m| m.id).collect()))
 }
 
-/// Support lines of a face (seams / rafters), if the face has them.
+/// The face's support lines run along the eave (purlins): its fixing pattern is turned a
+/// quarter (bottom rails up the slope, top rails along `u`).
+#[must_use]
+pub fn is_turned(face: &RoofFace) -> bool {
+    face.support_grid
+        .is_some_and(|g| g.direction == pv_model::SupportDirection::Horizontal)
+}
+
+/// Support lines of a face (seams / rafters / purlins), if the face has them; the
+/// coordinate is along the bottom rails (`v` for purlins, see [`is_turned`]).
 #[must_use]
 pub fn support_lines(face: &RoofFace) -> Option<SupportLines> {
     face.support_grid.map(|g| SupportLines {
@@ -313,23 +322,45 @@ pub fn hardware(
         return Ok(None);
     };
     let (structure, module_ids) = structure(array, modules)?;
+    // Purlins (support lines along the eave): the pattern is turned a quarter. The field is
+    // traced transposed (bottom rails then cross the purlins), then put back.
+    let turned = is_turned(face);
     let cells: Vec<Cell> = module_ids
         .iter()
         .filter_map(|id| modules.iter().find(|m| m.id == *id))
-        .map(|m| Cell {
-            row: m.row,
-            col: m.col,
-            centre: Vec2::new(m.u, m.v),
+        .map(|m| {
+            if turned {
+                Cell {
+                    row: m.col,
+                    col: m.row,
+                    centre: Vec2::new(m.v, m.u),
+                }
+            } else {
+                Cell {
+                    row: m.row,
+                    col: m.col,
+                    centre: Vec2::new(m.u, m.v),
+                }
+            }
         })
         .collect();
-    let rails = cross_rails(&cells, &grid_spec(array), &structure, &params);
-    let fixations = support_lines(face).map(|lines| {
+    let mut spec = grid_spec(array);
+    if turned {
+        std::mem::swap(&mut spec.footprint_u, &mut spec.footprint_v);
+        std::mem::swap(&mut spec.gap_u, &mut spec.gap_v);
+    }
+    let mut rails = cross_rails(&cells, &spec, &structure, &params);
+    let mut fixations = support_lines(face).map(|lines| {
         let every = match lines.kind {
             SupportKind::Rafters => fixation_every,
             SupportKind::StandingSeam => 1,
         };
         fixations(&rails, &lines, edge, cantilever, every)
     });
+    if turned {
+        rails = rails.transposed();
+        fixations = fixations.map(Fixations::transposed);
+    }
     Ok(Some(ArrayHardware {
         structure,
         module_ids,

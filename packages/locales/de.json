@@ -401,7 +401,12 @@
     },
     "spacing": "Abstand",
     "spacingCrests": "Rippenabstand",
-    "gridOrigin": "Lage des ersten"
+    "gridOrigin": "Lage des ersten",
+    "supports": "Unterkonstruktion",
+    "directions": {
+      "upSlope": "Sparren (in Falllinie)",
+      "horizontal": "Pfetten (horizontal)"
+    }
   },
   "obstacles": {
     "title": "Hindernisse",

@@ -43,9 +43,10 @@ pub async fn save_pdf(
     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
     print_to_pdf(&webview, &target, tx)?;
     // The webview prints on its own thread and calls back when the file is written.
-    let done = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(60)))
-        .await
-        .map_err(failure)?;
+    let done =
+        tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(60)))
+            .await
+            .map_err(failure)?;
     match done {
         Ok(Ok(())) => Ok(Some(target.display().to_string())),
         Ok(Err(e)) => Err(failure(e)),

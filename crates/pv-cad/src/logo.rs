@@ -52,7 +52,12 @@ pub fn svg() -> String {
     for ring in RINGS {
         for (i, p) in ring.iter().enumerate() {
             let cmd = if i == 0 { 'M' } else { 'L' };
-            let _ = write!(d, "{cmd}{:.1} {:.1}", (p[0] - lo[0]) * s, (p[1] - lo[1]) * s);
+            let _ = write!(
+                d,
+                "{cmd}{:.1} {:.1}",
+                (p[0] - lo[0]) * s,
+                (p[1] - lo[1]) * s
+            );
         }
         d.push('Z');
     }

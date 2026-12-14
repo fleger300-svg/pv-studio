@@ -90,6 +90,26 @@ impl Rail {
     pub fn length(&self) -> f64 {
         self.start.distance(self.end)
     }
+
+    /// Runs along `u` (constant `v`).
+    #[must_use]
+    pub fn along_u(&self) -> bool {
+        (self.start.v - self.end.v).abs() < 1e-9
+    }
+
+    /// The same rail with `u` and `v` swapped.
+    #[must_use]
+    pub fn transposed(&self) -> Self {
+        Self {
+            start: swap(self.start),
+            end: swap(self.end),
+            ..self.clone()
+        }
+    }
+}
+
+fn swap(p: Vec2) -> Vec2 {
+    Vec2::new(p.v, p.u)
 }
 
 /// Supports of one top rail on the bottom rails.
@@ -117,6 +137,21 @@ pub struct RailLayout {
     pub supports: Vec<TopSupports>,
     /// Crossings of top and bottom rails.
     pub climbers: Vec<Vec2>,
+}
+
+impl RailLayout {
+    /// The layout with `u` and `v` swapped: the rails traced on a transposed field (support
+    /// lines along the eave), put back on the roof. Supports keep their coordinate along
+    /// their top rail.
+    #[must_use]
+    pub fn transposed(self) -> Self {
+        Self {
+            top: self.top.iter().map(Rail::transposed).collect(),
+            bottom: self.bottom.iter().map(Rail::transposed).collect(),
+            climbers: self.climbers.into_iter().map(swap).collect(),
+            ..self
+        }
+    }
 }
 
 fn key(x: f64) -> i64 {
@@ -350,7 +385,8 @@ pub fn every_nth(positions: Vec<f64>, every: u32) -> Vec<f64> {
 pub struct Fixations {
     /// Bottom rails, possibly lengthened to reach an extra support line.
     pub bottom: Vec<Rail>,
-    /// `u` of the fixations of each bottom rail.
+    /// Coordinate along its rail of each fixation of each bottom rail: `u` on a rail along
+    /// `u`, `v` on one up the slope (purlins); [`Fixations::points`] gives them on the roof.
     pub positions: Vec<Vec<f64>>,
 }
 
@@ -358,6 +394,34 @@ impl Fixations {
     #[must_use]
     pub fn count(&self) -> usize {
         self.positions.iter().map(Vec::len).sum()
+    }
+
+    /// The fixations with `u` and `v` swapped (see [`RailLayout::transposed`]); positions
+    /// stay coordinates along their rail.
+    #[must_use]
+    pub fn transposed(self) -> Self {
+        Self {
+            bottom: self.bottom.iter().map(Rail::transposed).collect(),
+            positions: self.positions,
+        }
+    }
+
+    /// Every fixation on the roof, `(u, v)`, rail by rail.
+    #[must_use]
+    pub fn points(&self) -> Vec<Vec2> {
+        self.bottom
+            .iter()
+            .zip(&self.positions)
+            .flat_map(|(rail, xs)| {
+                xs.iter().map(move |&x| {
+                    if rail.along_u() {
+                        Vec2::new(x, rail.start.v)
+                    } else {
+                        Vec2::new(rail.start.u, x)
+                    }
+                })
+            })
+            .collect()
     }
 }
 

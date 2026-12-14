@@ -19,6 +19,7 @@ fn one_layer_on_rafters() -> pv_model::Project {
             kind: SupportGridKind::Rafters,
             origin_m: 0.1,
             spacing_m: RAFTERS_M,
+            direction: pv_model::SupportDirection::UpSlope,
         });
     }
     for a in &mut p.arrays {

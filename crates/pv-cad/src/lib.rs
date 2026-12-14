@@ -228,10 +228,8 @@ pub fn plan_dxf(project: &Project, hardware: &HashMap<ArrayId, ArrayHardware>) -
                 );
             }
             if let Some(fx) = &hw.fixations {
-                for (rail, us) in fx.bottom.iter().zip(&fx.positions) {
-                    for &u in us {
-                        d.circle("FIXATION", plan(face, u, rail.start.v), 0.03);
-                    }
+                for p in fx.points() {
+                    d.circle("FIXATION", plan(face, p.u, p.v), 0.03);
                 }
             }
         }

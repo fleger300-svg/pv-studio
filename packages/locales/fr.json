@@ -401,7 +401,12 @@
     },
     "spacing": "Entraxe",
     "spacingCrests": "Entraxe des nervures",
-    "gridOrigin": "Position du premier"
+    "gridOrigin": "Position du premier",
+    "supports": "Supports",
+    "directions": {
+      "upSlope": "Chevrons (dans la pente)",
+      "horizontal": "Pannes (horizontales)"
+    }
   },
   "obstacles": {
     "title": "Obstacles",

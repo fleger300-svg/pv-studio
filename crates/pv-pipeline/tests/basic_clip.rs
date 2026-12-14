@@ -21,6 +21,7 @@ fn basic_clip_on_trapezoid() -> pv_model::Project {
             kind: SupportGridKind::Rafters,
             origin_m: 0.1,
             spacing_m: CRESTS_M,
+            direction: pv_model::SupportDirection::UpSlope,
         });
     }
     let catalogue = catalogue();

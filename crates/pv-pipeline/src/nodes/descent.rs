@@ -52,12 +52,10 @@ fn rail_system(
     let single_layer = spec.layers == RailLayers::One;
     let (footprint_u, footprint_v) = array.half_footprint();
     // Width carried by one module-carrying rail: the module dimension across it, shared by
-    // the rails of a module.
-    let across = if single_layer {
-        footprint_v
-    } else {
-        footprint_u
-    };
+    // the rails of a module. Module-carrying rails run along `v` (two layers) or `u` (one
+    // layer); on purlins the pattern is turned a quarter, so the other way.
+    let along_v = single_layer == pv_layout::model::is_turned(&face);
+    let across = if along_v { footprint_u } else { footprint_v };
     let system = CrossRailSystem {
         top_rail: rail_section(&rails.top_rail),
         bottom_rail: rail_section(&rails.bottom_rail),

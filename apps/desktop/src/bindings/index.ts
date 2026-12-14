@@ -5454,7 +5454,7 @@ export type RoofFace_Deserialize = {
 	 */
 	outline?: RoofOutlineSpec_Deserialize | null,
 	/**  Seams / rafters of the covering (decide the fixation positions). */
-	supportGrid?: SupportGridSpec | null,
+	supportGrid?: SupportGridSpec_Deserialize | null,
 	/**  Roof covering, chosen by hand (surveys and imports do not know it). */
 	covering?: RoofCovering | null,
 };
@@ -5480,7 +5480,7 @@ export type RoofFace_Serialize = {
 	 */
 	outline?: RoofOutlineSpec_Serialize | null,
 	/**  Seams / rafters of the covering (decide the fixation positions). */
-	supportGrid?: SupportGridSpec | null,
+	supportGrid?: SupportGridSpec_Serialize | null,
 	/**  Roof covering, chosen by hand (surveys and imports do not know it). */
 	covering?: RoofCovering | null,
 };
@@ -6019,6 +6019,17 @@ export type StructurePricing =
 /**  The workbook's estimate per panel (data_PV Structure). */
 "perPanel";
 
+/**  Direction of the support lines of a roof face. */
+export type SupportDirection = 
+/**  Lines `u = const`, up the slope: seams, rafters. Bottom rails run along `u`. */
+"upSlope" | 
+/**
+ *  Lines `v = const`, along the eave: purlins. The fixing pattern is turned a quarter:
+ *  bottom rails run up the slope (along `v`), fixed at each purlin they cross, and the
+ *  top rails, along `u`, carry the modules (K2 reports Schär, Grieder, Haines).
+ */
+"horizontal";
+
 /**  Kind of support grid under the roof covering. */
 export type SupportGridKind = 
 /**  Standing seams: one clamp on every seam under a rail. */
@@ -6026,12 +6037,36 @@ export type SupportGridKind =
 /**  Rafters or purlins (tiles, corrugated sheets): fixations every n-th line. */
 "rafters";
 
-/**  Seams or rafters of a roof face: lines `u = origin + k·spacing` (they run up the slope). */
-export type SupportGridSpec = {
+/**
+ *  Seams, rafters or purlins of a roof face: lines `origin + k·spacing`, in `u` for lines up
+ *  the slope, in `v` for horizontal ones ([`SupportDirection`]).
+ */
+export type SupportGridSpec = SupportGridSpec_Serialize | SupportGridSpec_Deserialize;
+
+/**
+ *  Seams, rafters or purlins of a roof face: lines `origin + k·spacing`, in `u` for lines up
+ *  the slope, in `v` for horizontal ones ([`SupportDirection`]).
+ */
+export type SupportGridSpec_Deserialize = {
 	kind: SupportGridKind,
-	/**  `u` of one seam / rafter, m. */
+	/**  `u` (or `v` for horizontal lines) of one seam / rafter / purlin, m. */
 	originM: number,
 	spacingM: number,
+	/**  Up the slope unless stated (files written before purlins existed). */
+	direction?: SupportDirection,
+};
+
+/**
+ *  Seams, rafters or purlins of a roof face: lines `origin + k·spacing`, in `u` for lines up
+ *  the slope, in `v` for horizontal ones ([`SupportDirection`]).
+ */
+export type SupportGridSpec_Serialize = {
+	kind: SupportGridKind,
+	/**  `u` (or `v` for horizontal lines) of one seam / rafter / purlin, m. */
+	originM: number,
+	spacingM: number,
+	/**  Up the slope unless stated (files written before purlins existed). */
+	direction: SupportDirection,
 };
 
 /**

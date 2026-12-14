@@ -51,6 +51,7 @@ fn project() -> Project {
         kind: SupportGridKind::StandingSeam,
         origin_m: 0.0,
         spacing_m: 0.6,
+        direction: pv_model::SupportDirection::UpSlope,
     });
     p
 }
@@ -188,6 +189,7 @@ fn invalid_adoptions_and_assignments_are_refused() {
             kind: SupportGridKind::Rafters,
             origin_m: 0.0,
             spacing_m: 0.8,
+            direction: pv_model::SupportDirection::UpSlope,
         });
     }
     let err = assign(Some(presets::LR7_54HVH_490M), Some(presets::K2_SINGLE_RAIL))
