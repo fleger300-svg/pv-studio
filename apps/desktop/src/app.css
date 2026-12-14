@@ -1969,7 +1969,7 @@ body,
 .nibt__drawing {
   background: #ffffff;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-sm);
   padding: var(--space-sm);
 }
 .nibt__drawing svg {
@@ -2024,4 +2024,33 @@ body,
 }
 .topbar__variant {
   color: var(--pv-text-muted, inherit);
+}
+
+/* Quick offer: inverter sets to choose from. */
+.quick-offer__sets {
+  list-style: none;
+  margin: var(--space-sm) 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.quick-offer__set {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.quick-offer__set[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.quick-offer__set small {
+  color: var(--color-text-muted);
 }

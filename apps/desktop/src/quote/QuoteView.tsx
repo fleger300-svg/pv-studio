@@ -27,6 +27,7 @@ import { batteryOf, economicsOf } from '../panels/ConsumptionPanel';
 import { exportQuoteExcel } from './exportQuote';
 import { QuoteDocument } from './QuoteDocument';
 import { QuoteInvestmentButton } from './QuoteInvestmentButton';
+import { QuickOffer } from './QuickOffer';
 import { QUOTE_SECTIONS } from './sections';
 
 /** Quote view state (UI only). */
@@ -98,10 +99,15 @@ export const DEFAULT_QUOTE: QuoteSettings_Serialize = {
   picks: {},
   lines: {},
   extras: [],
+  quickRatio: 1.2,
+  quickInverters: [],
 };
 
 /** Sends the whole settings with `patch` applied (one undoable command). */
-async function setQuote(q: QuoteSettings_Serialize, patch: Partial<QuoteSettings_Serialize>) {
+export async function setQuote(
+  q: QuoteSettings_Serialize,
+  patch: Partial<QuoteSettings_Serialize>,
+) {
   return (await runCommand('apply', { type: 'SetQuote', quote: { ...q, ...patch } })) !== null;
 }
 
@@ -153,7 +159,7 @@ export function QuoteView() {
     );
     return { ...DEFAULT_QUOTE, ...saved, lines };
   }, [summary?.quote]);
-  const settingsKey = JSON.stringify(summary?.quote ?? null);
+  const settingsKey = JSON.stringify([summary?.quote ?? null, summary?.quick ?? null]);
 
   useEffect(() => {
     if (!open) return;
@@ -277,6 +283,7 @@ export function QuoteView() {
                 />
               </Totals>
             )}
+            {result?.quick && <QuickOffer q={q} sizing={result.quick} setQuote={setQuote} />}
             {result && result.quote.warnings.length > 0 && <Warnings result={result} />}
             {result && <DesignMatches q={q} input={result.input} />}
             <SiteSettings q={q} status={status} />
@@ -422,7 +429,15 @@ function MatchRow({ q, item }: { q: QuoteSettings_Serialize; item: DesignItem_Se
   return (
     <div className="quote__match">
       <span className="quote__match-label">
-        {t('quote.designItem', { label: item.label, qty: item.quantity })}
+        {t('quote.designItem', {
+          label:
+            item.pick === 'module:quick'
+              ? t('quote.quick.moduleItem')
+              : item.pick === 'structure:quick'
+                ? t('quote.quick.structureItem')
+                : item.label,
+          qty: item.quantity,
+        })}
         {!item.picked && item.key && <em className="quote__auto">{t('quote.autoMatch')}</em>}
       </span>
       <Select<string>

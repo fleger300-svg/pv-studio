@@ -240,6 +240,9 @@ pub async fn quote_products(
 pub struct QuoteReport {
     pub quote: Quote,
     pub input: QuoteInput,
+    /// What the quick offer chose (project designed without 3-D).
+    #[specta(optional)]
+    pub quick: Option<pv_quote::QuickSizing>,
 }
 
 /// The quote of `project` with the last bill of materials of the pipeline (the open
@@ -263,7 +266,12 @@ pub(crate) fn quote_of(
         battery_name.clone()
     });
     let quote = pv_quote::compute(&input, &project.quote, catalog);
-    QuoteReport { quote, input }
+    let quick = pv_quote::quick_sizing(project, catalog);
+    QuoteReport {
+        quote,
+        input,
+        quick,
+    }
 }
 
 /// Computes the quote of the open project.

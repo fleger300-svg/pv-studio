@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@pv/ui';
+import { runCommand } from '../commands/runCommand';
 import { useProjectStore } from '../store/project';
 import { useRecentStore } from '../store/recent';
 
@@ -14,6 +15,27 @@ export function HomeView() {
   const recent = useRecentStore((s) => s.projects);
   const forget = useRecentStore((s) => s.remove);
   const busy = loading !== null;
+  // A new project with one south field of 10 kWp: the quick panel opens on it (building step).
+  const quickOffer = async () => {
+    await newProject();
+    if (!useProjectStore.getState().summary) return;
+    await runCommand('apply', {
+      type: 'SetQuick',
+      quick: {
+        arrays: [
+          {
+            name: t('quick.field', { n: 1 }),
+            peakKw: 10,
+            tiltDeg: 30,
+            azimuthDeg: 180,
+            freeStanding: false,
+          },
+        ],
+        tempCoeffPctPerK: -0.3,
+        inverterEfficiencyPct: 97.5,
+      },
+    });
+  };
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <section className="home" aria-labelledby="home-title">
@@ -24,6 +46,9 @@ export function HomeView() {
       <div className="home__actions">
         <Button disabled={busy} onClick={() => void newProject()}>
           {t('project.new')}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void quickOffer()}>
+          {t('home.quickOffer')}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={() => void openProject()}>
           {t('project.open')}

@@ -9,12 +9,15 @@
 //! 2. [`link::input_from_project`]: modules, structures, inverters, strings, optimizers,
 //!    battery and cable metres of the design, each tied to a catalog product (the user's pick
 //!    in the quote settings, else the closest one).
+//!    A project designed without 3-D ([`quick`]) counts modules from the peak power typed in
+//!    and takes the cheapest inverters around a target DC/AC ratio.
 //! 3. [`engine::compute`]: the workbook's « Pricing » sheet — 18 sections, overhead, margin,
 //!    rounding, VAT, gross-margin check — with the user's corrections line by line.
 
 pub mod catalog;
 pub mod engine;
 pub mod link;
+pub mod quick;
 pub mod workbook;
 
 pub use catalog::{closest_packs, series_word, Catalog, Category, Params, Product};
@@ -23,4 +26,5 @@ pub use engine::{
     SECTIONS,
 };
 pub use link::{input_from_project, input_with_names};
+pub use quick::{is_quick, quick_sizing, suggest, InverterSet, QuickSizing};
 pub use workbook::{CatalogImportReport, Cell, Sheets};

@@ -149,6 +149,15 @@ pub struct QuoteSettings {
     /// Corrections by line id.
     pub lines: BTreeMap<String, LineOverride>,
     pub extras: Vec<ExtraLine>,
+
+    // --- quick offer (PV fields typed in by hand, no 3-D layout) ---
+    /// Target DC/AC ratio of the inverters chosen for a quick offer.
+    pub quick_ratio: f64,
+    /// Inverter brand of a quick offer, lower case (`None`: the cheapest of any brand).
+    #[specta(optional)]
+    pub quick_brand: Option<String>,
+    /// Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set.
+    pub quick_inverters: Vec<(String, u32)>,
 }
 
 impl Default for QuoteSettings {
@@ -187,6 +196,9 @@ impl Default for QuoteSettings {
             picks: BTreeMap::new(),
             lines: BTreeMap::new(),
             extras: Vec::new(),
+            quick_ratio: 1.2,
+            quick_brand: None,
+            quick_inverters: Vec::new(),
         }
     }
 }
@@ -232,6 +244,12 @@ pub fn validate_quote(q: &QuoteSettings) -> Result<(), CommandError> {
         if v.is_some_and(|v| !finite_non_negative(v)) {
             return bad(field);
         }
+    }
+    if !(q.quick_ratio.is_finite() && (0.8..=2.0).contains(&q.quick_ratio)) {
+        return bad("quickRatio");
+    }
+    if q.quick_inverters.iter().any(|(_, n)| *n == 0 || *n > 200) {
+        return bad("quickInverters");
     }
     if q.dc_panels_per_day == Some(0.0) {
         return bad("dcPanelsPerDay");

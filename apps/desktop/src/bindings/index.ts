@@ -3258,6 +3258,21 @@ export type InverterReport_Serialize = {
 	issues: Issue[],
 };
 
+/**  A set of inverters: one model × k, or two models. */
+export type InverterSet = {
+	/**  Brand, lower case. */
+	brand: string,
+	/**  (catalog key, count). */
+	inverters: ([string, number])[],
+	/**  Total AC power, kW. */
+	acKw: number,
+	/**
+	 *  Purchase cost of the inverters, CHF excl. VAT (catalog prices, before overhead and
+	 *  margin).
+	 */
+	cost: number,
+};
+
 export type InverterSpec = InverterSpec_Serialize | InverterSpec_Deserialize;
 
 export type InverterSpec_Deserialize = {
@@ -4940,6 +4955,55 @@ export type QuickDesign_Serialize = {
 	inverterAcKw?: number | null,
 };
 
+/**  What the quick offer chose from the fields typed in. */
+export type QuickSizing = QuickSizing_Serialize | QuickSizing_Deserialize;
+
+/**  What the quick offer chose from the fields typed in. */
+export type QuickSizing_Deserialize = {
+	/**  Catalog key of the module: the user's pick, else the cheapest per Wp. */
+	module?: string | null,
+	moduleWp: number,
+	/**  Modules of each field, in the order typed in. */
+	perField: number[],
+	modules: number,
+	/**  Peak power of the modules counted, kWp (the typed power rounded to whole modules). */
+	kwp: number,
+	ratio: number,
+	/**  Cheapest set of each brand, cheapest first. */
+	options: InverterSet[],
+	/**  Brands with an inverter in the catalog. */
+	brands: string[],
+	/**  Inverters of the quote: (catalog key, count). */
+	chosen: ([string, number])[],
+	/**  AC power of the chosen inverters, kW. */
+	acKw: number,
+	/**  The chosen inverters are the user's. */
+	picked: boolean,
+};
+
+/**  What the quick offer chose from the fields typed in. */
+export type QuickSizing_Serialize = {
+	/**  Catalog key of the module: the user's pick, else the cheapest per Wp. */
+	module?: string | null,
+	moduleWp: number,
+	/**  Modules of each field, in the order typed in. */
+	perField: number[],
+	modules: number,
+	/**  Peak power of the modules counted, kWp (the typed power rounded to whole modules). */
+	kwp: number,
+	ratio: number,
+	/**  Cheapest set of each brand, cheapest first. */
+	options: InverterSet[],
+	/**  Brands with an inverter in the catalog. */
+	brands: string[],
+	/**  Inverters of the quote: (catalog key, count). */
+	chosen: ([string, number])[],
+	/**  AC power of the chosen inverters, kW. */
+	acKw: number,
+	/**  The chosen inverters are the user's. */
+	picked: boolean,
+};
+
 /**  The quote of a project. */
 export type Quote = Quote_Serialize | Quote_Deserialize;
 
@@ -5117,12 +5181,16 @@ export type QuoteReport = QuoteReport_Serialize | QuoteReport_Deserialize;
 export type QuoteReport_Deserialize = {
 	quote: Quote_Deserialize,
 	input: QuoteInput_Deserialize,
+	/**  What the quick offer chose (project designed without 3-D). */
+	quick?: QuickSizing_Deserialize | null,
 };
 
 /**  The quote of the open project and what it read from the design. */
 export type QuoteReport_Serialize = {
 	quote: Quote_Serialize,
 	input: QuoteInput_Serialize,
+	/**  What the quick offer chose (project designed without 3-D). */
+	quick?: QuickSizing_Serialize | null,
 };
 
 /**  Everything the quote needs beyond the design. */
@@ -5183,6 +5251,12 @@ export type QuoteSettings_Deserialize = {
 	/**  Corrections by line id. */
 	lines?: { [key in string]: LineOverride_Deserialize },
 	extras?: ExtraLine[],
+	/**  Target DC/AC ratio of the inverters chosen for a quick offer. */
+	quickRatio?: number,
+	/**  Inverter brand of a quick offer, lower case (`None`: the cheapest of any brand). */
+	quickBrand?: string | null,
+	/**  Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set. */
+	quickInverters?: ([string, number])[],
 };
 
 /**  Everything the quote needs beyond the design. */
@@ -5240,6 +5314,12 @@ export type QuoteSettings_Serialize = {
 	/**  Corrections by line id. */
 	lines: { [key in string]: LineOverride_Serialize },
 	extras: ExtraLine[],
+	/**  Target DC/AC ratio of the inverters chosen for a quick offer. */
+	quickRatio: number,
+	/**  Inverter brand of a quick offer, lower case (`None`: the cheapest of any brand). */
+	quickBrand?: string | null,
+	/**  Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set. */
+	quickInverters: ([string, number])[],
 };
 
 /**  Something to check, as a translation key and its subject. */

@@ -8,6 +8,7 @@ use pv_model::{ComponentId, ComponentSpec, ModuleState, Project};
 
 use crate::catalog::{best_match, Catalog, Category};
 use crate::engine::{DesignItem, InverterUse, QuoteInput};
+use crate::quick::{quick_sizing, MODULE_PICK, STRUCTURE_PICK};
 
 fn label(project: &Project, id: ComponentId) -> String {
     project.component(id).map_or_else(
@@ -157,6 +158,37 @@ pub fn input_with_names(
             key,
             picked,
         });
+    }
+
+    // Quick offer (no module laid out): modules from the peak power typed in, the cheapest
+    // inverters around the target DC/AC ratio; strings and cables are estimated by the engine.
+    if let Some(qs) = quick_sizing(project, catalog) {
+        input.modules.push(DesignItem {
+            pick: MODULE_PICK.to_owned(),
+            label: format!("{:.2} kWp", qs.kwp),
+            quantity: f64::from(qs.modules),
+            key: qs.module.clone(),
+            picked: picks.contains_key(MODULE_PICK),
+        });
+        let structure = picks
+            .get(STRUCTURE_PICK)
+            .filter(|k| catalog.get(Category::Structures, k).is_some());
+        input.structures.push(DesignItem {
+            pick: STRUCTURE_PICK.to_owned(),
+            label: format!("{} × {:.0} Wp", qs.modules, qs.module_wp),
+            quantity: f64::from(qs.modules),
+            key: structure.cloned(),
+            picked: structure.is_some(),
+        });
+        for (i, (key, n)) in qs.chosen.iter().enumerate() {
+            input.inverters.push(DesignItem {
+                pick: format!("inverter:quick:{i}"),
+                label: key.split(" | ").next().unwrap_or(key).to_owned(),
+                quantity: f64::from(*n),
+                key: Some(key.clone()),
+                picked: qs.picked,
+            });
+        }
     }
 
     // Inverters, per model, and each unit's strings and trackers.

@@ -4,6 +4,7 @@ import type { QuickArray_Serialize as QuickArray, QuickDesign_Serialize } from '
 import { runCommand } from '../commands/runCommand';
 import { NumberField, TextField } from '../forms/fields';
 import { useProjectStore } from '../store/project';
+import { useQuoteStore } from '../quote/QuoteView';
 
 /** Orientation presets: compass azimuth the modules face. */
 const PRESETS = [
@@ -186,6 +187,15 @@ export function QuickPanel() {
             <p className="panel-hint">
               {t('quick.dcAcRatio', { ratio: fmt(total / quick.inverterAcKw, 2) })}
             </p>
+          )}
+          {!laidOut && (
+            <Button
+              onClick={() => {
+                useQuoteStore.getState().setOpen(true);
+              }}
+            >
+              {t('quick.toQuote')}
+            </Button>
           )}
         </>
       )}

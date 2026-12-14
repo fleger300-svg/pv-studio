@@ -1403,7 +1403,8 @@
     "recent": "Projets récents",
     "noRecent": "Aucun projet ouvert récemment.",
     "openedAt": "Ouvert le {date}",
-    "forget": "Retirer « {name} » de la liste"
+    "forget": "Retirer « {name} » de la liste",
+    "quickOffer": "Offre rapide (sans 3D)"
   },
   "quote": {
     "open": "Chiffrage",
@@ -1671,6 +1672,24 @@
         "years": "ans",
         "kwp": "kWc"
       }
+    },
+    "quick": {
+      "title": "Offre rapide",
+      "modules": "{n} modules de {wp} Wp = {kwp} kWc (saisi : {typed} kWc).",
+      "ratio": "Rapport DC/AC visé",
+      "brand": "Marque d'onduleurs",
+      "anyBrand": "La moins chère",
+      "none": "Aucun onduleur du fichier de prix ne convient à ce rapport : élargis le rapport ou change de marque.",
+      "sets": "Jeux d'onduleurs",
+      "setFigures": "{ac} kW AC · rapport {ratio} · achat {cost} CHF",
+      "chosen": "Retenu : {ac} kW AC, rapport {ratio}.",
+      "picked": "Choisi à la main.",
+      "cheapest": "Le moins cher (achat + 1500 CHF par onduleur pour la pose et le câblage).",
+      "toSimulation": "Reprendre dans la simulation",
+      "inSimulation": "Déjà dans la simulation",
+      "hint": "Chaînes et longueurs de câbles sont estimées comme dans le classeur. Choisis la structure dans le panneau « Projet ↔ fichier de prix ».",
+      "moduleItem": "Modules (offre rapide)",
+      "structureItem": "Structure (offre rapide)"
     }
   },
   "quick": {
@@ -1700,7 +1719,8 @@
     "inverterEfficiency": "Rendement onduleur",
     "inverterAc": "Puissance AC onduleurs",
     "noClipping": "sans écrêtage",
-    "dcAcRatio": "Rapport DC/AC : {ratio}."
+    "dcAcRatio": "Rapport DC/AC : {ratio}.",
+    "toQuote": "Chiffrer (offre rapide)"
   },
   "nibt": {
     "cable": {

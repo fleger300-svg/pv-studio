@@ -1403,7 +1403,8 @@
     "recent": "Zuletzt geöffnete Projekte",
     "noRecent": "Kein kürzlich geöffnetes Projekt.",
     "openedAt": "Geöffnet am {date}",
-    "forget": "«{name}» aus der Liste entfernen"
+    "forget": "«{name}» aus der Liste entfernen",
+    "quickOffer": "Schnellofferte (ohne 3D)"
   },
   "quote": {
     "open": "Kalkulation",
@@ -1671,6 +1672,24 @@
         "years": "Jahre",
         "kwp": "kWp"
       }
+    },
+    "quick": {
+      "title": "Schnellofferte",
+      "modules": "{n} Module à {wp} Wp = {kwp} kWp (eingegeben: {typed} kWp).",
+      "ratio": "Ziel-Verhältnis DC/AC",
+      "brand": "Wechselrichter-Marke",
+      "anyBrand": "Die günstigste",
+      "none": "Kein Wechselrichter der Preisliste passt zu diesem Verhältnis: Verhältnis erweitern oder Marke wechseln.",
+      "sets": "Wechselrichter-Sätze",
+      "setFigures": "{ac} kW AC · Verhältnis {ratio} · Einkauf {cost} CHF",
+      "chosen": "Gewählt: {ac} kW AC, Verhältnis {ratio}.",
+      "picked": "Von Hand gewählt.",
+      "cheapest": "Der günstigste (Einkauf + 1500 CHF pro Wechselrichter für Montage und Verkabelung).",
+      "toSimulation": "In die Simulation übernehmen",
+      "inSimulation": "Bereits in der Simulation",
+      "hint": "Strings und Kabellängen werden wie in der Arbeitsmappe geschätzt. Die Unterkonstruktion im Feld « Projekt ↔ Preisdatei » wählen.",
+      "moduleItem": "Module (Schnellofferte)",
+      "structureItem": "Unterkonstruktion (Schnellofferte)"
     }
   },
   "quick": {
@@ -1700,7 +1719,8 @@
     "inverterEfficiency": "Wirkungsgrad Wechselrichter",
     "inverterAc": "AC-Leistung Wechselrichter",
     "noClipping": "ohne Begrenzung",
-    "dcAcRatio": "DC/AC-Verhältnis: {ratio}."
+    "dcAcRatio": "DC/AC-Verhältnis: {ratio}.",
+    "toQuote": "Kalkulieren (Schnellofferte)"
   },
   "nibt": {
     "cable": {

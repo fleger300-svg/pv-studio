@@ -1403,7 +1403,8 @@
     "recent": "Recent projects",
     "noRecent": "No project opened recently.",
     "openedAt": "Opened {date}",
-    "forget": "Remove “{name}” from the list"
+    "forget": "Remove “{name}” from the list",
+    "quickOffer": "Quick offer (no 3-D)"
   },
   "quote": {
     "open": "Quote",
@@ -1671,6 +1672,24 @@
         "years": "years",
         "kwp": "kWp"
       }
+    },
+    "quick": {
+      "title": "Quick offer",
+      "modules": "{n} modules of {wp} Wp = {kwp} kWp (typed: {typed} kWp).",
+      "ratio": "Target DC/AC ratio",
+      "brand": "Inverter brand",
+      "anyBrand": "The cheapest",
+      "none": "No inverter of the price list fits this ratio: widen the ratio or change brand.",
+      "sets": "Inverter sets",
+      "setFigures": "{ac} kW AC · ratio {ratio} · purchase {cost} CHF",
+      "chosen": "Chosen: {ac} kW AC, ratio {ratio}.",
+      "picked": "Picked by hand.",
+      "cheapest": "The cheapest (purchase + 1500 CHF per inverter for mounting and wiring).",
+      "toSimulation": "Use in the simulation",
+      "inSimulation": "Already in the simulation",
+      "hint": "Strings and cable lengths are estimated as in the workbook. Pick the structure in the « Design ↔ workbook » panel.",
+      "moduleItem": "Modules (quick offer)",
+      "structureItem": "Structure (quick offer)"
     }
   },
   "quick": {
@@ -1700,7 +1719,8 @@
     "inverterEfficiency": "Inverter efficiency",
     "inverterAc": "Inverter AC power",
     "noClipping": "no clipping",
-    "dcAcRatio": "DC/AC ratio: {ratio}."
+    "dcAcRatio": "DC/AC ratio: {ratio}.",
+    "toQuote": "Price it (quick offer)"
   },
   "nibt": {
     "cable": {
