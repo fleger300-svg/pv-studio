@@ -1560,7 +1560,13 @@
       "installationNoInverter": "{kwp} kWp, {modules} Module",
       "item": "Bezeichnung",
       "priceChf": "Preis CHF exkl. MWST",
-      "footer": "Preise in Schweizer Franken; die MWST wird separat ausgewiesen."
+      "footer": "Preise in Schweizer Franken; die MWST wird separat ausgewiesen.",
+      "footerName": "Offerte · {name}",
+      "figurePower": "Installierte Leistung",
+      "figureModules": "Module",
+      "signYounergy": "Für Younergy",
+      "signClient": "Auftrag erteilt, Kunde",
+      "signLine": "Ort, Datum und Unterschrift"
     },
     "xlsx": {
       "fileName": "Kalkulation",

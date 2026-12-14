@@ -1560,7 +1560,13 @@
       "installationNoInverter": "{kwp} kWp, {modules} modules",
       "item": "Item",
       "priceChf": "Price CHF excl. VAT",
-      "footer": "Prices in Swiss francs; VAT shown separately."
+      "footer": "Prices in Swiss francs; VAT shown separately.",
+      "footerName": "Offer · {name}",
+      "figurePower": "Installed power",
+      "figureModules": "Modules",
+      "signYounergy": "For Younergy",
+      "signClient": "Accepted by the client",
+      "signLine": "Place, date and signature"
     },
     "xlsx": {
       "fileName": "Quote",

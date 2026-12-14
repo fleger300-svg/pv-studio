@@ -1387,48 +1387,61 @@ body,
   text-align: right;
 }
 
-/* Client offer of the quote (A4, saved as PDF): letterhead, sections, totals. */
-.quote-doc__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 8mm;
+/* Client offer of the quote (A4, saved as PDF), in the Younergy charter: figures under the
+   banner, unnumbered section, table with sections and total, signatures at the end. */
+.quote-doc h2::before {
+  content: none;
 }
-.quote-doc__logo svg {
+.quote-doc__figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+  margin: 0 0 6mm;
+}
+.quote-doc__figures div {
+  border-top: 0.75pt solid #ff6727;
+  padding-top: 2mm;
+}
+.quote-doc__figures strong {
   display: block;
-  width: 55mm;
-  height: auto;
+  font-family: Georgia, 'Gelasio', serif;
+  font-weight: 400;
+  font-size: 20pt;
+  color: #ff6727;
+  white-space: nowrap;
 }
-.quote-doc__company {
-  text-align: right;
-  font-size: 9pt;
-  color: #555;
-}
-.quote-doc__info th {
-  width: 35mm;
-  text-align: left;
-  font-weight: 600;
-}
-.quote-doc__lines {
-  margin-top: 6mm;
+.quote-doc__figures span {
+  color: #4a5660;
+  font-size: 8pt;
 }
 .quote-doc__lines th,
 .quote-doc__lines td {
-  padding: 1mm 1.5mm;
   vertical-align: top;
 }
 .quote-doc__lines thead th {
   text-align: left;
-  border-bottom: 1px solid #1b1b1f;
 }
-.quote-doc__section th {
+.quote-doc .quote-doc__lines tbody tr:nth-child(odd) {
+  background: none;
+}
+.quote-doc .quote-doc__lines tbody tr:nth-child(even) {
+  background: #f5f6f6;
+}
+.quote-doc__lines tr.quote-doc__section th {
   text-align: left;
-  padding-top: 3mm;
-  background: #fde9dc;
+  padding-top: 2.5mm;
+  background: #f2f2f2;
+  color: #14222d;
+}
+.quote-doc__lines tr.quote-doc__section th.num {
+  text-align: right;
+}
+.quote-doc__lines tr {
+  break-inside: avoid;
 }
 .quote-doc__product {
-  font-size: 8.5pt;
-  color: #666;
+  font-size: 8pt;
+  color: #4a5660;
 }
 .quote-doc .num {
   text-align: right;
@@ -1438,13 +1451,40 @@ body,
   width: 60% !important;
   margin: 6mm 0 0 auto;
 }
+.quote-doc .quote-doc__totals tbody tr {
+  background: none;
+}
 .quote-doc__totals th {
   text-align: left;
 }
 .quote-doc__grand th,
 .quote-doc__grand td {
-  font-weight: 700;
-  border-top: 2px solid #ed6c13;
+  border-top: 0.75pt solid #14222d !important;
+  font-family: Georgia, 'Gelasio', serif;
+  font-size: 12pt;
+  font-weight: 400 !important;
+  color: #14222d;
+}
+.quote-doc__signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12mm;
+  margin: 12mm 0 6mm;
+  break-inside: avoid;
+}
+.quote-doc__signatures span {
+  display: block;
+  font-weight: 600;
+  color: #14222d;
+}
+.quote-doc__signatures i {
+  display: block;
+  height: 18mm;
+  border-bottom: 0.5pt solid #4a5660;
+}
+.quote-doc__signatures small {
+  color: #4a5660;
+  font-size: 7.5pt;
 }
 .quote__invest {
   display: flex;

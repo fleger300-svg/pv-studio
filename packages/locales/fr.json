@@ -1560,7 +1560,13 @@
       "installationNoInverter": "{kwp} kWc, {modules} modules",
       "item": "Désignation",
       "priceChf": "Prix CHF HT",
-      "footer": "Prix en francs suisses ; la TVA est indiquée séparément."
+      "footer": "Prix en francs suisses ; la TVA est indiquée séparément.",
+      "footerName": "Offre · {name}",
+      "figurePower": "Puissance installée",
+      "figureModules": "Modules",
+      "signYounergy": "Pour Younergy",
+      "signClient": "Bon pour accord, le client",
+      "signLine": "Lieu, date et signature"
     },
     "xlsx": {
       "fileName": "Chiffrage",

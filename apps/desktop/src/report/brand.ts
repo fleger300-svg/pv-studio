@@ -15,6 +15,9 @@ export const BRAND = {
 
 export { bannerUrl };
 
+/** Official phone and web site (charter « Coordonnées officielles »). */
+export const COMPANY_CONTACT = '021 515 61 43 · younergy.ch';
+
 /** The official logo at a given width (mm), as a data URI. */
 export function logoDataUri(widthMm: number): string {
   // viewBox 320 × 82.
