@@ -153,3 +153,32 @@ fn a_passage_between_pairs_is_dimensioned() {
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!((57.0..=64.0).contains(&gaps[0]), "{gaps:?}");
 }
+
+/// A roof edge marked « guardrail »: the rail drawn just inside it with its posts (24 m edge,
+/// a post every 2 m), and a legend line; nothing without guardrail.
+#[test]
+fn guardrail_edges_are_drawn() {
+    let on = |sheet: &pv_cad::ballast::BallastSheet| {
+        sheet
+            .items
+            .iter()
+            .filter(|i| match i {
+                PlanItem::Poly { layer, .. } | PlanItem::Circle { layer, .. } => {
+                    layer == pv_cad::annot::layer::GUARDRAIL
+                }
+                _ => false,
+            })
+            .count()
+    };
+    let mut p = ref_b_east_west();
+    assert_eq!(on(&ballast_plan(&p, &[], &[], &PlanTitle::default())), 0);
+    let outline = p.roof_faces[0].outline.as_mut().unwrap();
+    outline.edge_kinds[0] = pv_model::RoofEdgeKind::Guardrail;
+    let sheet = ballast_plan(&p, &[], &[], &PlanTitle::default());
+    // Rail + 13 posts on the roof, rail + 2 posts in the legend.
+    assert_eq!(on(&sheet), 1 + 13 + 3);
+    assert!(sheet.items.iter().any(|i| matches!(
+        i,
+        PlanItem::Text { text: PlanText::Key { key, .. }, .. } if key == "stringPlan.guardrail"
+    )));
+}

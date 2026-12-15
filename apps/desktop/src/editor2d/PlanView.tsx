@@ -93,6 +93,7 @@ function usePlanColors(): PlanColors {
         eave: muted,
         verge: muted,
         parapet: muted,
+        guardrail: dark ? '#f0a040' : '#b45309',
         ridge: dark ? '#e0a090' : '#8d5a4a',
         hip: dark ? '#e0a090' : '#8d5a4a',
         valley: dark ? '#7fb0ff' : '#2f6fbf',

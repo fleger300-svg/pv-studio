@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Panel, Select, Stat } from '@pv/ui';
+import { Button, Panel, Select, Stat, Toggle } from '@pv/ui';
 import type {
   ObstacleKind,
   RoofCovering,
@@ -225,6 +225,7 @@ function FaceForm({ face }: { face: RoofFace }) {
           />
         </>
       )}
+      {face.tiltDeg < 5 && <GuardrailEdges face={face} />}
       <h3 className="panel-subtitle">{t('obstacles.title')}</h3>
       {obstacles.length === 0 && <p className="panel-hint">{t('obstacles.none')}</p>}
       <ol className="obstacle-list">
@@ -318,5 +319,44 @@ function FaceForm({ face }: { face: RoofFace }) {
         {t('obstacles.add')}
       </Button>
     </Panel>
+  );
+}
+
+/** Edges of a flat roof with a guardrail (instead of a parapet): drawn on the house plans. */
+function GuardrailEdges({ face }: { face: RoofFace }) {
+  const { t, i18n } = useTranslation();
+  const fmt = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  const outline = outlineOf(face);
+  const vs = outline.verticesUv;
+  return (
+    <>
+      <h3 className="panel-subtitle">{t('roof.guardrails')}</h3>
+      <p className="panel-hint">{t('roof.guardrailsHint')}</p>
+      {vs.map(([u, v], i) => {
+        const [u2, v2] = vs[(i + 1) % vs.length] ?? [u, v];
+        const kind = outline.edgeKinds[i];
+        return (
+          <Toggle
+            key={i}
+            label={t('roof.edgeLabel', {
+              n: i + 1,
+              length: fmt.format(Math.hypot(u2 - u, v2 - v)),
+            })}
+            checked={kind === 'guardrail'}
+            onChange={(on) => {
+              void commitFace({
+                ...face,
+                outline: {
+                  ...outline,
+                  edgeKinds: outline.edgeKinds.map((k, j) =>
+                    j === i ? (on ? 'guardrail' : 'parapet') : k,
+                  ),
+                },
+              });
+            }}
+          />
+        );
+      })}
+    </>
   );
 }

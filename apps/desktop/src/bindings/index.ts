@@ -5936,6 +5936,11 @@ export type RoofEdgeKind =
 "valley" | 
 /**  Edge of a flat roof bordered by a parapet. */
 "parapet" | 
+/**
+ *  Edge of a flat roof with a guardrail (railing) instead of a parapet wall: a free edge
+ *  for the wind zones, drawn on the house plans.
+ */
+"guardrail" | 
 /**  Edge against a rising wall. */
 "abutment" | "other";
 

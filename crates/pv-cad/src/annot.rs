@@ -11,9 +11,11 @@
 //!   the side it faces; heights ×2 for legibility;
 //! - `PV-OBSTACLES`: what stands on the roofs drawn — the obstacles of the roof outlines
 //!   (chimneys, windows, keep-out zones) and the roof fixtures and dormers of the shading
-//!   objects — grey, with their name.
+//!   objects — grey, with their name;
+//! - `PV-GUARDRAIL`: the roof edges marked « guardrail », a rail just inside the edge with its
+//!   posts.
 
-use pv_model::{ArrayId, ModuleState, Project};
+use pv_model::{ArrayId, ModuleState, Project, RoofEdgeKind};
 
 use crate::strings::{Base, Pen, PlanAnchor, PlanText, INK, MINUS, PLUS, WHITE};
 
@@ -24,9 +26,15 @@ pub mod layer {
     pub const DIMENSIONS: &str = "PV-DIMENSIONS";
     pub const SECTION: &str = "PV-SECTION";
     pub const OBSTACLES: &str = "PV-OBSTACLES";
+    pub const GUARDRAIL: &str = "PV-GUARDRAIL";
 }
 
 const OBSTACLE_FILL: &str = "#D3D6DB";
+const GUARDRAIL_INK: &str = "#B45309";
+/// Spacing of the posts drawn along a guardrail, m.
+const POST_SPACING_M: f64 = 2.0;
+/// Guardrail drawn this far inside its roof edge, m.
+const GUARDRAIL_INSET_M: f64 = 0.25;
 
 const DIM_INK: &str = "#404040";
 const SECTION_MODULE: &str = "#7FA7E0";
@@ -45,6 +53,93 @@ fn scale(a: [f64; 2], k: f64) -> [f64; 2] {
 
 fn dot(a: [f64; 2], b: [f64; 2]) -> f64 {
     a[0] * b[0] + a[1] * b[1]
+}
+
+/// Guardrails along the edges of the roofs drawn; the number of edges drawn.
+pub(crate) fn guardrails(pen: &mut Pen, base: &Base, project: &Project) -> usize {
+    let mut drawn = 0;
+    for (id, ring) in &base.faces {
+        let Some(outline) = project
+            .roof_faces
+            .iter()
+            .find(|f| f.id == *id)
+            .and_then(|f| f.outline.as_ref())
+        else {
+            continue;
+        };
+        let n = ring.len();
+        if n < 3 {
+            continue;
+        }
+        for (i, kind) in outline.edge_kinds.iter().enumerate().take(n) {
+            if *kind != RoofEdgeKind::Guardrail {
+                continue;
+            }
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            if len < 1e-6 {
+                continue;
+            }
+            let d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+            let mut inward = [-d[1], d[0]];
+            if !inside(ring, add(scale(add(a, b), 0.5), scale(inward, 0.05))) {
+                inward = scale(inward, -1.0);
+            }
+            let (pa, pb) = (
+                add(a, scale(inward, GUARDRAIL_INSET_M)),
+                add(b, scale(inward, GUARDRAIL_INSET_M)),
+            );
+            pen.poly(
+                layer::GUARDRAIL,
+                vec![base.sheet(pa), base.sheet(pb)],
+                false,
+                Some(GUARDRAIL_INK),
+                None,
+                0.5,
+            );
+            let posts = (len / POST_SPACING_M).ceil().max(1.0) as usize;
+            for j in 0..=posts {
+                let t = j as f64 / posts as f64;
+                let p = add(pa, scale([pb[0] - pa[0], pb[1] - pa[1]], t));
+                pen.circle(
+                    layer::GUARDRAIL,
+                    base.sheet(p),
+                    0.5,
+                    GUARDRAIL_INK,
+                    Some(GUARDRAIL_INK),
+                );
+            }
+            drawn += 1;
+        }
+    }
+    drawn
+}
+
+/// Legend line of the guardrails at height `y` of the side panel.
+pub(crate) fn guardrail_legend(pen: &mut Pen, x: f64, y: f64) {
+    pen.poly(
+        layer::GUARDRAIL,
+        vec![[x + 0.5, y], [x + 5.5, y]],
+        false,
+        Some(GUARDRAIL_INK),
+        None,
+        0.5,
+    );
+    for px in [x + 0.5, x + 5.5] {
+        pen.circle(
+            layer::GUARDRAIL,
+            [px, y],
+            0.5,
+            GUARDRAIL_INK,
+            Some(GUARDRAIL_INK),
+        );
+    }
+    pen.text(
+        [x + 8.0, y + 1.0],
+        2.6,
+        PlanAnchor::Start,
+        PlanText::key("guardrail"),
+    );
 }
 
 /// Obstacles on the roofs drawn; the number drawn.

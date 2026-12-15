@@ -417,7 +417,9 @@
       "upSlope": "Rafters (up the slope)",
       "horizontal": "Purlins (horizontal)"
     },
-    "crestSpacing": "Corrugation pitch"
+    "crestSpacing": "Corrugation pitch",
+    "guardrails": "Guardrails",
+    "guardrailsHint": "Tick the flat roof edges with a guardrail instead of a parapet: they are drawn on the plans."
   },
   "obstacles": {
     "title": "Obstacles",
@@ -2148,7 +2150,8 @@
       "PV-INVERTER": "Inverters",
       "PV-DIMENSIONS": "Dimensions (cm)",
       "PV-OPTIMIZER": "Optimizers",
-      "PV-OBSTACLES": "Roof obstacles"
+      "PV-OBSTACLES": "Roof obstacles",
+      "PV-GUARDRAIL": "Guardrail"
     },
     "cardinal": {
       "N": "N",
@@ -2160,7 +2163,8 @@
       "W": "W",
       "NW": "NW"
     },
-    "optimizer": "{count, plural, one {# module with optimizer} other {# modules with optimizer}}"
+    "optimizer": "{count, plural, one {# module with optimizer} other {# modules with optimizer}}",
+    "guardrail": "Guardrail"
   },
   "variants": {
     "openButton": "Variants",

@@ -836,6 +836,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     let mut pen = Pen { items: Vec::new() };
     base.draw_frame(&mut pen, "planType");
     crate::annot::obstacles(&mut pen, &base, project);
+    let guardrails = crate::annot::guardrails(&mut pen, &base, project);
 
     // Text height: 0.11 Ã— module width on paper (stringforge), kept legible.
     let h = if module_short_m.is_finite() {
@@ -1139,6 +1140,10 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             PlanAnchor::Start,
             PlanText::key("optimizer").with("count", ErrorParam::Number(optimised.len() as f64)),
         );
+        ly += 6.0;
+    }
+    if guardrails > 0 {
+        crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
     if unstrung > 0 {

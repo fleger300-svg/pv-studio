@@ -417,7 +417,9 @@
       "upSlope": "Sparren (in Falllinie)",
       "horizontal": "Pfetten (horizontal)"
     },
-    "crestSpacing": "Wellenabstand"
+    "crestSpacing": "Wellenabstand",
+    "guardrails": "Geländer",
+    "guardrailsHint": "Kreuzen Sie die Flachdachränder mit Geländer statt Attika an: Sie werden in den Plänen gezeichnet."
   },
   "obstacles": {
     "title": "Hindernisse",
@@ -2148,7 +2150,8 @@
       "PV-INVERTER": "Wechselrichter",
       "PV-DIMENSIONS": "Masse (cm)",
       "PV-OPTIMIZER": "Optimierer",
-      "PV-OBSTACLES": "Dachhindernisse"
+      "PV-OBSTACLES": "Dachhindernisse",
+      "PV-GUARDRAIL": "Geländer"
     },
     "cardinal": {
       "N": "N",
@@ -2160,7 +2163,8 @@
       "W": "W",
       "NW": "NW"
     },
-    "optimizer": "{count, plural, one {# Modul mit Optimierer} other {# Module mit Optimierer}}"
+    "optimizer": "{count, plural, one {# Modul mit Optimierer} other {# Module mit Optimierer}}",
+    "guardrail": "Geländer"
   },
   "variants": {
     "openButton": "Varianten",

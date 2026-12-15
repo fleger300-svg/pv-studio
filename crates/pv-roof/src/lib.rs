@@ -255,12 +255,12 @@ pub fn generate(b: &Building) -> Result<GeneratedRoof, RoofError> {
     })
 }
 
-/// Kinds that make an edge an outline edge of the roof (eave, verge, parapet).
+/// Kinds that make an edge an outline edge of the roof (eave, verge, parapet, guardrail).
 #[must_use]
 pub fn is_outline_kind(k: RoofEdgeKind) -> bool {
     matches!(
         k,
-        RoofEdgeKind::Eave | RoofEdgeKind::Verge | RoofEdgeKind::Parapet
+        RoofEdgeKind::Eave | RoofEdgeKind::Verge | RoofEdgeKind::Parapet | RoofEdgeKind::Guardrail
     )
 }
 

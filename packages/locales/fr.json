@@ -417,7 +417,9 @@
       "upSlope": "Chevrons (dans la pente)",
       "horizontal": "Pannes (horizontales)"
     },
-    "crestSpacing": "Pas des ondes"
+    "crestSpacing": "Pas des ondes",
+    "guardrails": "Garde-corps",
+    "guardrailsHint": "Cochez les bords du toit plat qui ont un garde-corps au lieu d’un acrotère : ils sont dessinés sur les plans."
   },
   "obstacles": {
     "title": "Obstacles",
@@ -2148,7 +2150,8 @@
       "PV-INVERTER": "Onduleurs",
       "PV-DIMENSIONS": "Cotes (cm)",
       "PV-OPTIMIZER": "Optimiseurs",
-      "PV-OBSTACLES": "Obstacles de toiture"
+      "PV-OBSTACLES": "Obstacles de toiture",
+      "PV-GUARDRAIL": "Garde-corps"
     },
     "cardinal": {
       "N": "N",
@@ -2160,7 +2163,8 @@
       "W": "O",
       "NW": "NO"
     },
-    "optimizer": "{count, plural, one {# module avec optimiseur} other {# modules avec optimiseur}}"
+    "optimizer": "{count, plural, one {# module avec optimiseur} other {# modules avec optimiseur}}",
+    "guardrail": "Garde-corps"
   },
   "variants": {
     "openButton": "Variantes",

@@ -417,4 +417,5 @@ export const PLAN_LAYERS = [
   'PV-INVERTER',
   'PV-DIMENSIONS',
   'PV-OBSTACLES',
+  'PV-GUARDRAIL',
 ];

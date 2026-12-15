@@ -98,7 +98,8 @@ pub fn zone_at(roof: &RoofOutline, geometry: &ZoneGeometry, p: Vec2) -> RoofZone
             EdgeKind::Eave => d_eave = d_eave.min(d),
             EdgeKind::Ridge => d_ridge = d_ridge.min(d),
             EdgeKind::Verge | EdgeKind::Hip => d_side = d_side.min(d),
-            EdgeKind::Parapet => parapets.push(d),
+            // A guardrail stops nobody's wind: the edge counts as the flat roof's edge.
+            EdgeKind::Parapet | EdgeKind::Guardrail => parapets.push(d),
             EdgeKind::Valley | EdgeKind::Abutment | EdgeKind::Other => {}
         }
     }
@@ -174,6 +175,33 @@ mod tests {
         assert_eq!(zone_at(&roof, &g, Vec2::new(10.0, 1.0)), RoofZone::Eave);
         assert_eq!(zone_at(&roof, &g, Vec2::new(10.0, 6.0)), RoofZone::Interior);
         assert!((g.e.value - 18.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_guardrail_edge_zones_like_the_flat_roof_edge() {
+        let roof = RoofOutline::flat(20.0, 12.0).unwrap();
+        let railed = RoofOutline::new(
+            vec![
+                Vec2::new(0.0, 0.0),
+                Vec2::new(20.0, 0.0),
+                Vec2::new(20.0, 12.0),
+                Vec2::new(0.0, 12.0),
+            ],
+            vec![EdgeKind::Guardrail; 4],
+            vec![],
+        )
+        .unwrap();
+        let g = ZoneGeometry::new(20.0, 9.0).unwrap();
+        for p in [
+            (1.0, 1.0),
+            (10.0, 1.0),
+            (10.0, 6.0),
+            (3.0, 11.5),
+            (19.5, 6.0),
+        ] {
+            let p = Vec2::new(p.0, p.1);
+            assert_eq!(zone_at(&railed, &g, p), zone_at(&roof, &g, p));
+        }
     }
 
     #[test]

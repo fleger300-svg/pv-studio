@@ -189,6 +189,7 @@ pub fn ballast_plan(
     let mut pen = Pen { items: Vec::new() };
     base.draw_frame(&mut pen, "ballastPlan");
     crate::annot::obstacles(&mut pen, &base, project);
+    let guardrails = crate::annot::guardrails(&mut pen, &base, project);
 
     // Modules: ballasted fields in blue, the others white.
     let ballasted: Vec<ArrayId> = fields
@@ -411,6 +412,10 @@ pub fn ballast_plan(
             PlanAnchor::Start,
             PlanText::key(key),
         );
+        ly += 6.0;
+    }
+    if guardrails > 0 {
+        crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
     if let Some(strip) = strips.iter().copied().reduce(f64::max) {

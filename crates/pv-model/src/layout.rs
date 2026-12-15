@@ -25,6 +25,9 @@ pub enum RoofEdgeKind {
     Valley,
     /// Edge of a flat roof bordered by a parapet.
     Parapet,
+    /// Edge of a flat roof with a guardrail (railing) instead of a parapet wall: a free edge
+    /// for the wind zones, drawn on the house plans.
+    Guardrail,
     /// Edge against a rising wall.
     Abutment,
     Other,
