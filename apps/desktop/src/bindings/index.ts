@@ -365,6 +365,8 @@ export const commands = {
 	 *  own. One undo step.
 	 */
 	siteImportRoofModel: (path: string | null) => typedError<RoofModelImport_Serialize | null, CommandError>(__TAURI_INVOKE("site_import_roof_model", { path })),
+	/**  The buildings of the project with a textured survey model to show in the 3-D view. */
+	roofModels: () => typedError<BuildingId[], CommandError>(__TAURI_INVOKE("roof_models")),
 	/**
 	 *  Builds a textured 3-D model of the site from the drone photos of `folder` (chosen in a
 	 *  dialog when `None`; only read), registers it on swisstopo's surface model and keeps it

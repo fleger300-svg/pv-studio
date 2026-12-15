@@ -31,6 +31,12 @@ interface ViewState {
   /** The drone model is drawn (in place of the surface model's surroundings). */
   showDrone: boolean;
   setShowDrone: (show: boolean) => void;
+  /** Buildings with a survey provider's textured model (Airteam…), set by the 3-D view. */
+  surveyModels: string[];
+  setSurveyModels: (ids: string[]) => void;
+  /** The survey providers' textured models are drawn over their buildings. */
+  showSurveyModels: boolean;
+  setShowSurveyModels: (show: boolean) => void;
   setSun: (sun: SunTime | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setTool: (tool: Tool) => void;
@@ -49,6 +55,14 @@ export const useViewStore = create<ViewState>()((set) => ({
   showDrone: true,
   setShowDrone: (showDrone) => {
     set({ showDrone });
+  },
+  surveyModels: [],
+  setSurveyModels: (surveyModels) => {
+    set({ surveyModels });
+  },
+  showSurveyModels: true,
+  setShowSurveyModels: (showSurveyModels) => {
+    set({ showSurveyModels });
   },
   setSun: (sun) => {
     set({ sun });

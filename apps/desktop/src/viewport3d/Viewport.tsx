@@ -20,6 +20,7 @@ import { sceneBounds, vec3 } from './frames';
 import { PanelMeshes } from './PanelMeshes';
 import { ShadingObjects } from './ShadingObjects';
 import { DroneModel } from './DroneModel';
+import { SurveyModels } from './SurveyModels';
 import { type CropRect, cropRect } from './droneFrame';
 import { Surroundings } from './Surroundings';
 import { OrthoGround } from './OrthoGround';
@@ -97,6 +98,10 @@ function Scene({ summary, modules }: SceneProps) {
   const showDrone = useViewStore((s) => s.showDrone);
   const drone = showDrone && summary.location ? (summary.drone ?? null) : null;
   const drawn = showSurroundings && !drone ? surroundings : null;
+  // A survey provider's textured model stands over its building like the drone's.
+  const surveyShown = useViewStore(
+    (s) => s.showSurveyModels && summary.buildings.some((b) => s.surveyModels.includes(b.id)),
+  );
   // The ground plane stays under the drawn terrain.
   // …and under the drone model (its terrain is real: it often dips below the location).
   const [droneFloor, setDroneFloor] = useState<number | null>(null);
@@ -310,7 +315,11 @@ function Scene({ summary, modules }: SceneProps) {
       </mesh>
       {/* Just above the plain ground; the drawn terrain, if any, covers it. */}
       {photo && <OrthoGround photo={photo} z={floor + 0.02} />}
-      <Buildings summary={summary} overlay={drone != null} />
+      <Buildings
+        summary={summary}
+        overlay={drone != null || surveyShown}
+        keepWalls={drone == null}
+      />
       <InverterMarkers summary={summary} />
       <CableRoutes summary={summary} />
       <Lifelines summary={summary} />
@@ -324,6 +333,7 @@ function Scene({ summary, modules }: SceneProps) {
           onFloor={setDroneFloor}
         />
       )}
+      <SurveyModels summary={summary} />
       {colorMode === 'shading' && showRoof && roofMap && (
         <RoofShading summary={summary} map={roofMap} />
       )}

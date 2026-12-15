@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use pv_model::command::keys;
-use pv_model::{Building, Command, CommandError, RoofFace};
+use pv_model::{Building, BuildingId, Command, CommandError, RoofFace};
 use pv_store::Author;
 use pv_survey::mesh::{self, Model, Placement, Texture};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager as _, State};
 
 use crate::commands::{finish, ApplyResult};
 use crate::site::{client, fetch_grid, network};
@@ -73,10 +73,49 @@ fn from_zip(bytes: &[u8], name: &str, suffix: &str) -> Option<Vec<u8>> {
     None
 }
 
-/// The model and its texture (if any, PNG) from an OBJ file with its material library and
+/// The folder of the textured survey models shown in the 3-D view, one `<building>.glb`
+/// each.
+fn models_dir(app: &AppHandle) -> Result<PathBuf, CommandError> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(network)?
+        .join("roof_models"))
+}
+
+/// The textured model of building `id` (`roof_models/<id>.glb`) for the `drone:` protocol
+/// (`drone://localhost/roof-<id>/model.glb`).
+pub fn model_file(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    let id = uuid::Uuid::parse_str(id).ok()?;
+    Some(models_dir(app).ok()?.join(format!("{id}.glb")))
+}
+
+/// The buildings of the project with a textured survey model to show in the 3-D view.
+#[tauri::command]
+#[specta::specta]
+pub fn roof_models(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<BuildingId>, CommandError> {
+    let ids = state.with(|store| {
+        Ok(store
+            .project()
+            .buildings
+            .iter()
+            .map(|b| b.id)
+            .collect::<Vec<_>>())
+    })?;
+    Ok(ids
+        .into_iter()
+        .filter(|id| model_file(&app, &id.to_string()).is_some_and(|f| f.is_file()))
+        .collect())
+}
+
+/// The model and its texture (if any, PNG, decoded and as read) from an OBJ file with its material library and
 /// texture beside it (or, failing that, in a PV*SOL project of the folder, which carries
 /// the provider's texture), or from a zip archive holding them.
-fn read_model(path: &Path) -> Result<(Model, Option<Texture>), CommandError> {
+#[allow(clippy::type_complexity)]
+fn read_model(path: &Path) -> Result<(Model, Option<(Texture, Vec<u8>)>), CommandError> {
     let bytes = std::fs::read(path).map_err(unreadable)?;
     let zipped = bytes.starts_with(b"PK");
     let text = if zipped {
@@ -111,7 +150,7 @@ fn read_model(path: &Path) -> Result<(Model, Option<Texture>), CommandError> {
                 })
                 .find_map(|p| from_zip(&std::fs::read(p).ok()?, &name, ""))
         })?;
-        Texture::png(&png).ok()
+        Some((Texture::png(&png).ok()?, png))
     });
     Ok((model, texture))
 }
@@ -199,9 +238,31 @@ pub async fn site_import_roof_model(
     let (dsm, _) = fetch_grid(&app, &client, pv_survey::stac::SURFACE, window).await?;
     let (dtm, _) = fetch_grid(&app, &client, pv_survey::stac::TERRAIN, window).await?;
     let name = loc.label.split(',').next().unwrap_or("").trim().to_owned();
+    let dir = models_dir(&app)?;
     let (pl, building, roof_faces, ext) = tauri::async_runtime::spawn_blocking({
         let loc = loc.clone();
-        move || make_building(&model, texture.as_ref(), &dsm, &dtm, &loc, &name)
+        move || {
+            let made = make_building(
+                &model,
+                texture.as_ref().map(|t| &t.0),
+                &dsm,
+                &dtm,
+                &loc,
+                &name,
+            )?;
+            // The model itself, textured, for the 3-D view: relative to the building's
+            // origin, so that it follows the building. A failure only loses the picture.
+            let o = made.1.origin;
+            let glb = pv_survey::glb::write(
+                &model,
+                &made.0,
+                [loc.east_m + o[0], loc.north_m + o[1], loc.altitude_m + o[2]],
+                texture.as_ref().map(|t| t.1.as_slice()),
+            );
+            let _ = std::fs::create_dir_all(&dir)
+                .and_then(|()| std::fs::write(dir.join(format!("{}.glb", made.1.id)), glb));
+            Ok::<_, CommandError>(made)
+        }
     })
     .await
     .map_err(network)??;

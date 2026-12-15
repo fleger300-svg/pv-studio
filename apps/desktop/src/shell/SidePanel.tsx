@@ -83,6 +83,9 @@ function LayoutPanels() {
   const showDrone = useViewStore((s) => s.showDrone);
   const setShowDrone = useViewStore((s) => s.setShowDrone);
   const hasDrone = useProjectStore((s) => s.summary?.drone != null);
+  const hasSurveyModels = useViewStore((s) => s.surveyModels.length > 0);
+  const showSurveyModels = useViewStore((s) => s.showSurveyModels);
+  const setShowSurveyModels = useViewStore((s) => s.setShowSurveyModels);
   const setShowSurroundings = useViewStore((s) => s.setShowSurroundings);
   const count = useViewStore((s) => s.selectionCount);
   const wp = useProjectStore((s) => s.summary?.modulePeakPowerWp ?? 0);
@@ -117,6 +120,13 @@ function LayoutPanels() {
           />
           {hasDrone && (
             <Toggle label={t('display.drone')} checked={showDrone} onChange={setShowDrone} />
+          )}
+          {hasSurveyModels && (
+            <Toggle
+              label={t('display.surveyModel')}
+              checked={showSurveyModels}
+              onChange={setShowSurveyModels}
+            />
           )}
           <Button
             variant="secondary"

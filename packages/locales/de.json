@@ -70,7 +70,8 @@
     "exportDxf": "Plan exportieren (DXF)",
     "dxfSaved": "Plan gespeichert: {path}",
     "surroundings": "Umgebung (Gelände, Nachbargebäude)",
-    "drone": "3D-Modell der Drohne"
+    "drone": "3D-Modell der Drohne",
+    "surveyModel": "Texturiertes 3D-Modell der Vermessung"
   },
   "viewport": {
     "label": "3D-Ansicht",

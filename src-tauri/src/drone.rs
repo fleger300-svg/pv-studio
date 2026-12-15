@@ -856,6 +856,16 @@ pub fn protocol(app: &AppHandle, path: &str) -> tauri::http::Response<Vec<u8>> {
     let (Some(id), Some(name)) = (parts.next(), parts.next()) else {
         return reply(404, "text/plain", Vec::new());
     };
+    // A survey provider's textured roof model (`roof-<building>/model.glb`).
+    if let Some(building) = id.strip_prefix("roof-") {
+        return match crate::roof_model::model_file(app, building)
+            .filter(|_| name == "model.glb")
+            .and_then(|f| std::fs::read(f).ok())
+        {
+            Some(bytes) => reply(200, "model/gltf-binary", bytes),
+            None => reply(404, "text/plain", Vec::new()),
+        };
+    }
     let id_ok = id.len() == 16 && id.chars().all(|c| c.is_ascii_hexdigit());
     let (file, kind) = match name {
         "model.glb" => ("scene_textured.glb".to_string(), "model/gltf-binary"),

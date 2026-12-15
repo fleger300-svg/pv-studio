@@ -18,14 +18,17 @@ const EDGE_LIFT_M = 0.05;
  * Building walls (up to the roof, gables included), roof faces and roof obstacles: three
  * draw calls in total. Over a photographed model (`overlay`), the walls and obstacles give
  * way to the photographed ones, the faces are see-through, their outlines drawn and
- * their edges' lengths shown.
+ * their edges' lengths shown. A survey provider's model shows only the roof: its walls
+ * stay (`keepWalls`).
  */
 export function Buildings({
   summary,
   overlay = false,
+  keepWalls = false,
 }: {
   summary: ProjectSummary;
   overlay?: boolean;
+  keepWalls?: boolean;
 }) {
   const walls = useMemo(() => wallsGeometry(summary), [summary]);
   const roofs = useMemo(() => roofsGeometry(summary), [summary]);
@@ -87,7 +90,7 @@ export function Buildings({
   );
   return (
     <group name="buildings">
-      {walls && !overlay && (
+      {walls && (!overlay || keepWalls) && (
         <mesh geometry={walls} material={wallMaterial} castShadow receiveShadow />
       )}
       {roofs && (

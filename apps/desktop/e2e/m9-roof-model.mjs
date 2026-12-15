@@ -61,9 +61,7 @@ const polyArea = (uv) =>
     ) / 2,
   );
 for (const f of after) {
-  const twin = before.find(
-    (g) => Math.abs(((g.azimuthDeg - f.azimuthDeg + 540) % 360) - 180) < 20,
-  );
+  const twin = before.find((g) => Math.abs(((g.azimuthDeg - f.azimuthDeg + 540) % 360) - 180) < 20);
   check(
     true,
     `  ${f.name}: model ${f.tiltDeg.toFixed(1)}° / ${f.azimuthDeg.toFixed(1)}° / ${polyArea(verts(f)).toFixed(1)} m²` +
@@ -111,6 +109,24 @@ const look = async (name, [dx, dy, dz]) => {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(out, name) });
 };
+// The model itself, textured, over its building.
+check(
+  (await invoke(page, 'roof_models')).includes(b.id),
+  'the textured model is kept for the building',
+);
+const shown = await hook(() => {
+  let n = 0;
+  window.__pv.three().scene.traverse((o) => {
+    if (o.name === 'survey-model' && o.children.length > 0) n++;
+  });
+  return n;
+});
+check(shown === 1, `textured model drawn in the 3D view (${shown})`);
+const toggle = page.getByRole('switch', { name: 'Modèle 3D texturé du relevé' });
+check(await toggle.isVisible(), 'display panel offers the textured model toggle');
 await look('m9-model-roof.png', [10, -22, 18]);
 await look('m9-model-top.png', [0, -0.5, 30]);
+await toggle.click();
+await look('m9-model-plain.png', [10, -22, 18]);
+await toggle.click();
 await browser.close();
