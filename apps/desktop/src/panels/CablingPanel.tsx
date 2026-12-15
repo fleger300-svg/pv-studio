@@ -12,6 +12,7 @@ import type {
   InverterUnit_Serialize,
   Issue,
   ProjectSummary,
+  RouteKind,
   Wiring_Serialize,
 } from '../bindings';
 import { runCommand, toCommandError } from '../commands/runCommand';
@@ -19,7 +20,7 @@ import { NumberField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
 import { useCablingStore } from '../store/cabling';
 import { useToastStore } from '../store/toast';
-import { CABLE_TOTAL_KEYS, MOUNT_HEIGHT_M } from './wiringModel';
+import { CABLE_TOTAL_KEYS, MOUNT_HEIGHT_M, placeBoard, saveRoute } from './wiringModel';
 import { sectionSheet } from './sectionDxf';
 import { sheetLayers, toDxf } from '../stringPlan/model';
 
@@ -63,16 +64,73 @@ export function CablingPanel({
   const [cabling, setCabling] = useState<CablingReport | null>(null);
   const placing = useCablingStore((s) => s.placing);
   const setPlacing = useCablingStore((s) => s.setPlacing);
+  const placingBoard = useCablingStore((s) => s.placingBoard);
+  const setPlacingBoard = useCablingStore((s) => s.setPlacingBoard);
+  const draft = useCablingStore((s) => s.draft);
+  const startDraft = useCablingStore((s) => s.startDraft);
+  const cancelDraft = useCablingStore((s) => s.cancelDraft);
   useEffect(() => {
     unwrap(api.cablingReport()).then(setCabling).catch(report);
   }, [summary]);
-  // Leaving the step drops a pending click placement.
+  // Leaving the step drops a pending click placement or drawing.
   useEffect(
     () => () => {
       setPlacing(null);
     },
     [setPlacing],
   );
+  const board = wiring.cabling.boardPosition ?? null;
+  /** Route of an inverter, its state and its buttons. */
+  const routeRow = (inverter: string, kind: RouteKind) => {
+    const r = cabling?.routes.find((x) => x.inverter === inverter && x.kind === kind);
+    const drawing = draft?.inverter === inverter && draft.kind === kind;
+    const state = r
+      ? t(r.drawn ? 'cabling.routeDrawn' : 'cabling.routeProposed', {
+          length: fmt(r.lengthM, 1),
+        })
+      : t(kind === 'dc' ? 'cabling.routeNoneDc' : 'cabling.routeNoneAc');
+    return (
+      <div className="cabling__route" data-route={kind}>
+        <p className="panel-hint">
+          <strong>{t(kind === 'dc' ? 'cabling.routeDc' : 'cabling.routeAc')}</strong> : {state}
+        </p>
+        <div className="library__actions">
+          <Button
+            variant={drawing ? 'primary' : 'secondary'}
+            onClick={() => {
+              if (drawing) cancelDraft();
+              else startDraft(inverter, kind);
+            }}
+          >
+            {t(drawing ? 'cabling.routeCancel' : 'cabling.routeDraw')}
+          </Button>
+          {r && !r.drawn && (
+            <Button
+              variant="secondary"
+              onClick={() => void saveRoute(summary, inverter, kind, r.points).catch(report)}
+            >
+              {t('cabling.routeKeep')}
+            </Button>
+          )}
+          {r?.drawn && (
+            <Button
+              variant="secondary"
+              onClick={() => void saveRoute(summary, inverter, kind, null).catch(report)}
+            >
+              {t('cabling.routeErase')}
+            </Button>
+          )}
+        </div>
+        {drawing && (
+          <p className="panel-hint">
+            {t(kind === 'dc' ? 'cabling.routeHintDc' : 'cabling.routeHintAc', {
+              count: draft.points.length,
+            })}
+          </p>
+        )}
+      </div>
+    );
+  };
   if (wiring.inverters.length === 0) return null;
   const fmt = (v: number, digits = 1) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
@@ -166,7 +224,10 @@ export function CablingPanel({
                   max={1000}
                   allowEmpty
                   value={inv.acLengthM ?? null}
-                  placeholder={fmt(wiring.cabling.defaultAcLengthM, 0)}
+                  placeholder={(() => {
+                    const r = cabling?.routes.find((x) => x.inverter === inv.id && x.kind === 'ac');
+                    return fmt(r ? r.lengthM : wiring.cabling.defaultAcLengthM, 0);
+                  })()}
                   onCommit={(v) => setInverter(inv.id, { acLengthM: v })}
                 />
               </div>
@@ -197,9 +258,42 @@ export function CablingPanel({
                 )}
               </div>
               {placing === inv.id && <p className="panel-hint">{t('cabling.placingHint')}</p>}
+              {routeRow(inv.id, 'dc')}
+              {routeRow(inv.id, 'ac')}
             </div>
           );
         })}
+        <div className="cabling__board">
+          <h3 className="panel-subtitle">{t('cabling.board')}</h3>
+          <p className="panel-hint">
+            {board
+              ? t('cabling.boardAt', {
+                  east: fmt(board[0], 1),
+                  north: fmt(board[1], 1),
+                  height: fmt(board[2], 1),
+                })
+              : t('cabling.boardNotPlaced')}
+          </p>
+          <div className="library__actions">
+            <Button
+              variant={placingBoard ? 'primary' : 'secondary'}
+              onClick={() => {
+                setPlacingBoard(!placingBoard);
+              }}
+            >
+              {t('cabling.placeBoard')}
+            </Button>
+            {board && (
+              <Button
+                variant="secondary"
+                onClick={() => void placeBoard(summary, null).catch(report)}
+              >
+                {t('cabling.unplaceBoard')}
+              </Button>
+            )}
+          </div>
+          {placingBoard && <p className="panel-hint">{t('cabling.placingBoardHint')}</p>}
+        </div>
         <p className="panel-hint">{t('cabling.placeHint')}</p>
         {cabling && <IssueList issues={cabling.issues} />}
       </Panel>

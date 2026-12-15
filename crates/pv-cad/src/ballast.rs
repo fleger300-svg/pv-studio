@@ -320,7 +320,7 @@ pub fn ballast_plan(
     }
 
     crate::annot::sections(&mut pen, &base, project, &ballasted);
-    crate::annot::dc_runs(&mut pen, &base, project);
+    let runs = crate::annot::dc_runs(&mut pen, &base, project);
     crate::annot::dimensions(&mut pen, &base, project);
 
     // Field tables.
@@ -418,6 +418,7 @@ pub fn ballast_plan(
         crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
+    ly += crate::annot::routes_legend(&mut pen, runs, SIDE_X, ly);
     if let Some(strip) = strips.iter().copied().reduce(f64::max) {
         let sample = vec![
             [SIDE_X + 0.5, ly - 2.0],

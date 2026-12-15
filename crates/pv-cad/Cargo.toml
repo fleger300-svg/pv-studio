@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 pv-model.workspace = true
 pv-layout.workspace = true
+pv-electrical.workspace = true
 serde.workspace = true
 specta.workspace = true
 

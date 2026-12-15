@@ -1,7 +1,15 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Matrix4, Raycaster, Vector2 } from 'three';
-import { groundHeight, MOUNT_HEIGHT_M, placeInverter } from '../panels/wiringModel';
+import {
+  addRoutePoint,
+  finishRoute,
+  groundHeight,
+  MOUNT_HEIGHT_M,
+  placeBoard,
+  placeInverter,
+  saveRoute,
+} from '../panels/wiringModel';
 import { useCablingStore } from '../store/cabling';
 import { useSelectionStore } from '../store/selection';
 import { useToastStore } from '../store/toast';
@@ -166,9 +174,31 @@ export function Interaction({ editor }: { editor: Editor }) {
       }
       if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > CLICK_TOLERANCE_PX) return; // orbit
       const { origin, dir } = ray(e);
-      // Step 4: the click places the waiting inverter on the ground (wall mount height).
-      const placing = useCablingStore.getState().placing;
-      if (placing) {
+      const cablingState = useCablingStore.getState();
+      // Step 4: a route being drawn takes the clicked roof point, else the ground point.
+      if (cablingState.draft) {
+        const z0 = groundHeight(editor.summary);
+        const roof = hitRoofs(editor.summary.roofFaces, origin, dir);
+        let at: [number, number, number] | null = null;
+        if (roof) {
+          at = [
+            origin[0] + roof.t * dir[0],
+            origin[1] + roof.t * dir[1],
+            origin[2] + roof.t * dir[2],
+          ];
+        } else if (dir[2] < -1e-6) {
+          const t = (z0 - origin[2]) / dir[2];
+          at = [origin[0] + t * dir[0], origin[1] + t * dir[1], z0];
+        }
+        if (!at) return;
+        const rounded = at.map((x) => Math.round(x * 100) / 100) as [number, number, number];
+        cablingState.setDraftPoints(addRoutePoint(cablingState.draft.points, rounded, z0));
+        return;
+      }
+      // Step 4: the click places the waiting inverter or board on the ground (wall mount
+      // height).
+      const placing = cablingState.placing;
+      if (placing || cablingState.placingBoard) {
         const z0 = groundHeight(editor.summary);
         if (dir[2] >= -1e-6) return; // the ray never meets the ground: keep waiting
         const t = (z0 - origin[2]) / dir[2];
@@ -177,8 +207,12 @@ export function Interaction({ editor }: { editor: Editor }) {
           Math.round((origin[1] + t * dir[1]) * 10) / 10,
           z0 + MOUNT_HEIGHT_M,
         ];
-        useCablingStore.getState().setPlacing(null);
-        placeInverter(editor.summary, placing, at).catch((err: unknown) => {
+        const done = placing
+          ? placeInverter(editor.summary, placing, at)
+          : placeBoard(editor.summary, at);
+        if (placing) cablingState.setPlacing(null);
+        else cablingState.setPlacingBoard(false);
+        done.catch((err: unknown) => {
           useToastStore.getState().push(toCommandError(err));
         });
         return;
@@ -203,10 +237,36 @@ export function Interaction({ editor }: { editor: Editor }) {
       overlay.hidden = true;
       gesture = null;
     };
+    /** Stores the route being drawn (Enter, double click). */
+    const finishDraft = () => {
+      const { draft, cancelDraft } = useCablingStore.getState();
+      if (!draft) return;
+      const { wiring } = editor.summary;
+      const inv = wiring.inverters.find((i) => i.id === draft.inverter)?.position ?? null;
+      const board = wiring.cabling?.boardPosition ?? null;
+      const points = finishRoute(draft.kind, draft.points, inv, board);
+      cancelDraft();
+      if (!points) return;
+      saveRoute(editor.summary, draft.inverter, draft.kind, points).catch((err: unknown) => {
+        useToastStore.getState().push(toCommandError(err));
+      });
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && useCablingStore.getState().placing) {
-        useCablingStore.getState().setPlacing(null);
+      const c = useCablingStore.getState();
+      if (c.draft) {
+        if (e.key === 'Escape') c.cancelDraft();
+        else if (e.key === 'Enter') finishDraft();
+        else if (e.key === 'Backspace') c.setDraftPoints(c.draft.points.slice(0, -1));
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
       }
+      if (e.key === 'Escape' && c.placing) c.setPlacing(null);
+      if (e.key === 'Escape' && c.placingBoard) c.setPlacingBoard(false);
+    };
+    const onDoubleClick = () => {
+      if (useCablingStore.getState().draft) finishDraft();
     };
     const onContextMenu = (e: MouseEvent) => {
       e.preventDefault();
@@ -218,9 +278,11 @@ export function Interaction({ editor }: { editor: Editor }) {
     el.addEventListener('pointercancel', onCancel);
     el.addEventListener('contextmenu', onContextMenu);
     el.addEventListener('pointerleave', onLeave);
-    window.addEventListener('keydown', onKey);
+    el.addEventListener('dblclick', onDoubleClick);
+    window.addEventListener('keydown', onKey, { capture: true });
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, { capture: true });
+      el.removeEventListener('dblclick', onDoubleClick);
       el.removeEventListener('pointerleave', onLeave);
       onLeave();
       el.removeEventListener('pointerdown', onDown, { capture: true });

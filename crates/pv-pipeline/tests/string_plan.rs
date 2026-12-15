@@ -187,6 +187,31 @@ fn string_plan_of_project_a() {
         i,
         PlanItem::Text { text: PlanText::Plain { value }, .. } if value.ends_with("· 3 opt.")
     )));
+
+    // Inverter and board placed: the DC route and the AC line on PV-CABLE-ROUTES with their
+    // legend, one + and one − run per string from its end module to the route.
+    let routes = pv_cad::annot::layer::ROUTES;
+    assert_eq!(polys(routes), 0);
+    p.wiring.inverters[0].position = Some([0.0, -5.0, 0.0]);
+    p.wiring.cabling.board_position = Some([5.0, -8.0, -2.0]);
+    let plan = string_plan(&p, &PlanTitle::default());
+    let count = |l: &str| {
+        plan.items
+            .iter()
+            .filter(|i| matches!(i, PlanItem::Poly { layer, .. } if layer == l))
+            .count()
+    };
+    // DC route, AC route, board, two legend lines.
+    assert_eq!(count(routes), 5);
+    assert_eq!(
+        count(pv_cad::annot::layer::DC_CABLES),
+        2 * p.wiring.strings.len()
+    );
+    for key in ["dcRoute", "acRoute", "boardShort"] {
+        assert!(plan.items.iter().any(
+            |i| matches!(i, PlanItem::Text { text: PlanText::Key { key: k, .. }, .. } if *k == format!("stringPlan.{key}"))
+        ));
+    }
 }
 
 /// Many inverters: the tables no longer fit beside the plan and go on to continuation

@@ -1,8 +1,11 @@
 //! Optional layers shared by the house sheets (shown or hidden in the view, switched off in
 //! the DXF like AutoCAD layers):
 //!
-//! - `PV-DC-CABLES` / `PV-INVERTER`: each string's + and − run to its placed inverter, along
-//!   the axis-routed path the cabling measures (x, then y), and the inverter symbol;
+//! - `PV-CABLE-ROUTES`: the cable routes of the inverters as the cabling measures them
+//!   (drawn by hand, else proposed): the DC route from the field to the inverter, the AC line
+//!   to the main board, and the board;
+//! - `PV-DC-CABLES` / `PV-INVERTER`: each string's + and − from its end module to the DC
+//!   route (where it joins it), and the inverter symbol;
 //! - `PV-DIMENSIONS`: roof face edges, field extents and the field's distance to the roof
 //!   edges, in centimetres, and the passages between rows of modules (each width once per
 //!   field, Plan2's « 60 / 40 »);
@@ -15,13 +18,14 @@
 //! - `PV-GUARDRAIL`: the roof edges marked « guardrail », a rail just inside the edge with its
 //!   posts.
 
-use pv_model::{ArrayId, ModuleState, Project, RoofEdgeKind};
+use pv_model::{ArrayId, ModuleState, Project, RoofEdgeKind, RouteKind};
 
 use crate::strings::{Base, Pen, PlanAnchor, PlanText, INK, MINUS, PLUS, WHITE};
 
 /// Layer names.
 pub mod layer {
     pub const DC_CABLES: &str = "PV-DC-CABLES";
+    pub const ROUTES: &str = "PV-CABLE-ROUTES";
     pub const INVERTER: &str = "PV-INVERTER";
     pub const DIMENSIONS: &str = "PV-DIMENSIONS";
     pub const SECTION: &str = "PV-SECTION";
@@ -30,6 +34,8 @@ pub mod layer {
 }
 
 const OBSTACLE_FILL: &str = "#D3D6DB";
+const DC_ROUTE_INK: &str = "#4B5563";
+const AC_ROUTE_INK: &str = "#7C3AED";
 const GUARDRAIL_INK: &str = "#B45309";
 /// Spacing of the posts drawn along a guardrail, m.
 const POST_SPACING_M: f64 = 2.0;
@@ -211,14 +217,65 @@ pub(crate) fn obstacles(pen: &mut Pen, base: &Base, project: &Project) -> usize 
     shapes.len()
 }
 
-/// DC runs of every string whose inverter is placed; the number of strings drawn.
-pub(crate) fn dc_runs(pen: &mut Pen, base: &Base, project: &Project) -> usize {
-    let mut drawn = 0;
+/// What [`dc_runs`] drew, for the legend.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Runs {
+    pub dc_routes: usize,
+    pub ac_routes: usize,
+}
+
+/// Point of the polyline `line` nearest `p` (plan).
+fn nearest_on_line(line: &[[f64; 2]], p: [f64; 2]) -> Option<[f64; 2]> {
+    let mut best: Option<(f64, [f64; 2])> = None;
+    for w in line.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let ab = [b[0] - a[0], b[1] - a[1]];
+        let l2 = dot(ab, ab);
+        let t = if l2 > 0.0 {
+            (dot([p[0] - a[0], p[1] - a[1]], ab) / l2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let c = add(a, scale(ab, t));
+        let d = (p[0] - c[0]).hypot(p[1] - c[1]);
+        if best.is_none_or(|(e, _)| d < e) {
+            best = Some((d, c));
+        }
+    }
+    best.map(|(_, c)| c)
+}
+
+/// Cable routes, each string's runs to its DC route, the inverters and the board.
+pub(crate) fn dc_runs(pen: &mut Pen, base: &Base, project: &Project) -> Runs {
+    let mut runs = Runs::default();
+    let routes = pv_electrical::routes::routes(project);
+    for r in &routes {
+        let (ink, width) = match r.kind {
+            RouteKind::Dc => (DC_ROUTE_INK, 0.9),
+            RouteKind::Ac => (AC_ROUTE_INK, 0.6),
+        };
+        let line: Vec<[f64; 2]> = r.points.iter().map(|p| base.sheet([p[0], p[1]])).collect();
+        pen.poly(layer::ROUTES, line, false, Some(ink), None, width);
+        match r.kind {
+            RouteKind::Dc => runs.dc_routes += 1,
+            RouteKind::Ac => runs.ac_routes += 1,
+        }
+    }
     for inv in &project.wiring.inverters {
-        let Some(p) = inv.position else {
+        let route = routes
+            .iter()
+            .find(|r| r.inverter == inv.id && r.kind == RouteKind::Dc);
+        let at = inv
+            .position
+            .or_else(|| route.and_then(|r| r.points.last().copied()));
+        let Some(p) = at else {
             continue;
         };
         let target = [p[0], p[1]];
+        let line: Vec<[f64; 2]> = route.map_or_else(
+            || vec![target],
+            |r| r.points.iter().map(|q| [q[0], q[1]]).collect(),
+        );
         for s in project
             .wiring
             .strings
@@ -231,13 +288,22 @@ pub(crate) fn dc_runs(pen: &mut Pen, base: &Base, project: &Project) -> usize {
                 continue;
             };
             for (from, colour, shift) in [(first, PLUS, 0.0), (last, MINUS, 0.6)] {
-                let path: Vec<[f64; 2]> = [from, [target[0], from[1]], target]
+                let join = if line.len() >= 2 {
+                    nearest_on_line(&line, from).unwrap_or(target)
+                } else {
+                    target
+                };
+                let path: Vec<[f64; 2]> = if line.len() >= 2 {
+                    vec![from, join]
+                } else {
+                    vec![from, [target[0], from[1]], target]
+                };
+                let path = path
                     .iter()
                     .map(|q| add(base.sheet(*q), [shift, shift]))
                     .collect();
                 pen.poly(layer::DC_CABLES, path, false, Some(colour), None, 0.3);
             }
-            drawn += 1;
         }
         let c = base.sheet(target);
         pen.rect(
@@ -258,7 +324,61 @@ pub(crate) fn dc_runs(pen: &mut Pen, base: &Base, project: &Project) -> usize {
             PlanText::plain(inv.name.clone()),
         );
     }
-    drawn
+    if let Some(b) = project.wiring.cabling.board_position {
+        let c = base.sheet([b[0], b[1]]);
+        pen.poly(
+            layer::ROUTES,
+            vec![
+                [c[0] - 4.0, c[1] - 2.5],
+                [c[0] + 4.0, c[1] - 2.5],
+                [c[0] + 4.0, c[1] + 2.5],
+                [c[0] - 4.0, c[1] + 2.5],
+            ],
+            true,
+            Some(AC_ROUTE_INK),
+            Some(WHITE),
+            0.35,
+        );
+        pen.text_full(
+            layer::ROUTES,
+            [c[0], c[1] + 0.8],
+            2.0,
+            PlanAnchor::Middle,
+            AC_ROUTE_INK,
+            true,
+            PlanText::key("boardShort"),
+        );
+    }
+    runs
+}
+
+/// Legend lines of the cable routes from height `y` of the side panel; the height used.
+pub(crate) fn routes_legend(pen: &mut Pen, runs: Runs, x: f64, y: f64) -> f64 {
+    let mut ly = y;
+    for (n, ink, width, key) in [
+        (runs.dc_routes, DC_ROUTE_INK, 0.9, "dcRoute"),
+        (runs.ac_routes, AC_ROUTE_INK, 0.6, "acRoute"),
+    ] {
+        if n == 0 {
+            continue;
+        }
+        pen.poly(
+            layer::ROUTES,
+            vec![[x + 0.5, ly], [x + 5.5, ly]],
+            false,
+            Some(ink),
+            None,
+            width,
+        );
+        pen.text(
+            [x + 8.0, ly + 1.0],
+            2.6,
+            PlanAnchor::Start,
+            PlanText::key(key),
+        );
+        ly += 6.0;
+    }
+    ly - y
 }
 
 /// A dimension from `a` to `b` (sheet mm), `off` mm along the unit normal `n` (0: on the

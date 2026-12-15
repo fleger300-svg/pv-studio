@@ -1,4 +1,5 @@
 import type { RootState } from '@react-three/fiber';
+import type { useCablingStore } from './store/cabling';
 import type { usePlanStore } from './store/plan';
 import type { useProjectStore } from './store/project';
 import type { useSelectionStore } from './store/selection';
@@ -16,6 +17,7 @@ declare global {
       selection: typeof useSelectionStore;
       workflow: typeof useWorkflowStore;
       plan: typeof usePlanStore;
+      cabling: typeof useCablingStore;
     };
     /** Dev-only automation handle on the project store, set from the start (home screen). */
     __pvProject?: typeof useProjectStore;

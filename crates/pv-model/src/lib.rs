@@ -77,6 +77,6 @@ pub use weather::{
     ShadingObjectKind, Surroundings, WeatherYear, HOURS_PER_YEAR,
 };
 pub use wiring::{
-    CablingSettings, Containment, DcInstall, Insulation, InverterUnit, LossBasis, ModuleRef,
-    PvString, Wiring, WiringSettings,
+    CableRoute, CablingSettings, Containment, DcInstall, Insulation, InverterUnit, LossBasis,
+    ModuleRef, PvString, RouteKind, Wiring, WiringSettings,
 };

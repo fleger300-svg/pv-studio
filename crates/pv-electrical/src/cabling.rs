@@ -1,10 +1,13 @@
-﻿//! Cabling of a project: length and section of every string cable, the AC line of every
+//! Cabling of a project: length and section of every string cable, the AC line of every
 //! inverter, string fuses, the AC breaker, and the protections to plan (surge protection,
 //! equipotential bonding, residual current device).
 //!
 //! Rules (NIN/NIBT 7.12, IEC 62548-1, usual Swiss practice):
-//! - **Lengths.** Each pole of a string runs from its end module to the inverter, routed along
-//!   the axes (|Î”east| + |Î”north| + |Î”height|). Consecutive modules of a string farther apart
+//! - **Lengths.** Each pole of a string runs from its end module to the inverter's DC route
+//!   (drawn, else proposed: [`crate::routes`]), joins it at its nearest point and follows it
+//!   to the inverter; without a route (inverter not placed and none drawn) it is routed along
+//!   the axes (|Δeast| + |Δnorth| + |Δheight|). An inverter's AC line is its AC route drawn,
+//!   else the length given, else the AC route proposed to the placed board. Consecutive modules of a string farther apart
 //!   than their own leads reach ([`LEAD_REACH_M`]) need a jumper. Every routed length gets the
 //!   routing reserve. An inverter not placed is taken [`pv_model::CablingSettings::default_dc_run_m`]
 //!   away.
@@ -12,7 +15,7 @@
 //!   annual factor), [`pv_model::CablingSettings::loss_basis`]; Younergy: 3 % DC, 4 % AC.
 //! - **DC section.** The smallest offered section whose voltage drop at STC (`Impp`) stays
 //!   within [`pv_model::CablingSettings::max_dc_drop_pct`], whose current-carrying capacity
-//!   covers `1.25 Â· Isc` both on the roof (solar cable H1Z2Z2-K, KBE Solar DB+ / EN 50618, in
+//!   covers `1.25 · Isc` both on the roof (solar cable H1Z2Z2-K, KBE Solar DB+ / EN 50618, in
 //!   its installation at the roof temperature) and in the containment that carries the
 //!   inverter's strings to it (bunched circuits derated, see [`crate::containment`]), and
 //!   whose drop with the inverter's AC
@@ -20,8 +23,8 @@
 //!   than 3 % lost in the cables, a larger section beyond); when the largest DC section is not
 //!   enough, the AC line is enlarged.
 //! - **String fuses.** Needed on a tracker when the other strings in parallel can push more
-//!   than the module withstands in reverse: `(n âˆ’ 1) Â· 1.25 Â· Isc > I_max_fuse`; rating: the
-//!   smallest standard fuse `â‰¥ 1.5 Â· Isc`, which must not exceed the module's maximum fuse.
+//!   than the module withstands in reverse: `(n − 1) · 1.25 · Isc > I_max_fuse`; rating: the
+//!   smallest standard fuse `≥ 1.5 · Isc`, which must not exceed the module's maximum fuse.
 //! - **AC line.** Current from the datasheet's maximum AC current (else nominal power at 230 V
 //!   single-phase, 400 V three-phase); breaker: smallest standard size above it; section: the
 //!   smallest whose capacity (NIBT 5.2.3 tables for the installation method, temperature and
@@ -30,21 +33,22 @@
 //!   ([`crate::ampacity`]).
 //! - **Containment.** Per inverter, the smallest tube, tray or duct that takes its DC circuits
 //!   and an earth cable at the fill limit.
-//! - DC copper at operating temperature: `Ï = 0.0225 Î©Â·mmÂ²/m`; AC: the insulation's.
+//! - DC copper at operating temperature: `ρ = 0.0225 Ω·mm²/m`; AC: the insulation's.
 //!
 //! Every finding is an i18n key with parameters, as for the checks.
 
 use std::collections::BTreeMap;
 
-use pv_model::{ComponentSpec, InverterId, ModuleRef, Project, StringId, Vec3};
+use pv_model::{ComponentSpec, InverterId, ModuleRef, Project, RouteKind, StringId, Vec3};
 use serde::Serialize;
 use specta::Type;
 
 use crate::ampacity::{self, AcConditions};
 use crate::containment::{self, ContainmentFit};
+use crate::routes::{self, RouteReport};
 use crate::{module_sites, Issue, Severity};
 
-/// Resistivity of copper at operating temperature [Î©Â·mmÂ²/m].
+/// Resistivity of copper at operating temperature [Ω·mm²/m].
 pub const RHO_CU: f64 = 0.0225;
 /// Centre-to-centre distance two neighbouring modules' own leads bridge [m].
 pub const LEAD_REACH_M: f64 = 2.5;
@@ -94,8 +98,10 @@ pub struct TrackerFuses {
 pub struct AcLine {
     pub inverter: InverterId,
     pub length_m: f64,
-    /// The length was given (otherwise the default was assumed).
+    /// The length was given or measured on a route (otherwise the default was assumed).
     pub given: bool,
+    /// The length is that of the inverter's AC route (drawn or proposed).
+    pub routed: bool,
     pub phases: u8,
     pub voltage_v: f64,
     pub current_a: f64,
@@ -123,13 +129,13 @@ pub struct InverterContainment {
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CableTotal {
-    /// `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mmÂ² earth
+    /// `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mm² earth
     /// cable along the DC cables), or a containment: `tube`, `meshTray`, `duct`.
     pub kind: String,
-    /// Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1â€“L3, N, PE) for AC;
+    /// Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC;
     /// 0 for a containment.
     pub cores: u32,
-    /// Section [mmÂ²]; containment: tube outer diameter or tray / duct width [mm].
+    /// Section [mm²]; containment: tube outer diameter or tray / duct width [mm].
     pub section_mm2: f64,
     pub length_m: f64,
 }
@@ -158,6 +164,8 @@ pub struct CablingReport {
     pub ac: Vec<AcLine>,
     /// Per inverter, what carries its DC cables.
     pub containments: Vec<InverterContainment>,
+    /// Cable routes, drawn or proposed (DC then AC per inverter).
+    pub routes: Vec<RouteReport>,
     pub totals: Vec<CableTotal>,
     pub losses: Vec<InverterCableLoss>,
     /// Problems of the design.
@@ -202,7 +210,17 @@ pub fn cabling(project: &Project) -> CablingReport {
         let module = project.module(site.id)?;
         project.module_transform(module).map(|(p, _)| p)
     };
-    let mut report = CablingReport::default();
+    let mut report = CablingReport {
+        routes: routes::routes(project),
+        ..CablingReport::default()
+    };
+    let route_of = |inv: InverterId, kind: RouteKind| {
+        report
+            .routes
+            .iter()
+            .find(|r| r.inverter == inv && r.kind == kind)
+            .cloned()
+    };
 
     // AC lines first: each string's path loss is its cable plus its inverter's line.
     let mut lines: Vec<Line> = Vec::new();
@@ -240,8 +258,16 @@ pub fn cabling(project: &Project) -> CablingReport {
             voltage_v: voltage,
             ..AcConditions::default()
         };
+        let ac_route = route_of(inv.id, RouteKind::Ac);
+        let (length, given, routed_line) = match (&ac_route, inv.ac_length_m) {
+            (Some(r), _) if r.drawn => (r.length_m, true, true),
+            (_, Some(l)) => (l, true, false),
+            (Some(r), None) => (r.length_m, true, true),
+            (None, None) => (c.default_ac_length_m, false, false),
+        };
         let line = Line {
             conditions,
+            routed: routed_line,
             inverter: inv.id,
             name: inv.name.clone(),
             three,
@@ -249,8 +275,8 @@ pub fn cabling(project: &Project) -> CablingReport {
             voltage,
             current,
             breaker,
-            length: inv.ac_length_m.unwrap_or(c.default_ac_length_m) * reserve,
-            given: inv.ac_length_m.is_some(),
+            length: length * reserve,
+            given,
             section: 0.0,
         };
         let section = conditions
@@ -288,9 +314,19 @@ pub fn cabling(project: &Project) -> CablingReport {
         let (Some(e), Some(first), Some(last)) = (electrical, points.first(), points.last()) else {
             continue;
         };
-        let (plus, minus) = match inv.position {
-            Some(p) => (routed(*first, p) * reserve, routed(*last, p) * reserve),
-            None => (c.default_dc_run_m * reserve, c.default_dc_run_m * reserve),
+        let dc_route = route_of(inv.id, RouteKind::Dc);
+        let (plus, minus) = match (&dc_route, inv.position) {
+            (Some(r), at) => {
+                let end = r.points[r.points.len() - 1];
+                let tail = at.map_or(0.0, |p| routed(end, p));
+                let leg = |q: Vec3| {
+                    let (d, along) = routes::reach(&r.points, q);
+                    (d + along + tail) * reserve
+                };
+                (leg(*first), leg(*last))
+            }
+            (None, Some(p)) => (routed(*first, p) * reserve, routed(*last, p) * reserve),
+            (None, None) => (c.default_dc_run_m * reserve, c.default_dc_run_m * reserve),
         };
         let jumpers: f64 = points
             .windows(2)
@@ -325,7 +361,7 @@ pub fn cabling(project: &Project) -> CablingReport {
                 drop_pct: round(drop(section), 2),
                 annual_loss_pct: round(drop(section) * c.annual_loss_factor, 2),
                 loss_w: round(current * current * RHO_CU * length / section, 1),
-                placed: inv.position.is_some(),
+                placed: inv.position.is_some() || dc_route.is_some(),
             },
             needed,
             voltage,
@@ -410,7 +446,7 @@ pub fn cabling(project: &Project) -> CablingReport {
     let name = |cable: &StringCable| {
         let inv = w.inverters.iter().find(|i| i.id == cable.inverter);
         format!(
-            "{} Â· {}",
+            "{} · {}",
             inv.map_or("", |i| i.name.as_str()),
             w.strings
                 .iter()
@@ -547,6 +583,7 @@ pub fn cabling(project: &Project) -> CablingReport {
             inverter: l.inverter,
             length_m: round(l.length, 1),
             given: l.given,
+            routed: l.routed,
             phases: l.phases,
             voltage_v: l.voltage,
             current_a: round(l.current, 1),
@@ -609,7 +646,11 @@ pub fn cabling(project: &Project) -> CablingReport {
             }
         })
         .collect();
-    if w.inverters.iter().any(|i| i.position.is_none()) && !w.strings.is_empty() {
+    if w.inverters
+        .iter()
+        .any(|i| i.position.is_none() && w.route(i.id, RouteKind::Dc).is_none())
+        && !w.strings.is_empty()
+    {
         report
             .issues
             .push(Issue::new(Severity::Info, "inverterNotPlaced").num("run", c.default_dc_run_m));
@@ -640,6 +681,7 @@ struct Line {
     breaker: f64,
     length: f64,
     given: bool,
+    routed: bool,
     section: f64,
 }
 

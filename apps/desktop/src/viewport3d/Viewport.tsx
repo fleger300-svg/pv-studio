@@ -30,6 +30,7 @@ import { GridIndex } from './gridIndex';
 import { Editor } from './editor';
 import { Interaction } from './Interaction';
 import { InverterMarkers } from './InverterMarkers';
+import { CableRoutes } from './CableRoutes';
 import { ipcCallCount } from '../ipc';
 import { FrameProbe } from '../perf/FrameProbe';
 import { usePerfStore } from '../perf/perfStore';
@@ -41,6 +42,7 @@ import { useAssistantStore } from '../assistant/AssistantPanel';
 import { sunAtLocal, sunDirection } from './sun';
 import { useWiringStore } from '../store/wiring';
 import { useWorkflowStore } from '../store/workflow';
+import { useCablingStore } from '../store/cabling';
 import { useUiStore } from '../store/ui';
 
 // World frame is ENU with z up.
@@ -146,6 +148,7 @@ function Scene({ summary, modules }: SceneProps) {
         selection: useSelectionStore,
         workflow: useWorkflowStore,
         plan: usePlanStore,
+        cabling: useCablingStore,
       };
     }
     return () => {
@@ -308,6 +311,7 @@ function Scene({ summary, modules }: SceneProps) {
       {photo && <OrthoGround photo={photo} z={floor + 0.02} />}
       <Buildings summary={summary} overlay={drone != null} />
       <InverterMarkers summary={summary} />
+      <CableRoutes summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} photo={photo} />}
       {drone && summary.location && (

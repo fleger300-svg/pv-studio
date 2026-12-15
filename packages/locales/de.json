@@ -1132,7 +1132,7 @@
     "placeByClick": "In der 3D-Ansicht per Klick platzieren",
     "placingHint": "Klicken Sie in der 3D-Ansicht auf den Standort des Wechselrichters (Esc zum Abbrechen).",
     "unplace": "Position entfernen",
-    "placeHint": "Standortkoordinaten in Metern (wie der Plan). Die Kabel verlaufen entlang der Achsen ab den Endmodulen jedes Strings, mit Verlegereserve.",
+    "placeHint": "Standortkoordinaten in Metern (wie im Plan). Jedes Strangkabel führt vom Endmodul zum nächsten Punkt des DC-Kabelwegs und folgt ihm bis zum Wechselrichter; Verlegereserve inbegriffen.",
     "dcTitle": "Stringkabel (DC)",
     "string": "String",
     "length": "Länge",
@@ -1211,7 +1211,25 @@
     "annualShort": "Jahr",
     "lossHint": "Der Verlust wächst mit dem Quadrat des Stroms, der meist weit unter STC liegt: über das Jahr etwa die Hälfte des STC-Verlusts (PVsyst-Faustregel).",
     "sectionDxf": "Schnitt als DXF exportieren",
-    "sectionFileName": "Schnitt Kabeltrasse"
+    "sectionFileName": "Schnitt Kabeltrasse",
+    "routeDc": "Verlauf der DC-Kabel",
+    "routeAc": "Verlauf der AC-Leitung",
+    "routeDrawn": "gezeichnet, {length} m",
+    "routeProposed": "automatischer Vorschlag, {length} m (gestrichelt in der 3D-Ansicht)",
+    "routeNoneDc": "keiner: Wechselrichter platzieren für einen Vorschlag, oder zeichnen",
+    "routeNoneAc": "keine: Wechselrichter und Verteiler platzieren für einen Vorschlag, oder zeichnen",
+    "routeDraw": "Zeichnen",
+    "routeCancel": "Zeichnen abbrechen",
+    "routeKeep": "Vorschlag übernehmen",
+    "routeErase": "Weg löschen (zurück zum Vorschlag)",
+    "routeHintDc": "Punkte des Wegs in der 3D-Ansicht anklicken, vom Feldende zum Dachrand und zum Boden: der Abstieg an der Wand wird ergänzt, der Wechselrichter schliesst den Weg ab. Enter oder Doppelklick: fertig; Rücktaste: letzten Punkt entfernen; Esc: abbrechen. {count, plural, =0 {Kein Punkt} one {# Punkt} other {# Punkte}}.",
+    "routeHintAc": "Punkte der Leitung in der 3D-Ansicht anklicken: sie beginnt beim Wechselrichter und endet beim Verteiler, falls platziert. Enter oder Doppelklick: fertig; Rücktaste: letzten Punkt entfernen; Esc: abbrechen. {count, plural, =0 {Kein Punkt} one {# Punkt} other {# Punkte}}.",
+    "board": "Hauptverteiler",
+    "boardAt": "Ost {east} m · Nord {north} m · Höhe {height} m",
+    "boardNotPlaced": "Nicht platziert: die AC-Leitung nimmt die eingegebene oder die Standardlänge.",
+    "placeBoard": "Verteiler durch Klick in der 3D-Ansicht platzieren",
+    "unplaceBoard": "Verteiler entfernen",
+    "placingBoardHint": "In der 3D-Ansicht an die Stelle des Verteilers klicken (Esc zum Abbrechen)."
   },
   "consumption": {
     "profileTitle": "Verbrauchsprofil",
@@ -2153,7 +2171,8 @@
       "PV-DIMENSIONS": "Masse (cm)",
       "PV-OPTIMIZER": "Optimierer",
       "PV-OBSTACLES": "Dachhindernisse",
-      "PV-GUARDRAIL": "Geländer"
+      "PV-GUARDRAIL": "Geländer",
+      "PV-CABLE-ROUTES": "Kabelwege"
     },
     "cardinal": {
       "N": "N",
@@ -2166,7 +2185,10 @@
       "NW": "NW"
     },
     "optimizer": "{count, plural, one {# Modul mit Optimierer} other {# Module mit Optimierer}}",
-    "guardrail": "Geländer"
+    "guardrail": "Geländer",
+    "dcRoute": "DC-Kabelweg",
+    "acRoute": "AC-Leitung zum Verteiler",
+    "boardShort": "HV"
   },
   "variants": {
     "openButton": "Varianten",

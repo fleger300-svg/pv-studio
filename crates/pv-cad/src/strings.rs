@@ -970,7 +970,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         }
     }
 
-    crate::annot::dc_runs(&mut pen, &base, project);
+    let runs = crate::annot::dc_runs(&mut pen, &base, project);
     crate::annot::dimensions(&mut pen, &base, project);
 
     // Inverter tables: in the side panel; when they no longer fit at a legible row height,
@@ -1146,6 +1146,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
+    ly += crate::annot::routes_legend(&mut pen, runs, SIDE_X, ly);
     if unstrung > 0 {
         pen.poly(
             layer::UNUSED,

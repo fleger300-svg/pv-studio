@@ -1132,7 +1132,7 @@
     "placeByClick": "Place by clicking in the 3D view",
     "placingHint": "Click in the 3D view where the inverter goes (Esc to cancel).",
     "unplace": "Clear the position",
-    "placeHint": "Site coordinates in metres (as the plan). Cables run along the axes from each string’s end modules, with the routing reserve.",
+    "placeHint": "Site coordinates in metres (as on the plan). Each string cable runs from its end module to the nearest point of the DC cable route, then along it to the inverter; laying reserve included.",
     "dcTitle": "String cables (DC)",
     "string": "String",
     "length": "Length",
@@ -1211,7 +1211,25 @@
     "annualShort": "Annual",
     "lossHint": "The loss grows with the square of the current, mostly well below STC: over the year about half the STC loss (PVsyst rule of thumb).",
     "sectionDxf": "Export the section as DXF",
-    "sectionFileName": "Cable containment section"
+    "sectionFileName": "Cable containment section",
+    "routeDc": "DC cable path",
+    "routeAc": "AC line path",
+    "routeDrawn": "drawn, {length} m",
+    "routeProposed": "automatic proposal, {length} m (dashed in the 3D view)",
+    "routeNoneDc": "none: place the inverter for a proposal, or draw it",
+    "routeNoneAc": "none: place the inverter and the board for a proposal, or draw it",
+    "routeDraw": "Draw",
+    "routeCancel": "Cancel drawing",
+    "routeKeep": "Keep the proposal",
+    "routeErase": "Erase the route (back to the proposal)",
+    "routeHintDc": "Click the points of the route in the 3D view, from the far end of the field to the roof edge then the ground: the run down the wall is added, the inverter ends the route. Enter or double click: finish; Backspace: remove the last point; Esc: cancel. {count, plural, =0 {No point} one {# point} other {# points}}.",
+    "routeHintAc": "Click the points of the line in the 3D view: it starts at the inverter and ends at the board if it is placed. Enter or double click: finish; Backspace: remove the last point; Esc: cancel. {count, plural, =0 {No point} one {# point} other {# points}}.",
+    "board": "Main distribution board",
+    "boardAt": "East {east} m · north {north} m · height {height} m",
+    "boardNotPlaced": "Not placed: the AC line takes the length entered or the default length.",
+    "placeBoard": "Place the board by clicking in the 3D view",
+    "unplaceBoard": "Remove the board",
+    "placingBoardHint": "Click in the 3D view where the board is (Esc to cancel)."
   },
   "consumption": {
     "profileTitle": "Consumption profile",
@@ -2153,7 +2171,8 @@
       "PV-DIMENSIONS": "Dimensions (cm)",
       "PV-OPTIMIZER": "Optimizers",
       "PV-OBSTACLES": "Roof obstacles",
-      "PV-GUARDRAIL": "Guardrail"
+      "PV-GUARDRAIL": "Guardrail",
+      "PV-CABLE-ROUTES": "Cable routes"
     },
     "cardinal": {
       "N": "N",
@@ -2166,7 +2185,10 @@
       "NW": "NW"
     },
     "optimizer": "{count, plural, one {# module with optimizer} other {# modules with optimizer}}",
-    "guardrail": "Guardrail"
+    "guardrail": "Guardrail",
+    "dcRoute": "DC cable route",
+    "acRoute": "AC line to the board",
+    "boardShort": "MDB"
   },
   "variants": {
     "openButton": "Variants",

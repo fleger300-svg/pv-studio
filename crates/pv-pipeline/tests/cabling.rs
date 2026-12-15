@@ -9,8 +9,11 @@ mod common;
 use common::*;
 use pv_electrical::auto::auto_string;
 use pv_electrical::cabling::{cabling, RHO_CU};
+use pv_electrical::routes::{length, propose_dc, reach};
 use pv_model::component::ComponentSnapshot;
-use pv_model::{Command, ComponentSpec, InverterId, InverterUnit, Project, Wiring};
+use pv_model::{
+    CableRoute, Command, ComponentSpec, InverterId, InverterUnit, Project, RouteKind, Wiring,
+};
 
 fn wired(position: Option<[f64; 3]>) -> Project {
     let mut p = ref_a_roof1();
@@ -68,12 +71,18 @@ fn string_cables_follow_the_placed_inverter() {
     let e = lr7();
     for c in &r.strings {
         let s = p.wiring.strings.iter().find(|s| s.id == c.string).unwrap();
-        // Both poles routed from the end modules, with the 15 % reserve.
+        // Both poles from the end modules to the proposed DC route, then along it, with the
+        // 15 % reserve.
         let pos = |k: usize| {
             let site = pv_electrical::module_sites(&p)[&s.modules[k]].id;
             p.module_transform(p.module(site).unwrap()).unwrap().0
         };
-        let routed = |a: [f64; 3]| (a[0].abs() + a[1].abs() + a[2].abs()) * 1.15;
+        let route = &r.routes[0];
+        assert!(route.kind == RouteKind::Dc && !route.drawn);
+        let routed = |a: [f64; 3]| {
+            let (d, along) = reach(&route.points, a);
+            (d + along) * 1.15
+        };
         assert!(
             (c.plus_m - routed(pos(0))).abs() < 0.06,
             "{} plus",
@@ -272,4 +281,119 @@ fn bill_of_materials_lists_the_cable_to_order() {
     for f in &bom.faces {
         assert!(f.lines.iter().all(|l| l.manufacturer != "KBE"));
     }
+}
+
+#[test]
+fn proposed_dc_route_runs_along_the_field_to_the_inverter() {
+    let p = wired(Some([0.0, -5.0, 0.0]));
+    let id = p.wiring.inverters[0].id;
+    let route = propose_dc(&p, id).expect("placed inverter: a proposal");
+    // Ends at the inverter, after coming down the wall to its height.
+    let last = route[route.len() - 1];
+    assert_eq!(last, [0.0, -5.0, 0.0]);
+    let before = route[route.len() - 2];
+    assert!(before[2] < 1e-9 || (before[0] == last[0] || before[1] == last[1]));
+    // Starts on the roof (above the inverter) and every string end lies near the route
+    // (at most half the field across).
+    assert!(route.len() >= 3 && route[0] != last, "{route:?}");
+    let r = cabling(&p);
+    assert!(r.routes.iter().any(|x| x.kind == RouteKind::Dc && !x.drawn));
+    for c in &r.strings {
+        assert!(c.placed && c.plus_m > 0.0 && c.minus_m > 0.0);
+    }
+    // Unplaced inverter, no drawn route: no proposal.
+    assert!(propose_dc(&wired(None), id).is_none());
+}
+
+#[test]
+fn drawn_routes_set_the_lengths() {
+    let mut p = wired(Some([0.0, 0.0, 0.0]));
+    let id = p.wiring.inverters[0].id;
+    let mut w = p.wiring.clone();
+    // A long detour drawn by hand: every pole gets longer than on the proposal.
+    let proposal = cabling(&p);
+    let mut points = propose_dc(&p, id).unwrap();
+    let n = points.len();
+    points.insert(n - 1, [60.0, 60.0, 0.0]);
+    w.routes = vec![
+        CableRoute {
+            inverter: id,
+            kind: RouteKind::Dc,
+            points: points.clone(),
+        },
+        CableRoute {
+            inverter: id,
+            kind: RouteKind::Ac,
+            points: vec![[0.0, 0.0, 0.0], [0.0, 30.0, 0.0], [0.0, 30.0, -3.0]],
+        },
+    ];
+    Command::SetWiring {
+        wiring: Box::new(w),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let drawn = cabling(&p);
+    let sites = pv_electrical::module_sites(&p);
+    for (a, b) in drawn.strings.iter().zip(&proposal.strings) {
+        let s = p.wiring.strings.iter().find(|s| s.id == a.string).unwrap();
+        let first = p
+            .module_transform(p.module(sites[&s.modules[0]].id).unwrap())
+            .unwrap()
+            .0;
+        let (d, along) = reach(&points, first);
+        assert!((a.plus_m - (d + along) * 1.15).abs() < 0.06);
+        assert!(a.plus_m >= b.plus_m - 0.06, "{} vs {}", a.plus_m, b.plus_m);
+    }
+    assert!(drawn
+        .strings
+        .iter()
+        .zip(&proposal.strings)
+        .any(|(a, b)| a.plus_m > b.plus_m + 50.0));
+    assert!(drawn.routes.iter().all(|r| r.drawn));
+    // The drawn AC route wins over the 20 m given: 33 m + 15 %.
+    let ac = &drawn.ac[0];
+    assert!(
+        ac.routed && ac.given && (ac.length_m - 33.0 * 1.15).abs() < 0.06,
+        "{ac:?}"
+    );
+    assert!((length(&points) - drawn.routes[0].length_m).abs() < 0.01);
+}
+
+#[test]
+fn ac_route_is_proposed_to_the_placed_board() {
+    let mut p = wired(Some([0.0, 0.0, 1.5]));
+    let mut w = p.wiring.clone();
+    w.inverters[0].ac_length_m = None;
+    w.cabling.board_position = Some([4.0, 3.0, -1.5]);
+    Command::SetWiring {
+        wiring: Box::new(w),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let r = cabling(&p);
+    let ac = &r.ac[0];
+    // Along the axes: 4 + 3 + 3 m.
+    assert!(
+        ac.routed && (ac.length_m - 10.0 * 1.15).abs() < 0.06,
+        "{ac:?}"
+    );
+    let route = r.routes.iter().find(|x| x.kind == RouteKind::Ac).unwrap();
+    assert!(!route.drawn && route.points.len() == 4);
+}
+
+#[test]
+fn bad_routes_are_refused() {
+    let mut p = wired(Some([0.0, 0.0, 0.0]));
+    let id = p.wiring.inverters[0].id;
+    let mut w = p.wiring.clone();
+    w.routes = vec![CableRoute {
+        inverter: id,
+        kind: RouteKind::Dc,
+        points: vec![[0.0, 0.0, 0.0]],
+    }];
+    assert!(Command::SetWiring {
+        wiring: Box::new(w),
+    }
+    .apply(&mut p)
+    .is_err());
 }

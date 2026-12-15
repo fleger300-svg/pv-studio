@@ -2678,6 +2678,7 @@ dependencies = [
 name = "pv-cad"
 version = "0.1.0"
 dependencies = [
+ "pv-electrical",
  "pv-layout",
  "pv-model",
  "serde",

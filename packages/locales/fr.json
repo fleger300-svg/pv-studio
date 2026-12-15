@@ -1132,7 +1132,7 @@
     "placeByClick": "Placer en cliquant dans la vue 3D",
     "placingHint": "Cliquez dans la vue 3D à l’endroit de l’onduleur (Échap pour annuler).",
     "unplace": "Retirer la position",
-    "placeHint": "Coordonnées du site en mètres (comme le plan). Les câbles suivent les axes depuis les modules d’extrémité de chaque string, avec la réserve de pose.",
+    "placeHint": "Coordonnées du site en mètres (comme le plan). Chaque câble de string va de son module d’extrémité au point le plus proche du tracé DC, puis le suit jusqu’à l’onduleur ; réserve de pose comprise.",
     "dcTitle": "Câbles de strings (DC)",
     "string": "String",
     "length": "Longueur",
@@ -1211,7 +1211,25 @@
     "annualShort": "Perte an.",
     "lossHint": "La perte croît avec le carré du courant, le plus souvent bien inférieur au STC : sur l’année, environ la moitié de la perte STC (règle PVsyst).",
     "sectionDxf": "Exporter la coupe en DXF",
-    "sectionFileName": "Coupe chemin de câbles"
+    "sectionFileName": "Coupe chemin de câbles",
+    "routeDc": "Tracé des câbles DC",
+    "routeAc": "Tracé de la ligne AC",
+    "routeDrawn": "dessiné, {length} m",
+    "routeProposed": "proposition automatique, {length} m (pointillés dans la vue 3D)",
+    "routeNoneDc": "aucun : placez l’onduleur pour une proposition, ou dessinez-le",
+    "routeNoneAc": "aucune : placez l’onduleur et le tableau pour une proposition, ou dessinez-la",
+    "routeDraw": "Dessiner",
+    "routeCancel": "Annuler le dessin",
+    "routeKeep": "Garder la proposition",
+    "routeErase": "Effacer le tracé (revenir à la proposition)",
+    "routeHintDc": "Cliquez les points du chemin dans la vue 3D, depuis le bout du champ jusqu’au bord du toit puis au sol : la descente le long du mur est ajoutée, l’onduleur termine le tracé. Entrée ou double-clic : terminer ; Retour arrière : enlever le dernier point ; Échap : annuler. {count, plural, =0 {Aucun point} one {# point} other {# points}}.",
+    "routeHintAc": "Cliquez les points de la ligne dans la vue 3D : elle part de l’onduleur et finit au tableau s’il est placé. Entrée ou double-clic : terminer ; Retour arrière : enlever le dernier point ; Échap : annuler. {count, plural, =0 {Aucun point} one {# point} other {# points}}.",
+    "board": "Tableau principal",
+    "boardAt": "Est {east} m · nord {north} m · hauteur {height} m",
+    "boardNotPlaced": "Non placé : la ligne AC prend la longueur saisie ou la longueur par défaut.",
+    "placeBoard": "Placer le tableau en cliquant dans la vue 3D",
+    "unplaceBoard": "Retirer le tableau",
+    "placingBoardHint": "Cliquez dans la vue 3D à l’endroit du tableau (Échap pour annuler)."
   },
   "consumption": {
     "profileTitle": "Profil de consommation",
@@ -2153,7 +2171,8 @@
       "PV-DIMENSIONS": "Cotes (cm)",
       "PV-OPTIMIZER": "Optimiseurs",
       "PV-OBSTACLES": "Obstacles de toiture",
-      "PV-GUARDRAIL": "Garde-corps"
+      "PV-GUARDRAIL": "Garde-corps",
+      "PV-CABLE-ROUTES": "Chemins de câbles"
     },
     "cardinal": {
       "N": "N",
@@ -2166,7 +2185,10 @@
       "NW": "NO"
     },
     "optimizer": "{count, plural, one {# module avec optimiseur} other {# modules avec optimiseur}}",
-    "guardrail": "Garde-corps"
+    "guardrail": "Garde-corps",
+    "dcRoute": "Chemin de câbles DC",
+    "acRoute": "Ligne AC jusqu’au tableau",
+    "boardShort": "TP"
   },
   "variants": {
     "openButton": "Variantes",

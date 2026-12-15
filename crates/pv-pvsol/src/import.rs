@@ -603,6 +603,7 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
         settings: WiringSettings::default(),
         cabling: pv_model::CablingSettings::default(),
         nibt: pv_model::NibtSettings::default(),
+        routes: Vec::new(),
     };
     let mut unknown_modules = 0usize;
     for (k, inv) in file.wiring.iter().enumerate() {

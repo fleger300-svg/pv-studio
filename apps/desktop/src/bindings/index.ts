@@ -477,8 +477,10 @@ export type AcBoard =
 export type AcLine = {
 	inverter: InverterId,
 	lengthM: number,
-	/**  The length was given (otherwise the default was assumed). */
+	/**  The length was given or measured on a route (otherwise the default was assumed). */
 	given: boolean,
+	/**  The length is that of the inverter's AC route (drawn or proposed). */
+	routed: boolean,
 	phases: number,
 	voltageV: number,
 	currentA: number,
@@ -1345,19 +1347,33 @@ export type CableResult_Serialize = {
 	errors: Msg[],
 };
 
+/**
+ *  A cable route drawn by hand (cable tray, tube): the path the cables of one inverter
+ *  follow. An inverter without a drawn route gets the proposed one (`pv-electrical`).
+ */
+export type CableRoute = {
+	inverter: InverterId,
+	kind: RouteKind,
+	/**
+	 *  Polyline (world ENU, m). DC: from the far end of the field to the inverter; AC:
+	 *  from the inverter to the main board.
+	 */
+	points: ([number, number, number])[],
+};
+
 /**  Cable to order, per kind and section. */
 export type CableTotal = {
 	/**
-	 *  `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mmÂ² earth
+	 *  `dc` (solar cable, per conductor), `ac` (multi-core cable), `earth` (16 mm² earth
 	 *  cable along the DC cables), or a containment: `tube`, `meshTray`, `duct`.
 	 */
 	kind: string,
 	/**
-	 *  Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1â€“L3, N, PE) for AC;
+	 *  Conductors in one cable: 1 for solar cable, 3 (L, N, PE) or 5 (L1–L3, N, PE) for AC;
 	 *  0 for a containment.
 	 */
 	cores: number,
-	/**  Section [mmÂ²]; containment: tube outer diameter or tray / duct width [mm]. */
+	/**  Section [mm²]; containment: tube outer diameter or tray / duct width [mm]. */
 	sectionMm2: number,
 	lengthM: number,
 };
@@ -1372,6 +1388,8 @@ export type CablingReport_Deserialize = {
 	ac: AcLine[],
 	/**  Per inverter, what carries its DC cables. */
 	containments: InverterContainment[],
+	/**  Cable routes, drawn or proposed (DC then AC per inverter). */
+	routes: RouteReport[],
 	totals: CableTotal[],
 	losses: InverterCableLoss[],
 	/**  Problems of the design. */
@@ -1387,6 +1405,8 @@ export type CablingReport_Serialize = {
 	ac: AcLine[],
 	/**  Per inverter, what carries its DC cables. */
 	containments: InverterContainment[],
+	/**  Cable routes, drawn or proposed (DC then AC per inverter). */
+	routes: RouteReport[],
 	totals: CableTotal[],
 	losses: InverterCableLoss[],
 	/**  Problems of the design. */
@@ -1444,6 +1464,11 @@ export type CablingSettings_Deserialize = {
 	 *  the NIBT site facts).
 	 */
 	acInsulation?: Insulation,
+	/**
+	 *  Where the main distribution board hangs (world ENU, m): the end of the proposed AC
+	 *  routes. `None`: not placed.
+	 */
+	boardPosition?: [number, number, number] | null,
 };
 
 /**  Design settings of the cabling (cable lengths, sections, protections). */
@@ -1492,6 +1517,11 @@ export type CablingSettings_Serialize = {
 	 *  the NIBT site facts).
 	 */
 	acInsulation: Insulation,
+	/**
+	 *  Where the main distribution board hangs (world ENU, m): the end of the proposed AC
+	 *  routes. `None`: not placed.
+	 */
+	boardPosition?: [number, number, number],
 };
 
 /**  One year of the study. */
@@ -6165,6 +6195,25 @@ export type RoofSpec_Serialize = {
 	overhangM: number,
 };
 
+/**  What a cable route carries. */
+export type RouteKind = 
+/**  The DC cables of an inverter's strings, from the modules' field to the inverter. */
+"dc" | 
+/**  The AC line of an inverter, from the inverter to the main board. */
+"ac";
+
+/**  The route of one inverter's cables, drawn or proposed. */
+export type RouteReport = {
+	inverter: InverterId,
+	kind: RouteKind,
+	/**  Polyline (world ENU, m), toward the inverter (DC) or the board (AC). */
+	points: ([number, number, number])[],
+	/**  Length of the polyline, without reserve [m]. */
+	lengthM: number,
+	/**  Drawn by hand (otherwise proposed). */
+	drawn: boolean,
+};
+
 /**
  *  Bars saved on the project by reusing offcuts across faces: the face tabs need
  *  `per_faces` bars (each face cut alone), the Total `project`.
@@ -7122,6 +7171,11 @@ export type Wiring_Deserialize = {
 	cabling?: CablingSettings_Deserialize,
 	/**  Site facts for the NIBT protections and the single-line diagram. */
 	nibt?: NibtSettings_Deserialize,
+	/**
+	 *  Cable routes drawn by hand, at most one per inverter and kind (a route of an inverter
+	 *  that no longer exists is ignored).
+	 */
+	routes?: CableRoute[],
 };
 
 /**  Inverters, strings and settings of a project. */
@@ -7132,6 +7186,11 @@ export type Wiring_Serialize = {
 	cabling: CablingSettings_Serialize,
 	/**  Site facts for the NIBT protections and the single-line diagram. */
 	nibt: NibtSettings_Serialize,
+	/**
+	 *  Cable routes drawn by hand, at most one per inverter and kind (a route of an inverter
+	 *  that no longer exists is ignored).
+	 */
+	routes?: CableRoute[],
 };
 
 /**  Results of the simulation. */

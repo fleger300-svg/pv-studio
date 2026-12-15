@@ -206,6 +206,11 @@ pub struct CablingSettings {
     /// Insulation of the AC cables (their installation method, temperature and grouping are
     /// the NIBT site facts).
     pub ac_insulation: Insulation,
+    /// Where the main distribution board hangs (world ENU, m): the end of the proposed AC
+    /// routes. `None`: not placed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub board_position: Option<Vec3>,
 }
 
 impl Default for CablingSettings {
@@ -227,6 +232,7 @@ impl Default for CablingSettings {
             containment: Containment::Tube,
             containment_ambient_c: 30.0,
             ac_insulation: Insulation::Hf90,
+            board_position: None,
         }
     }
 }
@@ -259,7 +265,34 @@ impl CablingSettings {
             && (-30.0..=90.0).contains(&self.dc_ambient_c)
             && self.containment_ambient_c.is_finite()
             && (-30.0..=90.0).contains(&self.containment_ambient_c)
+            && self
+                .board_position
+                .is_none_or(|p| p.iter().all(|x| x.is_finite()))
     }
+}
+
+/// What a cable route carries.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Type,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum RouteKind {
+    /// The DC cables of an inverter's strings, from the modules' field to the inverter.
+    Dc,
+    /// The AC line of an inverter, from the inverter to the main board.
+    Ac,
+}
+
+/// A cable route drawn by hand (cable tray, tube): the path the cables of one inverter
+/// follow. An inverter without a drawn route gets the proposed one (`pv-electrical`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CableRoute {
+    pub inverter: InverterId,
+    pub kind: RouteKind,
+    /// Polyline (world ENU, m). DC: from the far end of the field to the inverter; AC:
+    /// from the inverter to the main board.
+    pub points: Vec<Vec3>,
 }
 
 /// Inverters, strings and settings of a project.
@@ -275,9 +308,22 @@ pub struct Wiring {
     /// Site facts for the NIBT protections and the single-line diagram.
     #[serde(default)]
     pub nibt: crate::nibt::NibtSettings,
+    /// Cable routes drawn by hand, at most one per inverter and kind (a route of an inverter
+    /// that no longer exists is ignored).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub routes: Vec<CableRoute>,
 }
 
 impl Wiring {
+    /// The route of `kind` drawn for `inverter`.
+    #[must_use]
+    pub fn route(&self, inverter: InverterId, kind: RouteKind) -> Option<&CableRoute> {
+        self.routes
+            .iter()
+            .find(|r| r.inverter == inverter && r.kind == kind)
+    }
+
     /// Components the wiring refers to.
     #[must_use]
     pub fn component_ids(&self) -> Vec<ComponentId> {
@@ -349,6 +395,16 @@ impl Wiring {
                 return Err(CommandError::new(keys::COMPONENT_WRONG_FAMILY)
                     .with_text("id", inv.component.to_string()));
             }
+        }
+        let mut kinds = Vec::new();
+        for r in &self.routes {
+            if r.points.len() < 2
+                || r.points.iter().flatten().any(|x| !x.is_finite())
+                || kinds.contains(&(r.inverter, r.kind))
+            {
+                return Err(invalid("route"));
+            }
+            kinds.push((r.inverter, r.kind));
         }
         let mut string_ids = Vec::new();
         let mut used = std::collections::HashSet::new();
