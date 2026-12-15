@@ -20,6 +20,8 @@ import { api, unwrap } from '../ipc';
 import { useCablingStore } from '../store/cabling';
 import { useToastStore } from '../store/toast';
 import { CABLE_TOTAL_KEYS, MOUNT_HEIGHT_M } from './wiringModel';
+import { sectionSheet } from './sectionDxf';
+import { sheetLayers, toDxf } from '../stringPlan/model';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -305,6 +307,32 @@ export function CablingPanel({
                 ))}
               </ul>
               <CrossSection fit={x.fit} />
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const caption = `${inverterName(x.inverter)} · ${t(`cabling.containments.${x.fit.kind}`)} ${sizeLabel(x.fit, fmt)}`;
+                  const sheet = sectionSheet(x.fit, caption);
+                  void unwrap(
+                    api.saveDrawing(
+                      `${t('cabling.sectionFileName')} - ${inverterName(x.inverter)}.dxf`,
+                      'dxf',
+                      toDxf(sheet, t, sheetLayers(sheet)),
+                      null,
+                    ),
+                  )
+                    .then((saved) => {
+                      if (saved)
+                        useToastStore
+                          .getState()
+                          .push({ key: 'stringPlan.ui.saved', params: { path: saved } });
+                    })
+                    .catch((e: unknown) => {
+                      useToastStore.getState().push(toCommandError(e));
+                    });
+                }}
+              >
+                {t('cabling.sectionDxf')}
+              </Button>
             </div>
           ))}
           <p className="panel-hint">{t('cabling.containmentHint')}</p>

@@ -1209,7 +1209,9 @@
     "annualFactor": "Realer Verlust / STC-Verlust",
     "annualLoss": "Realer Jahresverlust",
     "annualShort": "Jahr",
-    "lossHint": "Der Verlust wächst mit dem Quadrat des Stroms, der meist weit unter STC liegt: über das Jahr etwa die Hälfte des STC-Verlusts (PVsyst-Faustregel)."
+    "lossHint": "Der Verlust wächst mit dem Quadrat des Stroms, der meist weit unter STC liegt: über das Jahr etwa die Hälfte des STC-Verlusts (PVsyst-Faustregel).",
+    "sectionDxf": "Schnitt als DXF exportieren",
+    "sectionFileName": "Schnitt Kabeltrasse"
   },
   "consumption": {
     "profileTitle": "Verbrauchsprofil",

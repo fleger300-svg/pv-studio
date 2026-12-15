@@ -1209,7 +1209,9 @@
     "annualFactor": "Perte réelle / perte STC",
     "annualLoss": "Perte réelle sur l’année",
     "annualShort": "Perte an.",
-    "lossHint": "La perte croît avec le carré du courant, le plus souvent bien inférieur au STC : sur l’année, environ la moitié de la perte STC (règle PVsyst)."
+    "lossHint": "La perte croît avec le carré du courant, le plus souvent bien inférieur au STC : sur l’année, environ la moitié de la perte STC (règle PVsyst).",
+    "sectionDxf": "Exporter la coupe en DXF",
+    "sectionFileName": "Coupe chemin de câbles"
   },
   "consumption": {
     "profileTitle": "Profil de consommation",

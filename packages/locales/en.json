@@ -1209,7 +1209,9 @@
     "annualFactor": "Real loss / STC loss",
     "annualLoss": "Real loss over the year",
     "annualShort": "Annual",
-    "lossHint": "The loss grows with the square of the current, mostly well below STC: over the year about half the STC loss (PVsyst rule of thumb)."
+    "lossHint": "The loss grows with the square of the current, mostly well below STC: over the year about half the STC loss (PVsyst rule of thumb).",
+    "sectionDxf": "Export the section as DXF",
+    "sectionFileName": "Cable containment section"
   },
   "consumption": {
     "profileTitle": "Consumption profile",
