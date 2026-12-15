@@ -44,6 +44,14 @@ const WINDOW_FILL: f64 = 0.35;
 /// Window rectangle's short and long sides [m].
 const WINDOW_SHORT_M: (f64, f64) = (0.35, 1.6);
 const WINDOW_LONG_M: (f64, f64) = (0.5, 2.0);
+/// A larger patch of something else than the tiles (a dormer's front seen from above, a
+/// glazed opening, a hatch), kept free: short and long sides [m], least area [m²] and
+/// largest long/short ratio (longer strips run along the eave or the ridge: gutters,
+/// flashing).
+const OPENING_SHORT_M: (f64, f64) = (0.8, 3.0);
+const OPENING_LONG_M: f64 = 4.0;
+const OPENING_M2: f64 = 1.5;
+const OPENING_RATIO: f64 = 2.5;
 /// Largest turn of a window from the face's axes [°].
 const WINDOW_TURN_DEG: f64 = 15.0;
 /// Least lead of green over red in the mean colour of foliage (blue-green conifers
@@ -352,7 +360,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
             n >= 5
         })
         .collect();
-    let mut found: Vec<(f64, [[f64; 2]; 4], Vec2)> = Vec::new();
+    let mut found: Vec<(f64, [[f64; 2]; 4], Vec2, ObstacleKind)> = Vec::new();
     for g in groups(&odd, grid.cols) {
         let area = g.len() as f64 * cell_area;
         if area < 0.15 {
@@ -368,20 +376,33 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
         let (short, long) = (a.min(b), a.max(b));
         let turn =
             (angle.to_degrees().rem_euclid(90.0)).min(90.0 - angle.to_degrees().rem_euclid(90.0));
-        if area < WINDOW_FILL * a * b
-            || !(WINDOW_SHORT_M.0..=WINDOW_SHORT_M.1).contains(&short)
-            || !(WINDOW_LONG_M.0..=WINDOW_LONG_M.1).contains(&long)
-            || turn > WINDOW_TURN_DEG
-        {
+        if area < WINDOW_FILL * a * b || turn > WINDOW_TURN_DEG {
             continue;
         }
+        let window = (WINDOW_SHORT_M.0..=WINDOW_SHORT_M.1).contains(&short)
+            && (WINDOW_LONG_M.0..=WINDOW_LONG_M.1).contains(&long);
+        // Only on tiles: elsewhere a shadow differs from the covering as much.
+        let opening = !window
+            && tiled
+            && area >= OPENING_M2
+            && (OPENING_SHORT_M.0..=OPENING_SHORT_M.1).contains(&short)
+            && long <= OPENING_LONG_M
+            && long <= OPENING_RATIO * short;
+        if !window && !opening {
+            continue;
+        }
+        let kind = if window {
+            ObstacleKind::Skylight
+        } else {
+            ObstacleKind::KeepOut
+        };
         let c = pts.iter().fold(Vec2::new(0.0, 0.0), |s, p| s + *p) * (1.0 / pts.len() as f64);
-        found.push((area, footprint, c));
+        found.push((area, footprint, c, kind));
     }
     // The largest first; a piece next to a window (its frame, its flashing) or inside
     // something already found is the same object.
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
-    for (_, footprint, c) in found {
+    for (_, footprint, c, kind) in found {
         if out
             .iter()
             .any(|o| near(&o.footprint_uv, [c.u, c.v], WINDOW_MERGE_M))
@@ -390,9 +411,13 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
         }
         out.push(RoofObstacle {
             name: String::new(),
-            kind: ObstacleKind::Skylight,
+            kind,
             footprint_uv: footprint.to_vec(),
-            height_m: 0.1,
+            height_m: if kind == ObstacleKind::Skylight {
+                0.1
+            } else {
+                0.0
+            },
             clearance_m: None,
         });
     }
@@ -581,6 +606,30 @@ mod tests {
             (us[0] - 2.4).abs() < 0.15 && (us[1] - 7.4).abs() < 0.15,
             "{us:?}"
         );
+    }
+
+    /// A grey patch of 2 × 3 m in the tiles (a dormer seen from above) is kept free; a grey
+    /// strip of 0.6 × 4 m along the eave (gutter, flashing) is nothing.
+    #[test]
+    fn keeps_a_large_opening_free_but_not_a_strip() {
+        let (face, surface, loc) = scene(|u, v| {
+            let opening = (6.0..8.0).contains(&u) && (1.5..4.5).contains(&v);
+            let strip = (1.0..5.0).contains(&u) && (0.3..0.9).contains(&v);
+            (
+                if opening || strip {
+                    [110, 110, 115]
+                } else {
+                    TILE
+                },
+                0.0,
+            )
+        });
+        let found = detect(&face, &surface, &loc);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, ObstacleKind::KeepOut);
+        let us: Vec<f64> = found[0].footprint_uv.iter().map(|p| p[0]).collect();
+        let lo = us.iter().copied().fold(f64::MAX, f64::min);
+        assert!((lo - 6.0).abs() < 0.2, "{lo}");
     }
 
     /// A grey covering (fibre cement): windows are told by their colour gap; a window's
