@@ -1465,7 +1465,12 @@
       "selfConsumption": "Self-consumption and battery",
       "plans": "Plans only"
     },
-    "noQuickField": "Type in a field (quick simulation) or lay out modules"
+    "noQuickField": "Type in a field (quick simulation) or lay out modules",
+    "quickNoCatalog": "Import the pricing file to price the quick offer.",
+    "quickNoModule": "Quick offer: no module of the pricing file fits.",
+    "quickNoInverters": "Quick offer: no inverter set fits the DC/AC ratio (widen the ratio or change brand).",
+    "quickNoBattery": "Quick offer: no battery of the pricing file fits these choices.",
+    "quickStructure": "Quick offer: pick the structure ({fields})."
   },
   "home": {
     "title": "Welcome to PV Studio",

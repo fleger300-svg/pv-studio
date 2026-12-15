@@ -142,13 +142,77 @@ pub async fn get_statics_snapshot(
 #[tauri::command]
 #[specta::specta]
 pub async fn project_health(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<pv_pipeline::ProjectHealth, CommandError> {
     let fields: Vec<_> = {
         let c = state.results.read().unwrap_or_else(PoisonError::into_inner);
         c.fields.values().cloned().collect()
     };
-    state.with(|store| Ok(pv_pipeline::health(store.project(), &fields)))
+    let (mut health, project) = state.with(|store| {
+        let p = store.project();
+        let quick = p.goal.purpose == pv_model::Purpose::QuickOffer && pv_quote::is_quick(p);
+        Ok((pv_pipeline::health(p, &fields), quick.then(|| p.clone())))
+    })?;
+    if let Some(project) = project {
+        let catalog = crate::quote::load(&app).ok().flatten();
+        health.extend(quick_offer_health(&project, catalog.as_ref()));
+    }
+    Ok(health)
+}
+
+/// What the quick offer's quote still needs: the price file, a module and inverters that
+/// fit, the battery asked for, each field's structure.
+fn quick_offer_health(
+    project: &pv_model::Project,
+    catalog: Option<&pv_quote::Catalog>,
+) -> Vec<pv_pipeline::HealthItem> {
+    use pv_pipeline::{HealthItem, HealthLevel, HealthStep};
+    let item = |level, name: &str, texts: &[(&str, String)]| {
+        HealthItem::new(HealthStep::Building, level, name, texts)
+    };
+    let Some(catalog) = catalog else {
+        return vec![item(HealthLevel::Todo, "quickNoCatalog", &[])];
+    };
+    let Some(qs) = pv_quote::quick_sizing(project, catalog) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    if qs.module.is_none() {
+        out.push(item(HealthLevel::Error, "quickNoModule", &[]));
+    }
+    if qs.chosen.is_empty() {
+        out.push(item(HealthLevel::Error, "quickNoInverters", &[]));
+    }
+    if project.quote.quick_battery_kwh > 0.0 && qs.battery.is_none() {
+        out.push(item(HealthLevel::Error, "quickNoBattery", &[]));
+    }
+    let input = pv_quote::input_from_project(project, catalog, &[], None);
+    let missing: Vec<String> = input
+        .structures
+        .iter()
+        .filter(|s| s.key.is_none())
+        .map(|s| {
+            if s.pick == pv_quote::quick::STRUCTURE_PICK {
+                project
+                    .quick
+                    .arrays
+                    .first()
+                    .map(|a| a.name.trim().to_owned())
+                    .unwrap_or_default()
+            } else {
+                s.label.clone()
+            }
+        })
+        .collect();
+    if !missing.is_empty() {
+        out.push(item(
+            HealthLevel::Todo,
+            "quickStructure",
+            &[("fields", missing.join(", "))],
+        ));
+    }
+    out
 }
 
 /// Latest bill of materials of the open project (from the cache; `None` before the first

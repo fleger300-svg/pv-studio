@@ -1465,7 +1465,12 @@
       "selfConsumption": "Eigenverbrauch und Batterie",
       "plans": "Nur Pläne"
     },
-    "noQuickField": "Ein Feld eingeben (Schnellsimulation) oder Module verlegen"
+    "noQuickField": "Ein Feld eingeben (Schnellsimulation) oder Module verlegen",
+    "quickNoCatalog": "Preisdatei importieren, um das Schnellangebot zu berechnen.",
+    "quickNoModule": "Schnellangebot: kein Modul der Preisdatei passt.",
+    "quickNoInverters": "Schnellangebot: kein Wechselrichtersatz passt zum DC/AC-Verhältnis (Verhältnis erweitern oder Marke wechseln).",
+    "quickNoBattery": "Schnellangebot: keine Batterie der Preisdatei passt zu dieser Wahl.",
+    "quickStructure": "Schnellangebot: Unterkonstruktion wählen ({fields})."
   },
   "home": {
     "title": "Willkommen bei PV Studio",

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Select } from '@pv/ui';
 import type { Purpose } from '../bindings';
 import { runCommand } from '../commands/runCommand';
+import { useQuoteStore } from '../quote/QuoteView';
 import { useHealthStore } from '../store/health';
 import { useProjectStore } from '../store/project';
 import { useWorkflowStore } from '../store/workflow';
@@ -52,6 +53,8 @@ export function HealthPanel() {
               className="health__item"
               onClick={() => {
                 setStep(item.step);
+                // The quick offer's quote findings open the quote.
+                if (item.key.startsWith('health.quick')) useQuoteStore.getState().setOpen(true);
               }}
             >
               <HealthMark level={item.level} />

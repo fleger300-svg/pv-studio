@@ -1465,7 +1465,12 @@
       "selfConsumption": "Autoconsommation et batterie",
       "plans": "Plans seuls"
     },
-    "noQuickField": "Saisir un champ (simulation rapide) ou poser des modules"
+    "noQuickField": "Saisir un champ (simulation rapide) ou poser des modules",
+    "quickNoCatalog": "Importer le fichier de prix pour chiffrer l'offre rapide.",
+    "quickNoModule": "Offre rapide : aucun module du fichier de prix ne convient.",
+    "quickNoInverters": "Offre rapide : aucun jeu d'onduleurs ne convient au rapport DC/AC (élargir le rapport ou changer de marque).",
+    "quickNoBattery": "Offre rapide : aucune batterie du fichier de prix ne convient à ces choix.",
+    "quickStructure": "Offre rapide : choisir la structure ({fields})."
   },
   "home": {
     "title": "Bienvenue dans PV Studio",

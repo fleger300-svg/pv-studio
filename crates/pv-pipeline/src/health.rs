@@ -194,6 +194,40 @@ impl HealthItem {
     }
 }
 
+impl ProjectHealth {
+    /// Adds findings checked elsewhere (the quick offer's quote, which needs the price
+    /// catalog): kept in workflow order, the most serious first, and counted in their step.
+    pub fn extend(&mut self, items: impl IntoIterator<Item = HealthItem>) {
+        self.items.extend(items);
+        self.items
+            .sort_by(|a, b| a.step.cmp(&b.step).then(b.level.cmp(&a.level)));
+        for s in &mut self.steps {
+            s.worst = self
+                .items
+                .iter()
+                .filter(|i| i.step == s.step)
+                .map(|i| i.level)
+                .max();
+        }
+    }
+}
+
+impl HealthItem {
+    /// A finding `health.<name>` with text parameters.
+    #[must_use]
+    pub fn new(step: HealthStep, level: HealthLevel, name: &str, texts: &[(&str, String)]) -> Self {
+        Self {
+            step,
+            level,
+            key: format!("health.{name}"),
+            params: texts
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), ErrorParam::Text(v.clone())))
+                .collect(),
+        }
+    }
+}
+
 /// Wiring and cabling findings are many and detailed: the step lists at most this many,
 /// the most serious first (the connection panel shows them all).
 const MAX_WIRING_ITEMS: usize = 5;
