@@ -11,6 +11,7 @@ rust-version.workspace = true
 pv-geo.workspace = true
 pv-model.workspace = true
 serde.workspace = true
+specta.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

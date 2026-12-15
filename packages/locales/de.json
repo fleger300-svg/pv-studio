@@ -419,7 +419,23 @@
     },
     "crestSpacing": "Wellenabstand",
     "guardrails": "Geländer",
-    "guardrailsHint": "Kreuzen Sie die Flachdachränder mit Geländer statt Attika an: Sie werden in den Plänen gezeichnet."
+    "guardrailsHint": "Kreuzen Sie die Flachdachränder mit Geländer statt Attika an: Sie werden in den Plänen gezeichnet.",
+    "lifeline": {
+      "title": "Seilsicherung",
+      "on": "Seilsicherung auf dieser Fläche",
+      "insetFlat": "Abstand zu den Rändern",
+      "insetRidge": "Abstand unter dem First",
+      "span": "Max. Stützenabstand",
+      "propose": "Vorschlag (Schweizer Regeln)",
+      "result": "{length} m Seil, {posts, plural, one {# Stütze} other {# Stützen}}.",
+      "fallLow": "Absturzhöhe {height} m: unter 3 m verlangt die BauAV keine Absturzsicherung.",
+      "fallHigh": "Absturzhöhe {height} m: Absturzsicherung nötig (BauAV, ab 3 m). Kollektivschutz (Geländer) hat Vorrang vor der Seilsicherung (Suva).",
+      "tooSmall": "Das Dach ist für diesen Randabstand zu klein: verkleinern.",
+      "noRidge": "Diese Fläche hat keinen First: keine Firstsicherung.",
+      "allProtected": "Alle Ränder haben ein Geländer oder eine Wand: keine Seilsicherung nötig.",
+      "hintFlat": "Automatisch parallel zu den freien Rändern gezeichnet (nicht entlang Geländern oder Wänden), Hindernisse dachseitig umfahren. Vorschlag: 2,5 m von den Rändern, ausserhalb des 2-m-Gefahrenbereichs (Suva 44066 / 44096), Stützen höchstens 7,5 m auseinander. System EN 795 Typ C.",
+      "hintPitched": "Automatisch entlang des Firsts gezeichnet, Hindernisse umfahren. Stützen höchstens 7,5 m auseinander (Suva 44096). System EN 795 Typ C."
+    }
   },
   "obstacles": {
     "title": "Hindernisse",
@@ -2172,7 +2188,8 @@
       "PV-OPTIMIZER": "Optimierer",
       "PV-OBSTACLES": "Dachhindernisse",
       "PV-GUARDRAIL": "Geländer",
-      "PV-CABLE-ROUTES": "Kabelwege"
+      "PV-CABLE-ROUTES": "Kabelwege",
+      "PV-LIFELINE": "Seilsicherung"
     },
     "cardinal": {
       "N": "N",
@@ -2188,7 +2205,9 @@
     "guardrail": "Geländer",
     "dcRoute": "DC-Kabelweg",
     "acRoute": "AC-Leitung zum Verteiler",
-    "boardShort": "HV"
+    "boardShort": "HV",
+    "lifeline": "Seilsicherung (Stützen ■)",
+    "lifelineLabel": "SEILSICHERUNG"
   },
   "variants": {
     "openButton": "Varianten",

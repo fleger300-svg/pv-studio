@@ -837,6 +837,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     base.draw_frame(&mut pen, "planType");
     crate::annot::obstacles(&mut pen, &base, project);
     let guardrails = crate::annot::guardrails(&mut pen, &base, project);
+    let lifelines = crate::annot::lifelines(&mut pen, &base, project);
 
     // Text height: 0.11 Ã— module width on paper (stringforge), kept legible.
     let h = if module_short_m.is_finite() {
@@ -1144,6 +1145,10 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     }
     if guardrails > 0 {
         crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
+        ly += 6.0;
+    }
+    if lifelines > 0 {
+        crate::annot::lifeline_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
     ly += crate::annot::routes_legend(&mut pen, runs, SIDE_X, ly);

@@ -4,8 +4,8 @@
 //! (intersection over union ≥ 50 %, best pairs first, one to one) among faces of compatible
 //! orientation (both flat, or downslope directions within 45°: an array laid out for the
 //! south must never land on a north face): a matched face keeps its
-//! id — so the arrays on it stay attached —, its name, its covering (support grid) and its
-//! obstacles (moved to the new `(u, v)` frame). Unmatched generated faces are added with new
+//! id — so the arrays on it stay attached —, its name, its covering (support grid), its
+//! obstacles (moved to the new `(u, v)` frame) and its lifeline. Unmatched generated faces are added with new
 //! ids; unmatched old faces are removed (with their arrays, undoably).
 
 use pv_geo::{intersection_area, signed_area, Vec2};
@@ -99,10 +99,13 @@ pub fn match_faces(generated: &[RoofFace], old: &[&RoofFace]) -> Vec<Option<usiz
     out
 }
 
-/// Moves the old face's obstacles onto the new face's `(u, v)` frame.
+/// Moves the old face's obstacles onto the new face's `(u, v)` frame and keeps its lifeline
+/// settings.
 fn carry_obstacles(old: &RoofFace, new: &mut RoofFace) {
+    let lifeline = old.outline.as_ref().and_then(|o| o.lifeline);
     let obstacles = match &old.outline {
-        Some(o) if !o.obstacles.is_empty() => &o.obstacles,
+        Some(o) if !o.obstacles.is_empty() => o.obstacles.as_slice(),
+        _ if lifeline.is_some() => &[],
         _ => return,
     };
     let (from, to) = (old.frame(), new.frame());
@@ -121,6 +124,7 @@ fn carry_obstacles(old: &RoofFace, new: &mut RoofFace) {
         })
         .collect();
     let outline = new.outline.get_or_insert_with(|| RoofOutlineSpec {
+        lifeline: None,
         // The default rectangle, made explicit to carry the obstacles.
         vertices_uv: vec![
             [0.0, 0.0],
@@ -141,6 +145,7 @@ fn carry_obstacles(old: &RoofFace, new: &mut RoofFace) {
         obstacles: Vec::new(),
     });
     outline.obstacles = moved;
+    outline.lifeline = lifeline;
 }
 
 /// The batch that gives `building` (new or changed, with a roof specification) its generated

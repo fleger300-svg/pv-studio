@@ -49,7 +49,7 @@ pub use ids::{
 };
 pub use layout::{
     ArrayLayoutParams, BlockParams, CrossRailSpec, EdgeSetback, ExpansionJointSpec, JointAxis,
-    LayoutAnchor, ObstacleKind, RailLayers, RoofEdgeKind, RoofObstacle, RoofOutlineSpec,
+    LayoutAnchor, Lifeline, ObstacleKind, RailLayers, RoofEdgeKind, RoofObstacle, RoofOutlineSpec,
     SupportDirection, SupportGridKind, SupportGridSpec,
 };
 pub use mounting::{

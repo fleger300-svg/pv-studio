@@ -79,6 +79,9 @@ fn validate_face(project: &Project, f: &RoofFace) -> Result<(), CommandError> {
         if !o.vertices_uv.iter().flatten().all(|v| v.is_finite()) {
             return Err(invalid("outline"));
         }
+        if o.lifeline.is_some_and(|l| !l.valid()) {
+            return Err(invalid("lifeline"));
+        }
     }
     if let Some(g) = &f.support_grid {
         finite("supportGrid", &[g.origin_m])?;

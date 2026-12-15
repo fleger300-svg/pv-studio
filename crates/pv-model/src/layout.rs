@@ -68,6 +68,44 @@ pub struct RoofOutlineSpec {
     /// One kind per edge.
     pub edge_kinds: Vec<RoofEdgeKind>,
     pub obstacles: Vec<RoofObstacle>,
+    /// Lifeline (EN 795 type C rope system) on this face, drawn automatically from these
+    /// settings (`pv-layout::lifeline`); `None`: none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub lifeline: Option<Lifeline>,
+}
+
+/// Settings of a roof face's lifeline. Flat roof: a rope parallel to the free edges (not
+/// those with a guardrail or against a wall) `inset_m` inside them, going round the
+/// obstacles on the roof side. Pitched roof: along the ridge, `inset_m` below it.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Lifeline {
+    /// Distance from the free edges (flat roof) or below the ridge (pitched roof), m.
+    pub inset_m: f64,
+    /// Longest span between two posts, m.
+    pub max_span_m: f64,
+}
+
+impl Lifeline {
+    /// Swiss proposal: on a flat roof 2.5 m inside the edges, beyond the 2 m danger zone of
+    /// Suva 44066 / 44096; on a pitched roof on the ridge. Posts at most 7.5 m apart.
+    #[must_use]
+    pub fn proposal(flat: bool) -> Self {
+        Self {
+            inset_m: if flat { 2.5 } else { 0.0 },
+            max_span_m: 7.5,
+        }
+    }
+
+    /// Whether the settings are usable.
+    #[must_use]
+    pub fn valid(&self) -> bool {
+        self.inset_m.is_finite()
+            && (0.0..=50.0).contains(&self.inset_m)
+            && self.max_span_m.is_finite()
+            && (1.0..=30.0).contains(&self.max_span_m)
+    }
 }
 
 /// Grouping of modules into mounting blocks (rails continuous inside a block only).

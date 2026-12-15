@@ -165,6 +165,7 @@ pub fn ref_a_roof1() -> Project {
         width_m: 26.18,
         height_m: 6.80,
         outline: Some(RoofOutlineSpec {
+            lifeline: None,
             vertices_uv: rf.vertices_uv.clone(),
             edge_kinds: rf.edge_kinds.clone(),
             obstacles: vec![],
@@ -318,6 +319,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
         width_m: 24.0,
         height_m: 12.0,
         outline: Some(RoofOutlineSpec {
+            lifeline: None,
             vertices_uv: vec![[0.0, 0.0], [24.0, 0.0], [24.0, 12.0], [0.0, 12.0]],
             edge_kinds: vec![RoofEdgeKind::Parapet; 4],
             obstacles: vec![],

@@ -440,6 +440,7 @@ mod tests {
             width_m: 10.0,
             height_m: 6.0,
             outline: Some(RoofOutlineSpec {
+                lifeline: None,
                 vertices_uv: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]],
                 edge_kinds: vec![RoofEdgeKind::Eave; 4],
                 obstacles: Vec::new(),

@@ -227,6 +227,7 @@ fn roof_1_reconstruction_reproduces_k2_edge_distances() {
     let fx = fixture();
     let rf = &fx.roof_1_face;
     let outline = RoofOutlineSpec {
+        lifeline: None,
         vertices_uv: rf.vertices_uv.clone(),
         edge_kinds: rf.edge_kinds.clone(),
         obstacles: vec![],

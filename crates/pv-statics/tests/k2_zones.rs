@@ -79,6 +79,7 @@ fn roof_1_field_centres() -> (RoofOutline, Vec<(u32, Vec<Vec2>)>, f64) {
     let loads: LoadsFile = serde_json::from_str(LOADS).unwrap();
     let rf = &layout.roof_1_face;
     let spec = RoofOutlineSpec {
+        lifeline: None,
         vertices_uv: rf.vertices_uv.clone(),
         edge_kinds: rf.edge_kinds.clone(),
         obstacles: vec![],

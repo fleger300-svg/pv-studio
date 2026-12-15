@@ -419,7 +419,23 @@
     },
     "crestSpacing": "Pas des ondes",
     "guardrails": "Garde-corps",
-    "guardrailsHint": "Cochez les bords du toit plat qui ont un garde-corps au lieu d’un acrotère : ils sont dessinés sur les plans."
+    "guardrailsHint": "Cochez les bords du toit plat qui ont un garde-corps au lieu d’un acrotère : ils sont dessinés sur les plans.",
+    "lifeline": {
+      "title": "Ligne de vie",
+      "on": "Ligne de vie sur ce pan",
+      "insetFlat": "Distance des bords",
+      "insetRidge": "Distance sous le faîte",
+      "span": "Écart max entre potelets",
+      "propose": "Proposition (règles suisses)",
+      "result": "{length} m de câble, {posts, plural, one {# potelet} other {# potelets}}.",
+      "fallLow": "Hauteur de chute {height} m : sous 3 m, l’OTConst n’exige pas de protection antichute.",
+      "fallHigh": "Hauteur de chute {height} m : protection antichute exigée (OTConst, dès 3 m). La protection collective (garde-corps) passe avant la ligne de vie (Suva).",
+      "tooSmall": "Le toit est trop petit pour cette distance des bords : réduisez-la.",
+      "noRidge": "Ce pan n’a pas d’arête de faîte : pas de ligne de vie de faîte.",
+      "allProtected": "Tous les bords ont un garde-corps ou un mur : pas de ligne de vie nécessaire.",
+      "hintFlat": "Tracée automatiquement parallèlement aux bords libres (pas le long des garde-corps ni des murs), en contournant les obstacles côté intérieur. Proposition : 2,5 m des bords, hors de la zone dangereuse de 2 m (Suva 44066 / 44096), potelets tous les 7,5 m au plus. Système EN 795 type C.",
+      "hintPitched": "Tracée automatiquement le long du faîte, en contournant les obstacles. Potelets tous les 7,5 m au plus (Suva 44096). Système EN 795 type C."
+    }
   },
   "obstacles": {
     "title": "Obstacles",
@@ -2172,7 +2188,8 @@
       "PV-OPTIMIZER": "Optimiseurs",
       "PV-OBSTACLES": "Obstacles de toiture",
       "PV-GUARDRAIL": "Garde-corps",
-      "PV-CABLE-ROUTES": "Chemins de câbles"
+      "PV-CABLE-ROUTES": "Chemins de câbles",
+      "PV-LIFELINE": "Ligne de vie"
     },
     "cardinal": {
       "N": "N",
@@ -2188,7 +2205,9 @@
     "guardrail": "Garde-corps",
     "dcRoute": "Chemin de câbles DC",
     "acRoute": "Ligne AC jusqu’au tableau",
-    "boardShort": "TP"
+    "boardShort": "TP",
+    "lifeline": "Ligne de vie (potelets ■)",
+    "lifelineLabel": "LIGNE DE VIE"
   },
   "variants": {
     "openButton": "Variantes",

@@ -96,6 +96,7 @@ pub fn roof_face(
         width_m: width,
         height_m: height,
         outline: (!is_default_rectangle).then(|| RoofOutlineSpec {
+            lifeline: None,
             vertices_uv: uv,
             edge_kinds: kinds.to_vec(),
             obstacles: Vec::new(),

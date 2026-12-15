@@ -16,7 +16,9 @@
 //!   (chimneys, windows, keep-out zones) and the roof fixtures and dormers of the shading
 //!   objects — grey, with their name;
 //! - `PV-GUARDRAIL`: the roof edges marked « guardrail », a rail just inside the edge with its
-//!   posts.
+//!   posts;
+//! - `PV-LIFELINE`: the lifelines of the roofs drawn (`pv-layout::lifeline`), a bright magenta
+//!   rope with its posts and the words « ligne de vie » along it.
 
 use pv_model::{ArrayId, ModuleState, Project, RoofEdgeKind, RouteKind};
 
@@ -31,12 +33,14 @@ pub mod layer {
     pub const SECTION: &str = "PV-SECTION";
     pub const OBSTACLES: &str = "PV-OBSTACLES";
     pub const GUARDRAIL: &str = "PV-GUARDRAIL";
+    pub const LIFELINE: &str = "PV-LIFELINE";
 }
 
 const OBSTACLE_FILL: &str = "#D3D6DB";
 const DC_ROUTE_INK: &str = "#4B5563";
 const AC_ROUTE_INK: &str = "#7C3AED";
 const GUARDRAIL_INK: &str = "#B45309";
+const LIFELINE_INK: &str = "#E6007E";
 /// Spacing of the posts drawn along a guardrail, m.
 const POST_SPACING_M: f64 = 2.0;
 /// Guardrail drawn this far inside its roof edge, m.
@@ -119,6 +123,105 @@ pub(crate) fn guardrails(pen: &mut Pen, base: &Base, project: &Project) -> usize
         }
     }
     drawn
+}
+
+/// Lifelines of the roofs drawn; the number of ropes drawn.
+pub(crate) fn lifelines(pen: &mut Pen, base: &Base, project: &Project) -> usize {
+    let mut drawn = 0;
+    for r in pv_layout::lifeline::lifelines(project) {
+        if !base.faces.iter().any(|(id, _)| *id == r.face) {
+            continue;
+        }
+        for line in &r.lines {
+            let sheet: Vec<[f64; 2]> = line.iter().map(|p| base.sheet([p[0], p[1]])).collect();
+            pen.poly(
+                layer::LIFELINE,
+                sheet.clone(),
+                false,
+                Some(LIFELINE_INK),
+                None,
+                0.7,
+            );
+            // The words along the longest stretch, just inside it.
+            if let Some(w) = sheet.windows(2).max_by(|a, b| {
+                let l = |w: &[[f64; 2]]| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+                l(a).total_cmp(&l(b))
+            }) {
+                let (a, b) = (w[0], w[1]);
+                let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+                if len > 12.0 {
+                    let mut angle = -(b[1] - a[1]).atan2(b[0] - a[0]).to_degrees();
+                    if angle > 90.0 {
+                        angle -= 180.0;
+                    } else if angle < -90.0 {
+                        angle += 180.0;
+                    }
+                    let mid = scale(add(a, b), 0.5);
+                    let n = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+                    pen.text_angle(
+                        layer::LIFELINE,
+                        add(mid, scale(n, -1.2)),
+                        2.2,
+                        PlanAnchor::Middle,
+                        LIFELINE_INK,
+                        angle,
+                        PlanText::key("lifelineLabel"),
+                    );
+                }
+            }
+            drawn += 1;
+        }
+        for p in &r.posts {
+            let c = base.sheet([p[0], p[1]]);
+            pen.poly(
+                layer::LIFELINE,
+                vec![
+                    [c[0] - 0.6, c[1] - 0.6],
+                    [c[0] + 0.6, c[1] - 0.6],
+                    [c[0] + 0.6, c[1] + 0.6],
+                    [c[0] - 0.6, c[1] + 0.6],
+                ],
+                true,
+                Some(LIFELINE_INK),
+                Some(LIFELINE_INK),
+                0.2,
+            );
+        }
+    }
+    drawn
+}
+
+/// Legend line of the lifelines at height `y` of the side panel.
+pub(crate) fn lifeline_legend(pen: &mut Pen, x: f64, y: f64) {
+    pen.poly(
+        layer::LIFELINE,
+        vec![[x + 0.5, y], [x + 5.5, y]],
+        false,
+        Some(LIFELINE_INK),
+        None,
+        0.7,
+    );
+    for px in [x + 0.5, x + 5.5] {
+        pen.poly(
+            layer::LIFELINE,
+            vec![
+                [px - 0.6, y - 0.6],
+                [px + 0.6, y - 0.6],
+                [px + 0.6, y + 0.6],
+                [px - 0.6, y + 0.6],
+            ],
+            true,
+            Some(LIFELINE_INK),
+            Some(LIFELINE_INK),
+            0.2,
+        );
+    }
+    pen.text(
+        [x + 8.0, y + 1.0],
+        2.6,
+        PlanAnchor::Start,
+        PlanText::key("lifeline"),
+    );
 }
 
 /// Legend line of the guardrails at height `y` of the side panel.

@@ -360,6 +360,7 @@ pub fn building(
             width_m: width,
             height_m: height,
             outline: Some(RoofOutlineSpec {
+                lifeline: None,
                 vertices_uv: uv,
                 edge_kinds: kinds,
                 obstacles: Vec::new(),

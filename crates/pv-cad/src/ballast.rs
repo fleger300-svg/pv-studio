@@ -190,6 +190,7 @@ pub fn ballast_plan(
     base.draw_frame(&mut pen, "ballastPlan");
     crate::annot::obstacles(&mut pen, &base, project);
     let guardrails = crate::annot::guardrails(&mut pen, &base, project);
+    let lifelines = crate::annot::lifelines(&mut pen, &base, project);
 
     // Modules: ballasted fields in blue, the others white.
     let ballasted: Vec<ArrayId> = fields
@@ -416,6 +417,10 @@ pub fn ballast_plan(
     }
     if guardrails > 0 {
         crate::annot::guardrail_legend(&mut pen, SIDE_X, ly);
+        ly += 6.0;
+    }
+    if lifelines > 0 {
+        crate::annot::lifeline_legend(&mut pen, SIDE_X, ly);
         ly += 6.0;
     }
     ly += crate::annot::routes_legend(&mut pen, runs, SIDE_X, ly);

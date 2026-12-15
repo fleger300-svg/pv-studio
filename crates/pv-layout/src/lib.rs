@@ -21,6 +21,7 @@
 pub mod blocks;
 pub mod grid;
 pub mod joints;
+pub mod lifeline;
 pub mod mixing;
 pub mod model;
 pub mod plan;

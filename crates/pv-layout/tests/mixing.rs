@@ -38,6 +38,7 @@ fn face(b: &Building) -> RoofFace {
         width_m: 20.0,
         height_m: 8.0,
         outline: Some(RoofOutlineSpec {
+            lifeline: None,
             vertices_uv: vec![[0.0, 0.0], [20.0, 0.0], [20.0, 8.0], [0.0, 8.0]],
             edge_kinds: vec![
                 RoofEdgeKind::Eave,

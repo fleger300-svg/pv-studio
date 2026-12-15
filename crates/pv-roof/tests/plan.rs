@@ -147,6 +147,7 @@ fn obstacles_stay_where_they_are_in_the_world() {
     let fi = p.roof_faces.iter().position(|f| f.id == fid).unwrap();
     let (w, h) = (p.roof_faces[fi].width_m, p.roof_faces[fi].height_m);
     p.roof_faces[fi].outline = Some(RoofOutlineSpec {
+        lifeline: None,
         vertices_uv: vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]],
         edge_kinds: vec![
             pv_model::RoofEdgeKind::Eave,
@@ -205,6 +206,7 @@ fn a_moved_building_keeps_its_faces_arrays_and_obstacles() {
     let fi = p.roof_faces.iter().position(|f| f.id == before[0]).unwrap();
     let (w, h) = (p.roof_faces[fi].width_m, p.roof_faces[fi].height_m);
     p.roof_faces[fi].outline = Some(RoofOutlineSpec {
+        lifeline: None,
         vertices_uv: vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]],
         edge_kinds: vec![
             pv_model::RoofEdgeKind::Eave,

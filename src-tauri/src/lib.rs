@@ -156,6 +156,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             site::site_sia_suggestion,
             wiring::wiring_report,
             wiring::cabling_report,
+            wiring::lifelines,
             wiring::wiring_auto,
             compute::get_statics_snapshot,
             note::statics_note,

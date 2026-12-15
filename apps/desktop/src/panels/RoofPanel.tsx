@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select, Stat, Toggle } from '@pv/ui';
 import type {
+  Lifeline,
+  LifelineReport,
   ObstacleKind,
   RoofCovering,
   RoofFace,
@@ -19,6 +22,7 @@ import {
 } from '../editor2d/obstacles';
 import { signedArea } from '../editor2d/polygonEdit';
 import { NumberField, TextField } from '../forms/fields';
+import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useSelectionStore } from '../store/selection';
 
@@ -226,6 +230,7 @@ function FaceForm({ face }: { face: RoofFace }) {
         </>
       )}
       {face.tiltDeg < 5 && <GuardrailEdges face={face} />}
+      <LifelineSection face={face} />
       <h3 className="panel-subtitle">{t('obstacles.title')}</h3>
       {obstacles.length === 0 && <p className="panel-hint">{t('obstacles.none')}</p>}
       <ol className="obstacle-list">
@@ -358,5 +363,107 @@ function GuardrailEdges({ face }: { face: RoofFace }) {
         );
       })}
     </>
+  );
+}
+
+/** Flatter than this, a face is a flat roof for the lifeline (`pv-layout::lifeline`) [deg]. */
+const LIFELINE_FLAT_DEG = 10;
+
+/** As `pv_model::Lifeline::proposal`: Swiss rules (Suva 44066 / 44096). */
+export function lifelineProposal(flat: boolean): Lifeline {
+  return { insetM: flat ? 2.5 : 0, maxSpanM: 7.5 };
+}
+
+/** Lifeline of a face: on or off, its distance and post spacing, what it gives. */
+function LifelineSection({ face }: { face: RoofFace }) {
+  const { t, i18n } = useTranslation();
+  const summary = useProjectStore((s) => s.summary);
+  const fmt = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  const [reports, setReports] = useState<LifelineReport[]>([]);
+  useEffect(() => {
+    let live = true;
+    unwrap(api.lifelines())
+      .then((r) => {
+        if (live) setReports(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [summary]);
+  const flat = Math.abs(face.tiltDeg) < LIFELINE_FLAT_DEG;
+  const outline = outlineOf(face);
+  const settings = outline.lifeline ?? null;
+  const report = reports.find((r) => r.face === face.id);
+  const set = (lifeline: Lifeline | null) => {
+    const next = { ...outline };
+    if (lifeline) next.lifeline = lifeline;
+    else delete next.lifeline;
+    return commitFace({ ...face, outline: next });
+  };
+  return (
+    <div className="lifeline" data-lifeline>
+      <h3 className="panel-subtitle">{t('roof.lifeline.title')}</h3>
+      <Toggle
+        label={t('roof.lifeline.on')}
+        checked={settings !== null}
+        onChange={(on) => void set(on ? lifelineProposal(flat) : null)}
+      />
+      {settings && (
+        <>
+          <div className="form-grid">
+            <NumberField
+              label={t(flat ? 'roof.lifeline.insetFlat' : 'roof.lifeline.insetRidge')}
+              unit="m"
+              value={settings.insetM}
+              min={0}
+              max={50}
+              decimals={2}
+              onCommit={(v) =>
+                v === null ? Promise.resolve(false) : set({ ...settings, insetM: v })
+              }
+            />
+            <NumberField
+              label={t('roof.lifeline.span')}
+              unit="m"
+              value={settings.maxSpanM}
+              min={1}
+              max={30}
+              decimals={1}
+              onCommit={(v) =>
+                v === null ? Promise.resolve(false) : set({ ...settings, maxSpanM: v })
+              }
+            />
+          </div>
+          <div className="library__actions">
+            <Button variant="secondary" onClick={() => void set(lifelineProposal(flat))}>
+              {t('roof.lifeline.propose')}
+            </Button>
+          </div>
+          {report?.issue ? (
+            <p className="panel-hint">{t(`roof.${report.issue}`)}</p>
+          ) : (
+            report && (
+              <p className="panel-hint">
+                {t('roof.lifeline.result', {
+                  length: fmt.format(report.lengthM),
+                  posts: report.posts.length,
+                })}
+              </p>
+            )
+          )}
+          {report && (
+            <p className="panel-hint">
+              {t(report.fallHeightM < 3 ? 'roof.lifeline.fallLow' : 'roof.lifeline.fallHigh', {
+                height: fmt.format(report.fallHeightM),
+              })}
+            </p>
+          )}
+        </>
+      )}
+      <p className="panel-hint">
+        {t(flat ? 'roof.lifeline.hintFlat' : 'roof.lifeline.hintPitched')}
+      </p>
+    </div>
   );
 }

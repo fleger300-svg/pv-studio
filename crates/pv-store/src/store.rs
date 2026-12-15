@@ -1319,6 +1319,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tmp");
         let mut p = fixture_project();
         p.roof_faces[0].outline = Some(RoofOutlineSpec {
+            lifeline: None,
             vertices_uv: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 4.6], [3.0, 4.6]],
             edge_kinds: vec![
                 RoofEdgeKind::Eave,

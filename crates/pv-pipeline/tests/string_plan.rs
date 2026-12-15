@@ -207,6 +207,34 @@ fn string_plan_of_project_a() {
         count(pv_cad::annot::layer::DC_CABLES),
         2 * p.wiring.strings.len()
     );
+    // A lifeline on the roof: the rope, its posts and its words on PV-LIFELINE, and the
+    // legend.
+    let face = &mut p.roof_faces[0];
+    let (w, h, flat) = (face.width_m, face.height_m, face.tilt_deg.abs() < 10.0);
+    let outline = face
+        .outline
+        .get_or_insert_with(|| pv_model::RoofOutlineSpec {
+            lifeline: None,
+            vertices_uv: vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]],
+            edge_kinds: vec![pv_model::RoofEdgeKind::Eave; 4],
+            obstacles: Vec::new(),
+        });
+    outline.lifeline = Some(pv_model::Lifeline::proposal(flat));
+    let lines = pv_layout::lifeline::lifelines(&p);
+    assert!(
+        lines[0].issue.is_none() && !lines[0].lines.is_empty(),
+        "{lines:?}"
+    );
+    let with_rope = string_plan(&p, &PlanTitle::default());
+    let rope = with_rope
+        .items
+        .iter()
+        .filter(|i| matches!(i, PlanItem::Poly { layer, .. } if layer == pv_cad::annot::layer::LIFELINE))
+        .count();
+    assert!(rope > lines[0].posts.len(), "{rope}");
+    assert!(with_rope.items.iter().any(
+        |i| matches!(i, PlanItem::Text { text: PlanText::Key { key, .. }, .. } if key == "stringPlan.lifeline")
+    ));
     for key in ["dcRoute", "acRoute", "boardShort"] {
         assert!(plan.items.iter().any(
             |i| matches!(i, PlanItem::Text { text: PlanText::Key { key: k, .. }, .. } if *k == format!("stringPlan.{key}"))

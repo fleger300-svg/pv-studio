@@ -31,6 +31,7 @@ import { Editor } from './editor';
 import { Interaction } from './Interaction';
 import { InverterMarkers } from './InverterMarkers';
 import { CableRoutes } from './CableRoutes';
+import { Lifelines } from './Lifelines';
 import { ipcCallCount } from '../ipc';
 import { FrameProbe } from '../perf/FrameProbe';
 import { usePerfStore } from '../perf/perfStore';
@@ -312,6 +313,7 @@ function Scene({ summary, modules }: SceneProps) {
       <Buildings summary={summary} overlay={drone != null} />
       <InverterMarkers summary={summary} />
       <CableRoutes summary={summary} />
+      <Lifelines summary={summary} />
       <ShadingObjects objects={summary.objects} />
       {drawn && <Surroundings view={drawn} color={ground} photo={photo} />}
       {drone && summary.location && (

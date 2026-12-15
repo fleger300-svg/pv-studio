@@ -419,7 +419,23 @@
     },
     "crestSpacing": "Corrugation pitch",
     "guardrails": "Guardrails",
-    "guardrailsHint": "Tick the flat roof edges with a guardrail instead of a parapet: they are drawn on the plans."
+    "guardrailsHint": "Tick the flat roof edges with a guardrail instead of a parapet: they are drawn on the plans.",
+    "lifeline": {
+      "title": "Lifeline",
+      "on": "Lifeline on this face",
+      "insetFlat": "Distance from the edges",
+      "insetRidge": "Distance below the ridge",
+      "span": "Max spacing between posts",
+      "propose": "Proposal (Swiss rules)",
+      "result": "{length} m of rope, {posts, plural, one {# post} other {# posts}}.",
+      "fallLow": "Fall height {height} m: below 3 m the OTConst does not require fall protection.",
+      "fallHigh": "Fall height {height} m: fall protection required (OTConst, from 3 m). Collective protection (guardrail) comes before the lifeline (Suva).",
+      "tooSmall": "The roof is too small for this distance from the edges: reduce it.",
+      "noRidge": "This face has no ridge edge: no ridge lifeline.",
+      "allProtected": "Every edge has a guardrail or a wall: no lifeline needed.",
+      "hintFlat": "Drawn automatically parallel to the free edges (not along guardrails or walls), going round obstacles on the roof side. Proposal: 2.5 m from the edges, outside the 2 m danger zone (Suva 44066 / 44096), posts at most 7.5 m apart. EN 795 type C system.",
+      "hintPitched": "Drawn automatically along the ridge, going round obstacles. Posts at most 7.5 m apart (Suva 44096). EN 795 type C system."
+    }
   },
   "obstacles": {
     "title": "Obstacles",
@@ -2172,7 +2188,8 @@
       "PV-OPTIMIZER": "Optimizers",
       "PV-OBSTACLES": "Roof obstacles",
       "PV-GUARDRAIL": "Guardrail",
-      "PV-CABLE-ROUTES": "Cable routes"
+      "PV-CABLE-ROUTES": "Cable routes",
+      "PV-LIFELINE": "Lifeline"
     },
     "cardinal": {
       "N": "N",
@@ -2188,7 +2205,9 @@
     "guardrail": "Guardrail",
     "dcRoute": "DC cable route",
     "acRoute": "AC line to the board",
-    "boardShort": "MDB"
+    "boardShort": "MDB",
+    "lifeline": "Lifeline (posts ■)",
+    "lifelineLabel": "LIFELINE"
   },
   "variants": {
     "openButton": "Variants",

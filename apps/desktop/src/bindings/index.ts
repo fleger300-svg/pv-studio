@@ -413,6 +413,8 @@ export const commands = {
 	wiringReport: () => typedError<WiringReport_Serialize, CommandError>(__TAURI_INVOKE("wiring_report")),
 	/**  Cable lengths and sections, protections and cable totals of the open project. */
 	cablingReport: () => typedError<CablingReport_Serialize, CommandError>(__TAURI_INVOKE("cabling_report")),
+	/**  The lifelines of the open project's roof faces (ropes, posts, fall height). */
+	lifelines: () => typedError<LifelineReport_Serialize[], CommandError>(__TAURI_INVOKE("lifelines")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
 	wiringAuto: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_auto")),
 	/**  Latest statics results of the open project (no computation: read from the cache). */
@@ -3723,6 +3725,59 @@ export type LibraryEntry_Serialize = {
 	archived: boolean,
 };
 
+/**
+ *  Settings of a roof face's lifeline. Flat roof: a rope parallel to the free edges (not
+ *  those with a guardrail or against a wall) `inset_m` inside them, going round the
+ *  obstacles on the roof side. Pitched roof: along the ridge, `inset_m` below it.
+ */
+export type Lifeline = {
+	/**  Distance from the free edges (flat roof) or below the ridge (pitched roof), m. */
+	insetM: number,
+	/**  Longest span between two posts, m. */
+	maxSpanM: number,
+};
+
+/**  The lifeline of one roof face. */
+export type LifelineReport = LifelineReport_Serialize | LifelineReport_Deserialize;
+
+/**  The lifeline of one roof face. */
+export type LifelineReport_Deserialize = {
+	face: RoofFaceId,
+	/**  Rope polylines (world ENU, m; a closed loop repeats its first point). */
+	lines: (([number, number, number])[])[],
+	/**  Posts (world ENU, m). */
+	posts: ([number, number, number])[],
+	/**  Rope length [m]. */
+	lengthM: number,
+	/**  Height of the face's lowest edge above the ground [m]. */
+	fallHeightM: number,
+	/**
+	 *  Why nothing is drawn: `lifeline.tooSmall` (the roof is narrower than twice the
+	 *  distance), `lifeline.noRidge`, `lifeline.allProtected` (every edge has a guardrail or
+	 *  a wall).
+	 */
+	issue?: string | null,
+};
+
+/**  The lifeline of one roof face. */
+export type LifelineReport_Serialize = {
+	face: RoofFaceId,
+	/**  Rope polylines (world ENU, m; a closed loop repeats its first point). */
+	lines: (([number, number, number])[])[],
+	/**  Posts (world ENU, m). */
+	posts: ([number, number, number])[],
+	/**  Rope length [m]. */
+	lengthM: number,
+	/**  Height of the face's lowest edge above the ground [m]. */
+	fallHeightM: number,
+	/**
+	 *  Why nothing is drawn: `lifeline.tooSmall` (the roof is narrower than twice the
+	 *  distance), `lifeline.noRidge`, `lifeline.allProtected` (every edge has a guardrail or
+	 *  a wall).
+	 */
+	issue?: string | null,
+};
+
 /**  Lifting the panels to the roof. */
 export type Lifting = { kind: "none" } | 
 /**  A crane of the workbook's list (data_Various, Craning - database), by name. */
@@ -6139,6 +6194,11 @@ export type RoofOutlineSpec_Deserialize = {
 	/**  One kind per edge. */
 	edgeKinds: RoofEdgeKind[],
 	obstacles: RoofObstacle_Deserialize[],
+	/**
+	 *  Lifeline (EN 795 type C rope system) on this face, drawn automatically from these
+	 *  settings (`pv-layout::lifeline`); `None`: none.
+	 */
+	lifeline?: Lifeline | null,
 };
 
 /**  Outline of a roof face that is not a plain rectangle, with typed edges and obstacles. */
@@ -6148,6 +6208,11 @@ export type RoofOutlineSpec_Serialize = {
 	/**  One kind per edge. */
 	edgeKinds: RoofEdgeKind[],
 	obstacles: RoofObstacle_Serialize[],
+	/**
+	 *  Lifeline (EN 795 type C rope system) on this face, drawn automatically from these
+	 *  settings (`pv-layout::lifeline`); `None`: none.
+	 */
+	lifeline?: Lifeline,
 };
 
 /**  Roof types offered for a footprint. */

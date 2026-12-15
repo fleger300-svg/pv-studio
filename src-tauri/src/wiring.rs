@@ -27,6 +27,15 @@ pub async fn cabling_report(
     state.with(|store| Ok(pv_electrical::cabling::cabling(store.project())))
 }
 
+/// The lifelines of the open project's roof faces (ropes, posts, fall height).
+#[tauri::command]
+#[specta::specta]
+pub async fn lifelines(
+    state: State<'_, AppState>,
+) -> Result<Vec<pv_layout::lifeline::LifelineReport>, CommandError> {
+    state.with(|store| Ok(pv_layout::lifeline::lifelines(store.project())))
+}
+
 /// Rebuilds every unlocked string of the open project automatically. One undo step.
 #[tauri::command]
 #[specta::specta]
