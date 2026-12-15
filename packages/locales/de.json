@@ -1039,7 +1039,8 @@
     "footer": "Bericht · {name}",
     "project": "Projekt",
     "dateLabel": "Datum",
-    "madeWith": "Erstellt mit"
+    "madeWith": "Erstellt mit",
+    "nibtDiagram": "NIN-Einlinienschema"
   },
   "pvsol": {
     "title": "PV*SOL-Import",

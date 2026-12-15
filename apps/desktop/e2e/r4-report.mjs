@@ -1,7 +1,7 @@
 // Project report with the plans and the variants, in the running app (French UI): on the
 // residential preset with a catalogue module, a Huawei inverter and automatic strings, two
 // variants are made, then the report shows the comparison of the variants and the string
-// plan on a page of its own, and is saved as PDF by the webview. Screenshots.
+// plan and the NIBT single-line diagram on pages of their own, and is saved as PDF by the webview. Screenshots.
 //
 //   node apps/desktop/e2e/r4-report.mjs <output directory>
 import fs from 'node:fs';
@@ -67,6 +67,11 @@ await page.waitForTimeout(500);
 await page.screenshot({ path: path.join(out, 'r4-report.png') });
 await plan.scrollIntoViewIfNeeded();
 await page.screenshot({ path: path.join(out, 'r4-report-plan.png') });
+const sld = page.locator('.report__plan', { hasText: 'Schéma unifilaire NIBT' });
+await sld.waitFor({ timeout: 30000 });
+check((await sld.locator('svg').count()) === 1, 'single-line diagram on a page of its own');
+await sld.scrollIntoViewIfNeeded();
+await page.screenshot({ path: path.join(out, 'r4-report-nibt.png') });
 
 const pdf = path.join(out, 'r4-report.pdf');
 fs.rmSync(pdf, { force: true });

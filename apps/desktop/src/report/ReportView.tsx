@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { Button } from '@pv/ui';
 import type {
   BallastSheet_Serialize,
+  NibtReport,
   StringPlan_Serialize,
   VariantList,
   CablingReport,
@@ -17,6 +18,7 @@ import type {
 import { api, unwrap } from '../ipc';
 import { CABLE_TOTAL_KEYS } from '../panels/wiringModel';
 import { toCommandError } from '../commands/runCommand';
+import { toSvg as nibtSvg } from '../nibt/model';
 import { toSvg } from '../stringPlan/model';
 import { loadHidden, loadTitle } from '../stringPlan/prefs';
 import { useProjectStore } from '../store/project';
@@ -58,6 +60,7 @@ export function ReportView() {
   const [plan, setPlan] = useState<StringPlan_Serialize | null>(null);
   const [ballast, setBallast] = useState<BallastSheet_Serialize | null>(null);
   const [variants, setVariants] = useState<VariantList | null>(null);
+  const [nibt, setNibt] = useState<NibtReport | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -85,6 +88,12 @@ export function ReportView() {
       .then(setBallast)
       .catch(() => {
         setBallast(null);
+      });
+    // The single-line diagram once inverters are wired; left out when it cannot be drawn.
+    unwrap(api.nibtReport(title.date))
+      .then(setNibt)
+      .catch(() => {
+        setNibt(null);
       });
     unwrap(api.variantList())
       .then(setVariants)
@@ -627,6 +636,13 @@ export function ReportView() {
             sheet={ballast}
           />
         )}
+        {nibt && nibt.inverters.length > 0 && (
+          <PlanPage
+            title={t('report.nibtDiagram')}
+            svg={nibtSvg(nibt.diagram, t)}
+            sheet={nibt.diagram}
+          />
+        )}
       </article>
     </div>,
     document.body,
@@ -648,6 +664,21 @@ function PlanPage({
   sheet: { width: number; height: number };
 }) {
   const { width: w, height: h } = sheet;
+  // A sheet taller than wide (a long single-line diagram) stands as it is.
+  if (h > w)
+    return (
+      <section className="report__plan">
+        <h2>{title}</h2>
+        <div
+          className="report__sheet report__sheet--upright"
+          style={{
+            aspectRatio: `${w} / ${h}`,
+            width: `${String(Math.min(84, ((84 * w) / h) * 1.43))}%`,
+          }}
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      </section>
+    );
   return (
     <section className="report__plan">
       <h2>{title}</h2>

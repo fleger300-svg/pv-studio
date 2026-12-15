@@ -1039,7 +1039,8 @@
     "footer": "Rapport · {name}",
     "project": "Projet",
     "dateLabel": "Date",
-    "madeWith": "Établi avec"
+    "madeWith": "Établi avec",
+    "nibtDiagram": "Schéma unifilaire NIBT"
   },
   "pvsol": {
     "title": "Import PV*SOL",

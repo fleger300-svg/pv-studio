@@ -1039,7 +1039,8 @@
     "footer": "Report · {name}",
     "project": "Project",
     "dateLabel": "Date",
-    "madeWith": "Made with"
+    "madeWith": "Made with",
+    "nibtDiagram": "NIBT single-line diagram"
   },
   "pvsol": {
     "title": "PV*SOL import",
