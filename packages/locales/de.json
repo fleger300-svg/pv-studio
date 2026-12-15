@@ -2087,9 +2087,12 @@
       "blocks": "{count, plural, one {# Stein} other {# Steine}} · {kg} kg",
       "ballastTotal": "Total: {count, plural, one {# Stein} other {# Steine}}, {kg} kg",
       "layers": "Ebenen",
-      "noCables": "Keine DC-Kabel: den Wechselrichter in der Szene platzieren (Register Verkabelung), um die Kabel zu zeichnen."
+      "noCables": "Keine DC-Kabel: den Wechselrichter in der Szene platzieren (Register Verkabelung), um die Kabel zu zeichnen.",
+      "page": "Seite {n}/{total}"
     },
     "inverter": "Wechselrichter {n}: {model}",
+    "inverterContinued": "Wechselrichter {n}: {model} (Fortsetzung)",
+    "tablesContinued": "Wechselrichtertabellen (Fortsetzung)",
     "mppt": "MPPT{n}",
     "positive": "Plus-Verbindungen",
     "negative": "Minus-Verbindungen",

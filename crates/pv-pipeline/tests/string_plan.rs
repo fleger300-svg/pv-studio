@@ -188,3 +188,111 @@ fn string_plan_of_project_a() {
         PlanItem::Text { text: PlanText::Plain { value }, .. } if value.ends_with("· 3 opt.")
     )));
 }
+
+/// Many inverters: the tables no longer fit beside the plan and go on to continuation
+/// sheets, each with its frame and title block « k | N »; an inverter cut by a column is
+/// repeated « continued »; every string is listed once.
+#[test]
+fn many_inverters_go_on_to_more_pages() {
+    let mut p = ref_a_roof1();
+    let inv = pv_library::catalog::components()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.model == "SUN2000-30KTL-M3")
+        .expect("catalogue inverter");
+    let id = inv.id;
+    Command::AdoptComponents {
+        snapshots: vec![ComponentSnapshot {
+            component: inv,
+            price: None,
+        }],
+    }
+    .apply(&mut p)
+    .unwrap();
+    let unit = |n: usize| InverterUnit {
+        id: InverterId::new(),
+        name: format!("WR{n}"),
+        component: id,
+        position: None,
+        ac_length_m: None,
+    };
+    Command::SetWiring {
+        wiring: Box::new(Wiring {
+            inverters: vec![unit(1)],
+            ..Wiring::default()
+        }),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let wiring = auto_string(&p);
+    Command::SetWiring {
+        wiring: Box::new(wiring),
+    }
+    .apply(&mut p)
+    .unwrap();
+    // 40 inverters with the same strings each (a layout test: the modules repeat).
+    let template = p.wiring.strings.clone();
+    let mut wiring = p.wiring.clone();
+    wiring.inverters = (1..=40).map(unit).collect();
+    wiring.strings = wiring
+        .inverters
+        .iter()
+        .flat_map(|u| {
+            template.iter().map(move |s| {
+                let mut s = s.clone();
+                s.id = pv_model::StringId::new();
+                s.inverter = u.id;
+                s
+            })
+        })
+        .collect();
+    let strings = wiring.strings.len();
+    p.wiring = wiring;
+
+    let plan = string_plan(&p, &PlanTitle::default());
+    if let Ok(out) = std::env::var("PV_DUMP_PLAN") {
+        std::fs::write(out, serde_json::to_string(&plan).unwrap()).unwrap();
+    }
+    let pages = plan.more_pages.len() + 1;
+    assert!(pages >= 2, "{pages} pages for {strings} strings");
+    let texts = |items: &[PlanItem]| -> Vec<String> {
+        items
+            .iter()
+            .filter_map(|i| match i {
+                PlanItem::Text {
+                    text: PlanText::Plain { value },
+                    ..
+                } => Some(value.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let page_no = format!("1 | {pages}");
+    assert!(texts(&plan.items).contains(&page_no));
+    for (k, items) in plan.more_pages.iter().enumerate() {
+        assert!(texts(items).contains(&format!("{} | {pages}", k + 2)));
+        for i in items {
+            if let PlanItem::Text { at, .. } = i {
+                assert!(
+                    (0.0..=420.0).contains(&at[0]) && (0.0..=297.0).contains(&at[1]),
+                    "{at:?}"
+                );
+            }
+        }
+    }
+    // Every string once, on whichever page: its "1 x N" cell.
+    let cells = std::iter::once(&plan.items)
+        .chain(plan.more_pages.iter())
+        .flat_map(|items| texts(items))
+        .filter(|t| t.starts_with("1 x "))
+        .count();
+    assert_eq!(cells, strings);
+    // The first page's table stays above the legend and the title block.
+    for i in &plan.items {
+        if let PlanItem::Text { layer: l, at, .. } = i {
+            if l == layer::TABLE {
+                assert!(at[1] <= 220.0, "{at:?}");
+            }
+        }
+    }
+}

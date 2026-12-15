@@ -194,6 +194,8 @@ pub struct StringPlan {
     pub strings: Vec<PlanString>,
     /// Active modules on no string.
     pub unstrung: u32,
+    /// Continuation sheets (pages 2…): the inverter tables that did not fit beside the plan.
+    pub more_pages: Vec<Vec<PlanItem>>,
 }
 
 /// What the title block shows besides the project's own facts.
@@ -377,6 +379,119 @@ struct Drawn<'a> {
     label: String,
     color: String,
     modules: &'a [ModuleRef],
+}
+
+/// Smallest table row, mm; below it the tables go on to continuation sheets.
+const MIN_ROW_H: f64 = 3.0;
+/// Table row on paged sheets, mm.
+const PAGED_ROW_H: f64 = 4.0;
+
+/// One row of the inverter tables.
+enum TableRow {
+    /// Inverter number, model, « continued ».
+    Head(usize, String, bool),
+    String {
+        inv: usize,
+        model: String,
+        /// The MPPT, on its first string.
+        mppt: Option<u32>,
+        label: String,
+        color: String,
+        text: String,
+    },
+    Gap,
+}
+
+/// Where tables go: a column of a sheet.
+struct TableSlot {
+    page: usize,
+    x: f64,
+    top: f64,
+    bottom: f64,
+}
+
+fn page_pen<'a>(first: &'a mut Pen, more: &'a mut [Pen], page: usize) -> &'a mut Pen {
+    if page == 0 {
+        first
+    } else {
+        &mut more[page - 1]
+    }
+}
+
+fn draw_row(pen: &mut Pen, x0: f64, y: f64, row_h: f64, row: &TableRow) {
+    let cols = [22.0, 38.0, SIDE_W - 60.0];
+    match row {
+        TableRow::Gap => {}
+        TableRow::Head(ii, model, continued) => {
+            pen.rect(layer::TABLE, x0, y, SIDE_W, row_h, None);
+            pen.text_full(
+                layer::TABLE,
+                [x0 + 1.5, y + row_h * 0.7],
+                (row_h * 0.5).min(2.8),
+                PlanAnchor::Start,
+                INK,
+                true,
+                PlanText::key(if *continued {
+                    "inverterContinued"
+                } else {
+                    "inverter"
+                })
+                .with("n", ErrorParam::Number((ii + 1) as f64))
+                .with("model", ErrorParam::Text(model.clone())),
+            );
+        }
+        TableRow::String {
+            mppt,
+            label,
+            color,
+            text,
+            ..
+        } => {
+            let mut x = x0;
+            for w in cols {
+                pen.rect(layer::TABLE, x, y, w, row_h, None);
+                x += w;
+            }
+            let size = (row_h * 0.5).min(2.6);
+            if let Some(m) = mppt {
+                pen.text_full(
+                    layer::TABLE,
+                    [x0 + 1.5, y + row_h * 0.7],
+                    size,
+                    PlanAnchor::Start,
+                    INK,
+                    false,
+                    PlanText::key("mppt").with("n", ErrorParam::Number(f64::from(m + 1))),
+                );
+            }
+            pen.rect(
+                layer::TABLE,
+                x0 + cols[0] + 1.0,
+                y + 0.6,
+                cols[1] - 2.0,
+                row_h - 1.2,
+                Some(color),
+            );
+            pen.text_full(
+                layer::TABLE,
+                [x0 + cols[0] + cols[1] / 2.0, y + row_h * 0.7],
+                size,
+                PlanAnchor::Middle,
+                INK,
+                true,
+                PlanText::plain(label.clone()),
+            );
+            pen.text_full(
+                layer::TABLE,
+                [x0 + cols[0] + cols[1] + 1.5, y + row_h * 0.7],
+                size,
+                PlanAnchor::Start,
+                INK,
+                false,
+                PlanText::plain(text.clone()),
+            );
+        }
+    }
 }
 
 /// Module rectangle in plan metres (counter-clockwise corners) and its centre.
@@ -768,11 +883,9 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     crate::annot::dc_runs(&mut pen, &base, project);
     crate::annot::dimensions(&mut pen, &base, project);
 
-    // Inverter tables.
-    let rows: usize = project.wiring.inverters.len() * 2 + drawn.len();
-    let row_h = ((AREA[3] - 40.0 - 36.0) / rows.max(1) as f64).clamp(3.0, 6.0);
-    let cols = [22.0, 38.0, SIDE_W - 60.0];
-    let mut y = 40.0;
+    // Inverter tables: in the side panel; when they no longer fit at a legible row height,
+    // they go on to continuation sheets (four columns of tables each).
+    let mut rows: Vec<TableRow> = Vec::new();
     for (ii, inv) in project.wiring.inverters.iter().enumerate() {
         let model = project
             .components
@@ -780,77 +893,115 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             .find(|c| c.component.id == inv.component)
             .map(|c| format!("{} {}", c.component.manufacturer, c.component.model))
             .unwrap_or_else(|| inv.name.clone());
-        pen.rect(layer::TABLE, SIDE_X, y, SIDE_W, row_h, None);
-        pen.text_full(
-            layer::TABLE,
-            [SIDE_X + 1.5, y + row_h * 0.7],
-            (row_h * 0.5).min(2.8),
+        let model = model.trim().to_string();
+        rows.push(TableRow::Head(ii, model.clone(), false));
+        let mut last_mppt = None;
+        for d in drawn.iter().filter(|d| d.inv == ii) {
+            let opt = d.modules.iter().filter(|m| optimised.contains(m)).count();
+            rows.push(TableRow::String {
+                inv: ii,
+                model: model.clone(),
+                mppt: (last_mppt != Some(d.mppt)).then_some(d.mppt),
+                label: d.label.clone(),
+                color: d.color.clone(),
+                text: if opt > 0 {
+                    format!("1 x {} · {opt} opt.", d.modules.len())
+                } else {
+                    format!("1 x {}", d.modules.len())
+                },
+            });
+            last_mppt = Some(d.mppt);
+        }
+        rows.push(TableRow::Gap);
+    }
+    let first_h = AREA[3] - 40.0 - 36.0;
+    let fits = rows.len() as f64 * MIN_ROW_H <= first_h;
+    let row_h = if fits {
+        (first_h / rows.len().max(1) as f64).clamp(MIN_ROW_H, 6.0)
+    } else {
+        PAGED_ROW_H
+    };
+    let mut slots = vec![TableSlot {
+        page: 0,
+        x: SIDE_X,
+        top: 40.0,
+        bottom: if fits { f64::INFINITY } else { AREA[3] - 30.0 },
+    }];
+    let mut more: Vec<Pen> = Vec::new();
+    let (mut slot, mut y) = (0, 40.0);
+    let mut i = 0;
+    while i < rows.len() {
+        let row = &rows[i];
+        let room = |y: f64, s: &TableSlot| ((s.bottom - y) / row_h).floor().max(0.0) as usize;
+        let need = match row {
+            // A heading keeps its first string.
+            TableRow::Head(..) => 2,
+            _ => 1,
+        };
+        if room(y, &slots[slot]) < need && !matches!(row, TableRow::Gap) {
+            slot += 1;
+            if slot == slots.len() {
+                let page = more.len() + 1;
+                more.push(Pen { items: Vec::new() });
+                for k in 0..4 {
+                    slots.push(TableSlot {
+                        page,
+                        x: AREA[0] + k as f64 * (SIDE_W + 6.0),
+                        top: AREA[1] + 4.0,
+                        bottom: CARTOUCHE_Y - 6.0,
+                    });
+                }
+            }
+            y = slots[slot].top;
+            // Strings carried over: their inverter again, « continued ».
+            if let TableRow::String { inv, model, .. } = row {
+                let target = page_pen(&mut pen, &mut more, slots[slot].page);
+                draw_row(
+                    target,
+                    slots[slot].x,
+                    y,
+                    row_h,
+                    &TableRow::Head(*inv, model.clone(), true),
+                );
+                y += row_h;
+            }
+        }
+        if matches!(row, TableRow::Gap) && (y - slots[slot].top).abs() < 1e-9 {
+            i += 1;
+            continue;
+        }
+        let target = page_pen(&mut pen, &mut more, slots[slot].page);
+        draw_row(target, slots[slot].x, y, row_h, row);
+        y += row_h;
+        i += 1;
+    }
+    let pages = more.len() + 1;
+    for (k, p) in more.iter_mut().enumerate() {
+        p.poly(
+            layer::FRAME,
+            vec![
+                [MARGIN, MARGIN],
+                [SHEET[0] - MARGIN, MARGIN],
+                [SHEET[0] - MARGIN, SHEET[1] - MARGIN],
+                [MARGIN, SHEET[1] - MARGIN],
+            ],
+            true,
+            Some(INK),
+            None,
+            0.5,
+        );
+        p.text_full(
+            layer::TEXT,
+            [AREA[0], 12.0],
+            4.0,
             PlanAnchor::Start,
             INK,
             true,
-            PlanText::key("inverter")
-                .with("n", ErrorParam::Number((ii + 1) as f64))
-                .with("model", ErrorParam::Text(model.trim().to_string())),
+            PlanText::key("tablesContinued"),
         );
-        y += row_h;
-        let mine: Vec<&Drawn> = drawn.iter().filter(|d| d.inv == ii).collect();
-        let mut last_mppt = None;
-        for d in mine {
-            let mut x = SIDE_X;
-            for w in cols {
-                pen.rect(layer::TABLE, x, y, w, row_h, None);
-                x += w;
-            }
-            let size = (row_h * 0.5).min(2.6);
-            if last_mppt != Some(d.mppt) {
-                pen.text_full(
-                    layer::TABLE,
-                    [SIDE_X + 1.5, y + row_h * 0.7],
-                    size,
-                    PlanAnchor::Start,
-                    INK,
-                    false,
-                    PlanText::key("mppt").with("n", ErrorParam::Number(f64::from(d.mppt + 1))),
-                );
-                last_mppt = Some(d.mppt);
-            }
-            pen.rect(
-                layer::TABLE,
-                SIDE_X + cols[0] + 1.0,
-                y + 0.6,
-                cols[1] - 2.0,
-                row_h - 1.2,
-                Some(&d.color),
-            );
-            pen.text_full(
-                layer::TABLE,
-                [SIDE_X + cols[0] + cols[1] / 2.0, y + row_h * 0.7],
-                size,
-                PlanAnchor::Middle,
-                INK,
-                true,
-                PlanText::plain(d.label.clone()),
-            );
-            pen.text_full(
-                layer::TABLE,
-                [SIDE_X + cols[0] + cols[1] + 1.5, y + row_h * 0.7],
-                size,
-                PlanAnchor::Start,
-                INK,
-                false,
-                PlanText::plain({
-                    let opt = d.modules.iter().filter(|m| optimised.contains(m)).count();
-                    if opt > 0 {
-                        format!("1 x {} · {opt} opt.", d.modules.len())
-                    } else {
-                        format!("1 x {}", d.modules.len())
-                    }
-                }),
-            );
-            y += row_h;
-        }
-        y += row_h;
+        cartouche(p, project, title, placed.len(), "planType", (k + 2, pages));
     }
+    let y = if slot == 0 { y } else { AREA[3] - 30.0 };
 
     // Legend.
     let mut ly = y.max(AREA[3] - 30.0);
@@ -923,7 +1074,14 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         );
     }
 
-    cartouche(&mut pen, project, title, placed.len(), "planType");
+    cartouche(
+        &mut pen,
+        project,
+        title,
+        placed.len(),
+        "planType",
+        (1, pages),
+    );
 
     StringPlan {
         width: SHEET[0],
@@ -938,6 +1096,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             })
             .collect(),
         unstrung,
+        more_pages: more.into_iter().map(|p| p.items).collect(),
     }
 }
 
@@ -974,6 +1133,7 @@ pub(crate) fn cartouche(
     title: &PlanTitle,
     modules: usize,
     plan_type: &str,
+    page: (usize, usize),
 ) {
     let y0 = CARTOUCHE_Y;
     let y1 = SHEET[1] - MARGIN;
@@ -1128,7 +1288,13 @@ pub(crate) fn cartouche(
             1.0,
         ),
         ("planTypeCaption", PlanText::key(plan_type), 1.0, 0.0, 1.0),
-        ("page", PlanText::plain("1 | 1"), 2.0, 0.0, 1.0),
+        (
+            "page",
+            PlanText::plain(format!("{} | {}", page.0, page.1)),
+            2.0,
+            0.0,
+            1.0,
+        ),
         (
             "installType",
             PlanText::key(if flat {

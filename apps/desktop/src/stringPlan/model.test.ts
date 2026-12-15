@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { StringPlan_Serialize } from '../bindings';
-import { aciRgb, nearestAci, PLAN_LAYERS, scanFill, sheetLayers, toDxf, toSvg } from './model';
+import {
+  aciRgb,
+  nearestAci,
+  PLAN_LAYERS,
+  planPages,
+  scanFill,
+  SHEET_GAP,
+  sheetLayers,
+  sideBySide,
+  toDxf,
+  toSvg,
+} from './model';
 
 const t = ((key: string, p?: Record<string, unknown>) =>
   p && 'kwp' in p ? `${String(p.kwp)} kWc` : key) as unknown as TFunction;
@@ -10,6 +21,7 @@ const plan: StringPlan_Serialize = {
   width: 420,
   height: 297,
   unstrung: 0,
+  morePages: [],
   strings: [{ label: '1.1.1', color: '#D7263D', modules: 2 }],
   items: [
     {
@@ -112,5 +124,17 @@ describe('string plan drawing', () => {
     const solid = dxf.slice(i, i + 200).split('\n');
     expect(solid[15]).toBe('10.0000'); // third corner x = 4th polygon point (10, 30)
     expect(solid[17]).toBe('267.0000'); // y flipped: 297 − 30
+  });
+
+  it('lays continuation sheets side by side', () => {
+    const paged = { ...plan, morePages: [plan.items.slice(1, 2)] };
+    const pages = planPages(paged);
+    expect(pages).toHaveLength(2);
+    const all = sideBySide(pages);
+    expect(all.width).toBe(2 * 420 + SHEET_GAP);
+    expect(all.items).toHaveLength(plan.items.length + 1);
+    const moved = all.items.at(-1);
+    expect(moved?.type === 'circle' && moved.c).toEqual([5 + 420 + SHEET_GAP, 5]);
+    expect(sideBySide(planPages(plan))).toEqual({ width: 420, height: 297, items: plan.items });
   });
 });

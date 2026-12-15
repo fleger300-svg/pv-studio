@@ -2087,9 +2087,12 @@
       "blocks": "{count, plural, one {# pierre} other {# pierres}} · {kg} kg",
       "ballastTotal": "Total : {count, plural, one {# pierre} other {# pierres}}, {kg} kg",
       "layers": "Calques",
-      "noCables": "Pas de câbles DC : placez l’onduleur dans la scène (onglet Raccordement) pour tracer les câbles."
+      "noCables": "Pas de câbles DC : placez l’onduleur dans la scène (onglet Raccordement) pour tracer les câbles.",
+      "page": "Page {n}/{total}"
     },
     "inverter": "Onduleur {n} : {model}",
+    "inverterContinued": "Onduleur {n} : {model} (suite)",
+    "tablesContinued": "Tableaux des onduleurs (suite)",
     "mppt": "MPPT{n}",
     "positive": "Liaisons positives",
     "negative": "Liaisons négatives",

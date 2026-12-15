@@ -2087,9 +2087,12 @@
       "blocks": "{count, plural, one {# block} other {# blocks}} · {kg} kg",
       "ballastTotal": "Total: {count, plural, one {# block} other {# blocks}}, {kg} kg",
       "layers": "Layers",
-      "noCables": "No DC cables: place the inverter in the scene (Wiring tab) to draw the cables."
+      "noCables": "No DC cables: place the inverter in the scene (Wiring tab) to draw the cables.",
+      "page": "Page {n}/{total}"
     },
     "inverter": "Inverter {n}: {model}",
+    "inverterContinued": "Inverter {n}: {model} (continued)",
+    "tablesContinued": "Inverter tables (continued)",
     "mppt": "MPPT{n}",
     "positive": "Positive links",
     "negative": "Negative links",

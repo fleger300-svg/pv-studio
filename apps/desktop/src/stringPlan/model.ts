@@ -172,6 +172,39 @@ function dxfText(s: string): string {
 }
 
 /** Layers of a sheet: the known ones in their order, then any other the sheet uses. */
+/** Every sheet of a plan: the plan, then its continuation sheets (string plan tables). */
+export function planPages(d: Sheet & { morePages?: PlanItem[][] }): Sheet[] {
+  const first: Sheet = { width: d.width, height: d.height, items: d.items };
+  return [first, ...(d.morePages ?? []).map((items) => ({ ...first, items }))];
+}
+
+/** Gap between sheets laid side by side, mm. */
+export const SHEET_GAP = 20;
+
+/** Sheets side by side, left to right (one DXF holds them all, like AutoCAD model space). */
+export function sideBySide(pages: Sheet[]): Sheet {
+  const first = pages[0];
+  if (!first || pages.length === 1) return first ?? { width: 0, height: 0, items: [] };
+  const step = first.width + SHEET_GAP;
+  const move = (p: [number, number], dx: number): [number, number] => [p[0] + dx, p[1]];
+  const items = pages.flatMap((page, k) =>
+    page.items.map((it): PlanItem => {
+      const dx = k * step;
+      switch (it.type) {
+        case 'poly':
+          return { ...it, points: it.points.map((p) => move(p, dx)) };
+        case 'shape':
+          return { ...it, rings: it.rings.map((r) => r.map((p) => move(p, dx))) };
+        case 'circle':
+          return { ...it, c: move(it.c, dx) };
+        case 'text':
+          return { ...it, at: move(it.at, dx) };
+      }
+    }),
+  );
+  return { width: step * pages.length - SHEET_GAP, height: first.height, items };
+}
+
 export function sheetLayers(d: Sheet): string[] {
   const used = new Set(d.items.map((i) => i.layer));
   return [

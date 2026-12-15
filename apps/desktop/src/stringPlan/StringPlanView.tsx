@@ -7,7 +7,7 @@ import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
-import { sheetLayers, toDxf, toSvg } from './model';
+import { planPages, sheetLayers, sideBySide, toDxf, toSvg } from './model';
 import {
   hiddenKey,
   loadHidden,
@@ -84,7 +84,12 @@ export function StringPlanView() {
         });
   }, [open, summary, fields, kind]);
 
-  const sheet = kind === 'strings' ? plan : ballast;
+  const full = kind === 'strings' ? plan : ballast;
+  // Sheets of the plan (the string plan's tables may go on to more sheets); one shown.
+  const pages = useMemo(() => (full ? planPages(full) : []), [full]);
+  const [pageNo, setPageNo] = useState(0);
+  const page = Math.min(pageNo, Math.max(pages.length - 1, 0));
+  const sheet = full ? (pages[page] ?? null) : null;
   const [hiddenByKind, setHiddenByKind] = useState<Record<PlanKind, Set<string>>>(() => ({
     strings: loadHidden('strings'),
     ballast: loadHidden('ballast'),
@@ -106,7 +111,9 @@ export function StringPlanView() {
 
   const save = async (format: 'dxf' | 'svg', path: string | null = null) => {
     if (!sheet || !summary) return;
-    const text = format === 'dxf' ? toDxf(sheet, t, sheetLayers(sheet), hidden) : svg;
+    // The DXF holds every sheet side by side; the SVG is the sheet shown.
+    const all = sideBySide(pages);
+    const text = format === 'dxf' ? toDxf(all, t, sheetLayers(all), hidden) : svg;
     const name = t(kind === 'strings' ? 'stringPlan.ui.fileName' : 'stringPlan.ui.ballastFileName');
     try {
       const saved = await unwrap(
@@ -155,6 +162,19 @@ export function StringPlanView() {
           </Button>
         ))}
         <div className="topbar__spacer" />
+        {pages.length > 1 &&
+          pages.map((_, k) => (
+            <Button
+              key={k}
+              variant={page === k ? 'primary' : 'secondary'}
+              aria-pressed={page === k}
+              onClick={() => {
+                setPageNo(k);
+              }}
+            >
+              {t('stringPlan.ui.page', { n: k + 1, total: pages.length })}
+            </Button>
+          ))}
         <Button variant="secondary" disabled={!sheet} onClick={() => void save('svg')}>
           {t('stringPlan.ui.exportSvg')}
         </Button>

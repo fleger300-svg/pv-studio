@@ -19,7 +19,7 @@ import { api, unwrap } from '../ipc';
 import { CABLE_TOTAL_KEYS } from '../panels/wiringModel';
 import { toCommandError } from '../commands/runCommand';
 import { toSvg as nibtSvg } from '../nibt/model';
-import { toSvg } from '../stringPlan/model';
+import { planPages, toSvg } from '../stringPlan/model';
 import { loadHidden, loadTitle } from '../stringPlan/prefs';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
@@ -622,13 +622,20 @@ export function ReportView() {
           }}
         />
 
-        {plan && plan.strings.length > 0 && (
-          <PlanPage
-            title={t('report.stringPlan')}
-            svg={toSvg(plan, t, loadHidden('strings'))}
-            sheet={plan}
-          />
-        )}
+        {plan &&
+          plan.strings.length > 0 &&
+          planPages(plan).map((page, k, all) => (
+            <PlanPage
+              key={k}
+              title={
+                all.length > 1
+                  ? `${t('report.stringPlan')} (${k + 1}/${all.length})`
+                  : t('report.stringPlan')
+              }
+              svg={toSvg(page, t, loadHidden('strings'))}
+              sheet={page}
+            />
+          ))}
         {ballast && ballast.fields.length > 0 && (
           <PlanPage
             title={t('report.ballastPlan')}

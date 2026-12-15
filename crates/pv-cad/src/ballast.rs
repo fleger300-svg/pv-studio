@@ -439,7 +439,14 @@ pub fn ballast_plan(
         );
     }
 
-    cartouche(&mut pen, project, title, base.placed.len(), "ballastPlan");
+    cartouche(
+        &mut pen,
+        project,
+        title,
+        base.placed.len(),
+        "ballastPlan",
+        (1, 1),
+    );
 
     let total_blocks = summaries.iter().map(|s| s.blocks).sum();
     let total_mass_kg = summaries.iter().map(|s| s.mass_kg).sum();

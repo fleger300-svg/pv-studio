@@ -6500,6 +6500,8 @@ export type StringPlan_Deserialize = {
 	strings: PlanString[],
 	/**  Active modules on no string. */
 	unstrung: number,
+	/**  Continuation sheets (pages 2…): the inverter tables that did not fit beside the plan. */
+	morePages: PlanItem_Deserialize[][],
 };
 
 /**  The sheet. */
@@ -6510,6 +6512,8 @@ export type StringPlan_Serialize = {
 	strings: PlanString[],
 	/**  Active modules on no string. */
 	unstrung: number,
+	/**  Continuation sheets (pages 2…): the inverter tables that did not fit beside the plan. */
+	morePages: PlanItem_Serialize[][],
 };
 
 /**  One string of the report. */
