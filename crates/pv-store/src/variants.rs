@@ -10,7 +10,7 @@
 //!
 //! Some data is common to every variant, as the site and weather of a PVsyst project: the
 //! site (location, weather, horizon, surroundings, drone survey) and the tariffs (purchase
-//! and feed-in prices, power tariff, price curve, study period, discount rate, price
+//! and feed-in prices, power tariff, price and feed-in curves, study period, discount rate, price
 //! escalation); the load profile too unless the user unshares it. When it changes in the
 //! variant being edited, it is copied into the others (same transaction), whose figures are
 //! then marked stale.
@@ -46,6 +46,8 @@ const SHARED_ECONOMICS: &[&str] = &[
     "feedInChfKwh",
     "powerChfKwMonth",
     "tariff",
+    "feedInTariff",
+    "tariffSource",
     "priceEscalation",
     "discountRate",
     "lifetimeYears",
@@ -87,6 +89,7 @@ pub(crate) fn propagate_shared(
     let site_v = serde_json::to_value(&project.site)?;
     let economics = serde_json::to_value(&project.consumption.economics)?;
     let curve = serde_json::to_value(&project.consumption.price_curve)?;
+    let feed_in_curve = serde_json::to_value(&project.consumption.feed_in_curve)?;
     let profile = serde_json::to_value(&project.consumption.profile)?;
     for (id, json) in others {
         let mut copy: Value = serde_json::from_str(&json)?;
@@ -111,6 +114,7 @@ pub(crate) fn propagate_shared(
                         }
                     }
                     c.insert("priceCurve".to_owned(), curve.clone());
+                    c.insert("feedInCurve".to_owned(), feed_in_curve.clone());
                     if share_load {
                         c.insert("profile".to_owned(), profile.clone());
                     }

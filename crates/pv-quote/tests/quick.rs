@@ -1,7 +1,7 @@
 //! Quick offer on a synthetic catalog (invented prices: no real price is committed).
 
 use pv_model::quick::{QuickArray, QuickDesign};
-use pv_model::Project;
+use pv_model::{BatteryCoupling, Project};
 use pv_quote::{compute, input_from_project, quick_sizing, suggest, Catalog, Category, Product};
 
 fn product(key: &str, price: f64) -> Product {
@@ -172,4 +172,142 @@ fn the_users_inverters_win_and_a_laid_out_project_is_not_quick() {
     assert!(!quick_sizing(&p, &cat).unwrap().picked);
     // No field typed in: not a quick offer.
     assert!(quick_sizing(&quick_project(&[]), &cat).is_none());
+}
+
+/// The catalog with a hybrid inverter, a stackable DC battery (2–6 modules, with its BMS) and
+/// an AC battery of another brand.
+fn battery_catalog() -> Catalog {
+    let mut c = catalog();
+    c.items
+        .get_mut(&Category::Inverters)
+        .unwrap()
+        .push(Product {
+            hybrid: true,
+            ..inverter("Volta H10 | 10kW hybrid", 10.0, 2000.0)
+        });
+    c.items.insert(
+        Category::Bess,
+        vec![
+            Product {
+                kwh: Some(5.0),
+                coupling: "DC".into(),
+                note: "2-6 modules per BMS".into(),
+                ..product("Volta Cell5 | 5kWh", 1000.0)
+            },
+            Product {
+                kwh: Some(10.0),
+                coupling: "AC".into(),
+                weight_kg: Some(100.0),
+                ..product("Ampere Box10 | 10kWh", 3000.0)
+            },
+        ],
+    );
+    c.items.insert(
+        Category::Bms,
+        vec![product("Volta BMS Cell5 | tower", 500.0)],
+    );
+    c
+}
+
+#[test]
+fn a_dc_battery_takes_a_hybrid_inverter_able_to_carry_it() {
+    let cat = battery_catalog();
+    let mut p = quick_project(&[18.0]);
+    p.quote.quick_battery_kwh = 9.0;
+    let qs = quick_sizing(&p, &cat).unwrap();
+    // Volta Cell5: 2 modules (10 kWh, 5 kW at 0.5 C), 2 × 1000 + BMS 500 + INOBAT 2 × 5 × 11
+    // = 2610 CHF, on the port of a 10 kW hybrid: H10 + V5 (3500 + 2400) = 8510 CHF. The AC
+    // battery (3000 + 100 kg × 1.6 = 3160) on V10 + V5 (5400) costs 8560.
+    let b = qs.battery.as_ref().expect("battery");
+    assert_eq!(b.key, "Volta Cell5 | 5kWh");
+    assert_eq!(b.packs, 2);
+    assert!((b.kwh - 10.0).abs() < 1e-9);
+    assert_eq!(b.coupling, BatteryCoupling::Dc);
+    assert!((b.cost - 2610.0).abs() < 1e-6, "{}", b.cost);
+    assert!(qs
+        .chosen
+        .iter()
+        .any(|(k, _)| k == "Volta H10 | 10kW hybrid"));
+    assert!((qs.options[0].cost - 8510.0).abs() < 1e-6);
+    assert!(!qs.battery_picked);
+
+    // AC asked for: the AC battery beside the plain inverters.
+    p.quote.quick_coupling = Some(BatteryCoupling::Ac);
+    let qs = quick_sizing(&p, &cat).unwrap();
+    let b = qs.battery.as_ref().unwrap();
+    assert_eq!(b.key, "Ampere Box10 | 10kWh");
+    assert_eq!(b.coupling, BatteryCoupling::Ac);
+    assert!(!qs.chosen.iter().any(|(k, _)| k.contains("H10")));
+
+    // DC only, with the user's plain inverters: no battery fits.
+    p.quote.quick_coupling = Some(BatteryCoupling::Dc);
+    p.quote.quick_inverters = vec![("Volta V10 | 10kW".into(), 1), ("Volta V5 | 5kW".into(), 1)];
+    assert!(quick_sizing(&p, &cat).unwrap().battery.is_none());
+}
+
+#[test]
+fn the_quick_battery_is_quoted_with_its_bms_and_fee() {
+    let cat = battery_catalog();
+    let mut p = quick_project(&[18.0]);
+    p.quote.quick_battery_kwh = 9.0;
+    p.quote.quick_battery = Some("Volta Cell5 | 5kWh".into());
+    let input = input_from_project(&p, &cat, &[], None);
+    assert_eq!(input.batteries.len(), 1);
+    assert_eq!(input.batteries[0].pick, "battery:quick");
+    assert!((input.batteries[0].quantity - 2.0).abs() < 1e-9);
+    assert!(input.batteries[0].picked);
+    let quote = compute(&input, &p.quote, &cat);
+    let bess = quote
+        .sections
+        .iter()
+        .find(|s| s.key == "bess")
+        .unwrap()
+        .cost;
+    assert!((bess - 2610.0).abs() < 1e-6, "{bess}");
+}
+
+#[test]
+fn each_field_has_its_structure() {
+    let cat = catalog();
+    let mut c = cat.clone();
+    c.items
+        .get_mut(&Category::Structures)
+        .unwrap()
+        .push(Product {
+            per_day: Some(25.0),
+            ..product("K2 Pitched | hooks", 45.0)
+        });
+    let mut p = quick_project(&[12.0, 6.0]);
+    p.quick.arrays[0].name = "Flat roof".into();
+    p.quick.arrays[1].name = "Garage".into();
+    p.quote
+        .picks
+        .insert("structure:quick".into(), "K2 Flat | ballasted".into());
+    p.quote
+        .picks
+        .insert("structure:quick:1".into(), "K2 Pitched | hooks".into());
+    let input = input_from_project(&p, &c, &[], None);
+    let s: Vec<_> = input
+        .structures
+        .iter()
+        .map(|s| (s.pick.as_str(), s.key.as_deref(), s.quantity))
+        .collect();
+    assert_eq!(
+        s,
+        vec![
+            ("structure:quick:0", Some("K2 Flat | ballasted"), 24.0),
+            ("structure:quick:1", Some("K2 Pitched | hooks"), 12.0),
+        ]
+    );
+    assert_eq!(input.structures[0].label, "Flat roof");
+    let quote = compute(&input, &p.quote, &c);
+    assert!(
+        quote
+            .sections
+            .iter()
+            .find(|s| s.key == "structure")
+            .unwrap()
+            .cost
+            > 0.0
+    );
 }

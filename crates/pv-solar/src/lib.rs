@@ -21,6 +21,7 @@
 //! proportion to the shaded area; its electrical effect comes with the mismatch.
 
 pub mod module_shading;
+pub mod optimizers;
 pub mod parallel;
 pub mod roof_shading;
 pub mod shade;

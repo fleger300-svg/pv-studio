@@ -222,6 +222,12 @@
     },
     "assumptions": {
       "invalid": "Ungültiger Wert der Simulationsannahmen: {field}."
+    },
+    "tariff": {
+      "none": "Für diesen Ort wurde kein Tarif gefunden."
+    },
+    "optimizers": {
+      "noStrings": "Optimierer kommen an die Strings: zuerst die Verschaltung machen."
     }
   },
   "hud": {
@@ -1065,7 +1071,8 @@
       "noWiring": "Das PV*SOL-Projekt hat keinen 3D-Verschaltungsplan: Wechselrichter und Strings neu anlegen.",
       "chooseMounting": "Wählen Sie für jede Modulfläche ein Montagesystem (PV*SOL beschreibt es nicht): Statik und Materialliste hängen davon ab.",
       "surroundingsSkipped": "Das PV*SOL-Oberflächenmodell konnte nicht übernommen werden (unerwartetes Kartenformat).",
-      "unusedFormations": "{count} Modulreihen-Formation(en) ({modules} Module) ignoriert: sie gehören zu keiner Modulfläche der PV*SOL-Konfiguration (von PV*SOL nicht simuliert)."
+      "unusedFormations": "{count} Modulreihen-Formation(en) ({modules} Module) ignoriert: sie gehören zu keiner Modulfläche der PV*SOL-Konfiguration (von PV*SOL nicht simuliert).",
+      "losses": "Verluste aus PV*SOL in die Projektannahmen übernommen: Albedo {albedo}, Verschmutzung {soiling} % (mit Spektralabweichung), Mismatch {mismatch} % (mit Dioden). Die Kabelverluste werden weiter aus der Verkabelung berechnet."
     },
     "compare": {
       "peakPower": "Spitzenleistung",
@@ -1347,7 +1354,57 @@
     "sizeBest": "Bester Kapitalwert: {modules} Module (hervorgehoben). « Wählen » übernimmt auch ihren Preis.",
     "sizeNoneProfitable": "Keine Grösse amortisiert sich über die Betrachtungsdauer mit diesen Tarifen.",
     "sizeNoPrices": "Kein Preis: importieren Sie die Preisdatei (Kalkulation) mit dieser Batterie, um die Grössen nach Kapitalwert zu ordnen.",
-    "sizePrice": "Installierter Preis {chf} CHF (Preisdatei, exkl. MWST)"
+    "sizePrice": "Installierter Preis {chf} CHF (Preisdatei, exkl. MWST)",
+    "publicTariffs": {
+      "title": "Öffentliche Tarife",
+      "elcom": "Regulierter Tarif der Gemeinde (ElCom)",
+      "elcomFor": "{name} ({canton}), BFS-Nr. {bfs}",
+      "year": "Jahr",
+      "category": "Kategorie",
+      "operator": "Netzbetreiber",
+      "product": "Produkt",
+      "standard": "Standard",
+      "cheapest": "günstigstes",
+      "total": "Total",
+      "energy": "Energie",
+      "grid": "Netz",
+      "charges": "Abgaben",
+      "aidFee": "Netzzuschlag",
+      "parts": "Total ElCom {total}, davon Messung und Fixkosten {fixed} · pro kWh: Energie {energy}, Netz {grid}, Abgaben {charges}, Zuschlag {aidFee}",
+      "apply": "Übernehmen",
+      "elcomHint": "Der angezeigte Preis ist der pro kWh bezahlte Teil (Energie, Netz, Abgaben an das Gemeinwesen und Netzzuschlag, in Rp./kWh ohne MWST): so viel spart jede selbst verbrauchte kWh. Das ElCom-Total enthält zusätzlich Messung und Fixkosten eines typischen Kunden der Kategorie. «Übernehmen» setzt ihn als einheitlichen Bezugspreis des Projekts.",
+      "dynamic": "Dynamischer Tarif",
+      "groupeE": "Groupe E Vario",
+      "ekz": "EKZ Dynamisch",
+      "dynamicHint": "Lädt die letzten 365 Tage im Viertelstundentakt (Energie und Netz, ohne Abgaben und MWST), stündlich gemittelt, als Bezugskurve des Projekts.",
+      "source": "Herkunft des Bezugspreises: {source}",
+      "loading": "Laden…",
+      "categories": {
+        "H1": "H1 — 1 600 kWh/a, 2-Zimmer, Elektroherd",
+        "H2": "H2 — 2 500 kWh/a, 4-Zimmer, Elektroherd",
+        "H3": "H3 — 4 500 kWh/a, 4-Zimmer, Herd und Boiler",
+        "H4": "H4 — 4 500 kWh/a, 5-Zimmer, Herd und Tumbler",
+        "H5": "H5 — 7 500 kWh/a, Haus, Boiler und Tumbler",
+        "H6": "H6 — 25 000 kWh/a, Haus, Elektroheizung",
+        "H7": "H7 — 13 000 kWh/a, Haus, Wärmepumpe",
+        "H8": "H8 — 7 500 kWh/a, grosse Wohnung",
+        "C1": "C1 — 8 000 kWh/a, Kleinstbetrieb",
+        "C2": "C2 — 30 000 kWh/a, Kleinbetrieb",
+        "C3": "C3 — 150 000 kWh/a, mittlerer Betrieb",
+        "C4": "C4 — 500 000 kWh/a, grosser Betrieb, Niederspannung",
+        "C5": "C5 — 500 000 kWh/a, grosser Betrieb, Mittelspannung",
+        "C6": "C6 — 1,5 GWh/a, Mittelspannung",
+        "C7": "C7 — 7,5 GWh/a, Mittelspannung"
+      }
+    },
+    "feedInTariff": "Rückliefertarif",
+    "feedInMode": "Vergütungsart",
+    "feedInFlat": "Einheitspreis",
+    "feedInHourly": "Stundenkurve (importiert)",
+    "noFeedInCurve": "Noch keine Rückliefer-Kurve: importieren Sie sie (CSV, wie die Bezugskurve). Bis dahin gilt der Einheitspreis.",
+    "importFeedIn": "Rückliefer-Kurve importieren",
+    "removeFeedIn": "Rückliefer-Kurve entfernen",
+    "feedInHint": "Die Rücklieferung wird Stunde für Stunde vergütet; die auf die Rechnung optimierte Batterie berücksichtigt sie."
   },
   "drone": {
     "title": "3D-Modell der Drohne",
@@ -1700,9 +1757,24 @@
       "cheapest": "Der günstigste (Einkauf + 1500 CHF pro Wechselrichter für Montage und Verkabelung).",
       "toSimulation": "In die Simulation übernehmen",
       "inSimulation": "Bereits in der Simulation",
-      "hint": "Strings und Kabellängen werden wie in der Arbeitsmappe geschätzt. Die Unterkonstruktion im Feld « Projekt ↔ Preisdatei » wählen.",
+      "hint": "Strings und Kabellängen werden wie in der Arbeitsmappe geschätzt. Die Unterkonstruktion (eine pro Feld, wenn es mehrere gibt) im Feld « Projekt ↔ Preisdatei » wählen.",
       "moduleItem": "Module (Schnellofferte)",
-      "structureItem": "Unterkonstruktion (Schnellofferte)"
+      "structureItem": "Unterkonstruktion (Schnellofferte)",
+      "battery": "Batterie",
+      "batteryKwh": "Batteriekapazität (kWh, 0 = keine)",
+      "coupling": "Kopplung",
+      "couplingAuto": "Die günstigere",
+      "couplingAc": "AC (Batteriewechselrichter)",
+      "couplingDc": "DC (Hybridwechselrichter)",
+      "batteryProduct": "Batterie aus der Preisdatei",
+      "anyBattery": "Die günstigste passende",
+      "setBattery": "+ {packs} × {name} = {kwh} kWh, {coupling}",
+      "batteryChosen": "Batterie: {packs} × {name} = {kwh} kWh, {coupling}-gekoppelt, {kw} kW, Einkauf {cost} CHF (BMS und INOBAT-Gebühr inbegriffen).",
+      "noBattery": "Keine Batterie der Preisdatei passt zu dieser Wahl (DC braucht einen genügend starken Hybridwechselrichter derselben Familie).",
+      "ac": "AC",
+      "dc": "DC",
+      "batteryHint": "DC: Die Batterie hängt an Hybridwechselrichtern derselben Familie (Solinteg: Dyness oder Pylontech), deren Hybridleistung die der Batterie deckt (0,5 C, wenn die Datei keine angibt). AC: Sie hat ihren eigenen Wechselrichter. Ersetzt im Angebot die Batterie der Verbrauchsstudie.",
+      "fieldStructure": "Unterkonstruktion des Felds {label}"
     }
   },
   "quick": {
@@ -2159,5 +2231,40 @@
       "lowLightA": "Schwachlicht (a)",
       "defaultInverterEfficiency": "Wirkungsgrad des generischen Wechselrichters"
     }
+  },
+  "optimizers": {
+    "noStrings": "Optimierer kommen an die Strings: zuerst die Verschaltung machen.",
+    "title": "Optimierer gegen Verschattung",
+    "optimizer": "Optimierer",
+    "value": "Wert der kWh",
+    "unitPrice": "Preis pro Optimierer (montiert)",
+    "auto": "auto",
+    "fromWorkbook": "Preisdatei",
+    "run": "Optimierer untersuchen",
+    "running": "Simulation…",
+    "remove": "Optimierer entfernen",
+    "shading": "Nahverschattung {near} %; {shaded} von {modules} Modul(en) verlieren mindestens 5 % ihrer Einstrahlung.",
+    "worthALook": "Genug Verschattung, um Optimierer zu vergleichen.",
+    "littleShading": "Wenig Verschattung: Optimierer bringen wenig.",
+    "count": "{n, plural, one {# Optimierer} other {# Optimierer}}",
+    "gain": "{kwh} kWh/Jahr ({pct} %) · {chf} CHF/Jahr",
+    "fit": "Montieren",
+    "scope": {
+      "shaded": "Nur verschattete Module",
+      "all": "Alle Module"
+    },
+    "valueSource": {
+      "given": "kWh zu {value} CHF (eingegeben).",
+      "consumption": "kWh zu {value} CHF (Verbrauchsstudie: eingesparte Rechnung und Rücklieferung).",
+      "feedIn": "kWh zu {value} CHF (Rückliefertarif: kein Lastprofil).",
+      "purchase": "kWh zu {value} CHF (Bezugspreis).",
+      "none": "Kein Tarif eingegeben: der Gewinn ist nicht bewertet (Schritt Verbrauch)."
+    },
+    "pricedWorkbook": "Preis: Offerte mit Optimierern minus Offerte ohne (Preisdatei, Montage inbegriffen).",
+    "pricedTyped": "Preis: Anzahl Optimierer × eingegebener Preis.",
+    "noPrice": "Kein Preis: Optimierer nicht in der Preisdatei; Preis pro Optimierer eingeben.",
+    "hint": "Ganzjahressimulation mit jedem optimierten Modul in seinem eigenen MPP (Umwandlungsverluste des Optimierers inbegriffen). «Montieren» setzt den Optimierer an die Strings (ein Rückgängig-Schritt).",
+    "proposal": "Nahverschattung {pct} % des Ertrags: Optimierer unten vergleichen.",
+    "money": "Preis {price} CHF exkl. MWST · Amortisation {payback} Jahre · Kapitalwert {npv} CHF"
   }
 }

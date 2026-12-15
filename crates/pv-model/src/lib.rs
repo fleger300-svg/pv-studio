@@ -37,8 +37,9 @@ pub use assumptions::Assumptions;
 pub use command::{ChangeSet, Command, CommandError, ErrorParam, ModulePosition, ModuleSlot};
 pub use component::{Component, ComponentSnapshot, ComponentSpec};
 pub use consumption::{
-    Battery, Consumption, ConsumptionSummary, Economics, LoadProfile, LoadProfileKind,
-    LoadProfileSummary, PriceCurve, PriceCurveSummary, PurchaseTariff, QUARTERS_PER_YEAR,
+    Battery, Consumption, ConsumptionSummary, Economics, FeedInTariff, LoadProfile,
+    LoadProfileKind, LoadProfileSummary, PriceCurve, PriceCurveSummary, PurchaseTariff,
+    QUARTERS_PER_YEAR,
 };
 pub use fingerprint::fingerprint;
 pub use geometry::{Quat, RoofFrame, Vec3};

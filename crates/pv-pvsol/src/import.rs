@@ -795,6 +795,26 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
             _ => notes.push(ImportNote::new("pvsol.note.surroundingsSkipped")),
         }
     }
+    // PV*SOL's input losses become the project's assumptions; the cables stay computed from
+    // the cabling (PV Studio sizes them itself).
+    let pvsol = crate::compare::assumptions_like(file);
+    let mut assumptions = project.assumptions;
+    assumptions.albedo = pvsol.albedo.clamp(0.0, 1.0);
+    assumptions.soiling_loss = pvsol.soiling_loss.clamp(0.0, 0.5);
+    assumptions.mismatch_loss = pvsol.mismatch_loss.clamp(0.0, 0.2);
+    if assumptions != project.assumptions {
+        Command::SetAssumptions {
+            assumptions: Box::new(assumptions),
+        }
+        .apply(&mut project)?;
+    }
+    let pct = |x: f64| format!("{:.1}", x * 100.0);
+    notes.push(
+        ImportNote::new("pvsol.note.losses")
+            .with("albedo", format!("{:.2}", assumptions.albedo))
+            .with("soiling", pct(assumptions.soiling_loss))
+            .with("mismatch", pct(assumptions.mismatch_loss)),
+    );
     Ok(ImportOutcome {
         project,
         notes,

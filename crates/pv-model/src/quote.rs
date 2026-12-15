@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::command::keys;
+use crate::component::electrical::BatteryCoupling;
 use crate::CommandError;
 
 /// How the mounting structure is priced.
@@ -158,6 +159,14 @@ pub struct QuoteSettings {
     pub quick_brand: Option<String>,
     /// Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set.
     pub quick_inverters: Vec<(String, u32)>,
+    /// Battery of a quick offer, kWh (0: none).
+    pub quick_battery_kwh: f64,
+    /// Coupling of that battery (`None`: the cheaper of AC and DC).
+    #[specta(optional)]
+    pub quick_coupling: Option<BatteryCoupling>,
+    /// Battery product chosen for a quick offer (catalog key; `None`: the cheapest that fits).
+    #[specta(optional)]
+    pub quick_battery: Option<String>,
 }
 
 impl Default for QuoteSettings {
@@ -199,6 +208,9 @@ impl Default for QuoteSettings {
             quick_ratio: 1.2,
             quick_brand: None,
             quick_inverters: Vec::new(),
+            quick_battery_kwh: 0.0,
+            quick_coupling: None,
+            quick_battery: None,
         }
     }
 }
@@ -247,6 +259,9 @@ pub fn validate_quote(q: &QuoteSettings) -> Result<(), CommandError> {
     }
     if !(q.quick_ratio.is_finite() && (0.8..=2.0).contains(&q.quick_ratio)) {
         return bad("quickRatio");
+    }
+    if !(q.quick_battery_kwh.is_finite() && (0.0..=5000.0).contains(&q.quick_battery_kwh)) {
+        return bad("quickBatteryKwh");
     }
     if q.quick_inverters.iter().any(|(_, n)| *n == 0 || *n > 200) {
         return bad("quickInverters");

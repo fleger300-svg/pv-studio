@@ -253,6 +253,25 @@ export const commands = {
 	 *  curve to set with `SetPriceCurve`, or `None` when the dialog is cancelled.
 	 */
 	readPriceCurve: (path: string | null) => typedError<PriceCurve_Serialize | null, CommandError>(__TAURI_INVOKE("read_price_curve", { path })),
+	/**  The ElCom tariffs (last year on) of the municipality at the project's location. */
+	tariffElcom: () => typedError<ElcomReport, CommandError>(__TAURI_INVOKE("tariff_elcom")),
+	/**
+	 *  The last 365 days of a dynamic tariff as an hourly purchase curve (same calendar hour of
+	 *  the simulation year; missing hours filled from the nearest week), to set with
+	 *  `SetPriceCurve`.
+	 */
+	tariffDynamic: (provider: DynamicProvider) => typedError<PriceCurve_Serialize, CommandError>(__TAURI_INVOKE("tariff_dynamic", { provider })),
+	/**
+	 *  The optimizer study of the open project with `optimizer` (a library optimizer):
+	 *  `value_chf_kwh` and `unit_price_chf` override the value of a kWh and the price from the
+	 *  workbook.
+	 */
+	optimizerStudy: (optimizer: ComponentId, valueChfKwh: number | null, unitPriceChf: number | null) => typedError<OptimizerStudy_Serialize, CommandError>(__TAURI_INVOKE("optimizer_study", { optimizer, valueChfKwh, unitPriceChf })),
+	/**
+	 *  Sets `optimizer` on the modules of `scope` (as the study counts them now) or, without a
+	 *  scope, removes every optimizer: one undo step.
+	 */
+	optimizersApply: (optimizer: ComponentId, scope: OptimizerScope | null) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("optimizers_apply", { optimizer, scope })),
 	/**
 	 *  Imports the pricing workbook (sheets read by the front end) and keeps its catalog on this
 	 *  computer, replacing the previous one.
@@ -684,6 +703,8 @@ export type ArraySummary_Deserialize = {
 	moduleLabel?: string | null,
 	/**  Label of the mounting system component (`None`: none chosen). */
 	mountingLabel?: string | null,
+	/**  How the module looks in the 3-D view (from its datasheet; plain when generic). */
+	moduleLook?: ModuleLook,
 	/**
 	 *  Bar lengths the field can buy its rails in (the system's own first); empty without
 	 *  rails.
@@ -706,6 +727,8 @@ export type ArraySummary_Serialize = {
 	moduleLabel?: string | null,
 	/**  Label of the mounting system component (`None`: none chosen). */
 	mountingLabel?: string | null,
+	/**  How the module looks in the 3-D view (from its datasheet; plain when generic). */
+	moduleLook: ModuleLook,
 	/**
 	 *  Bar lengths the field can buy its rails in (the system's own first); empty without
 	 *  rails.
@@ -814,6 +837,11 @@ export type Assumptions_Serialize = {
 	/**  Efficiency of the generic inverter (modules in no string) [-]. */
 	defaultInverterEfficiency: number,
 };
+
+/**  Colour of what shows between the cells. */
+export type Backsheet = "white" | "black" | 
+/**  Glass-glass: the roof shows through, a light grey. */
+"glass";
 
 /**  Summary of one field (for the view). */
 export type BallastFieldSummary = {
@@ -1542,6 +1570,17 @@ export type Category = "modules" | "fakeModules" | "inverters" | "optimizers" | 
 /**  One cell, as the front end reads it (same shape as the library's price-list import). */
 export type Cell = { kind: "empty" } | { kind: "text"; value: string } | { kind: "number"; value: number };
 
+/**  Colour of the cells. */
+export type CellTint = 
+/**  The plain dark blue of a generic module. */
+"plain" | 
+/**  Monocrystalline: near black. */
+"mono" | 
+/**  Polycrystalline: blue. */
+"poly" | 
+/**  Thin film: uniform, no cells. */
+"thinFilm";
+
 /**  Who changed the library. */
 export type ChangeAuthor = "user" | "import" | "seed" | "copilot";
 
@@ -1725,6 +1764,8 @@ export type Command_Deserialize =
 { type: "SetEconomics"; economics: Economics_Deserialize } | 
 /**  Sets (or removes) the imported hourly purchase prices. */
 { type: "SetPriceCurve"; curve?: PriceCurve_Deserialize | null } | 
+/**  Sets (or removes) the imported hourly feed-in remuneration. */
+{ type: "SetFeedInCurve"; curve?: PriceCurve_Deserialize | null } | 
 /**  Replaces the quote settings. */
 { type: "SetQuote"; quote: QuoteSettings_Deserialize } | 
 /**  Replaces the PV fields typed in by hand. */
@@ -1794,6 +1835,8 @@ export type Command_Serialize =
 { type: "SetEconomics"; economics: Economics_Serialize } | 
 /**  Sets (or removes) the imported hourly purchase prices. */
 { type: "SetPriceCurve"; curve: PriceCurve_Serialize | null } | 
+/**  Sets (or removes) the imported hourly feed-in remuneration. */
+{ type: "SetFeedInCurve"; curve: PriceCurve_Serialize | null } | 
 /**  Replaces the quote settings. */
 { type: "SetQuote"; quote: QuoteSettings_Serialize } | 
 /**  Replaces the PV fields typed in by hand. */
@@ -2044,6 +2087,7 @@ export type ConsumptionSummary_Deserialize = {
 	battery?: Battery_Deserialize | null,
 	economics: Economics_Deserialize,
 	priceCurve?: PriceCurveSummary | null,
+	feedInCurve?: PriceCurveSummary | null,
 };
 
 /**  Consumption, storage and economics without the hourly values (project summary). */
@@ -2052,6 +2096,7 @@ export type ConsumptionSummary_Serialize = {
 	battery?: Battery_Serialize | null,
 	economics: Economics_Serialize,
 	priceCurve?: PriceCurveSummary | null,
+	feedInCurve?: PriceCurveSummary | null,
 };
 
 /**  A size of a containment. */
@@ -2401,6 +2446,13 @@ export type DroneSurvey_Serialize = {
 	spreadM: number,
 };
 
+/**  A dynamic tariff with a free web service. */
+export type DynamicProvider = 
+/**  Groupe E « Vario »: energy and grid use (field `integrated`). */
+"groupeE" | 
+/**  EKZ « Energie Dynamisch » 400D: energy and grid use (`integrated_400D`). */
+"ekz";
+
 /**  Something the drawing connects to the green PE / equipotential line. */
 export type EarthNode = EarthNode_Serialize | EarthNode_Deserialize;
 
@@ -2535,6 +2587,13 @@ export type Economics_Deserialize = {
 	powerChfKwMonth?: number,
 	/**  How the purchase price varies (flat by default). */
 	tariff?: PurchaseTariff,
+	/**  How the feed-in remuneration varies (flat by default). */
+	feedInTariff?: FeedInTariff,
+	/**
+	 *  Where the purchase price comes from (e.g. the ElCom tariff of the municipality), for
+	 *  the record; `None` when typed in.
+	 */
+	tariffSource?: string | null,
 };
 
 /**  Economic parameters of the project (CHF, without VAT unless the user enters it so). */
@@ -2564,6 +2623,13 @@ export type Economics_Serialize = {
 	powerChfKwMonth: number,
 	/**  How the purchase price varies (flat by default). */
 	tariff: PurchaseTariff,
+	/**  How the feed-in remuneration varies (flat by default). */
+	feedInTariff: FeedInTariff,
+	/**
+	 *  Where the purchase price comes from (e.g. the ElCom tariff of the municipality), for
+	 *  the record; `None` when typed in.
+	 */
+	tariffSource?: string,
 };
 
 /**  Roof data of one footprint edge. */
@@ -2594,6 +2660,40 @@ export type EdgeRoof_Serialize = {
 export type EdgeSetback = {
 	kind: RoofEdgeKind,
 	distanceM: number,
+};
+
+/**  The regulated tariffs of the project's municipality. */
+export type ElcomReport = {
+	municipality: Municipality,
+	/**  Last year's and later tariffs, latest year first. */
+	tariffs: ElcomTariff[],
+};
+
+/**
+ *  One regulated tariff of a municipality [Rp./kWh, without VAT]. The total is the mean
+ *  price of the category's typical customer, fixed costs (metering, basic fees, power price)
+ *  spread over its consumption; `variable_rp` is what each kWh not bought saves.
+ */
+export type ElcomTariff = {
+	year: number,
+	/**  Grid operator. */
+	operator: string,
+	/**  Consumer category: H1–H8 (households), C1–C7 (businesses). */
+	category: string,
+	/**  `standard` or `cheapest`. */
+	product: string,
+	totalRp: number,
+	/**  Energy and grid use per kWh (working prices, without their fixed parts). */
+	energyRp: number,
+	gridRp: number,
+	/**  Municipal charges. */
+	chargesRp: number,
+	/**  Federal grid surcharge. */
+	aidFeeRp: number,
+	/**  Metering, spread over the consumption. */
+	meteringRp: number,
+	/**  Price per kWh: energy and grid working prices, charges and surcharge. */
+	variableRp: number,
 };
 
 /**  Energy balance [kWh], each loss booked after the previous ones. */
@@ -2814,6 +2914,16 @@ export type FaceShadingGrid = {
 	losses: number[],
 };
 
+/**  How the feed-in remuneration varies over the year. */
+export type FeedInTariff = 
+/**  `feed_in_chf_kwh` at every hour. */
+"flat" | 
+/**
+ *  The project's imported feed-in curve (`Consumption::feed_in_curve`), e.g. a
+ *  remuneration indexed on the market price; `feed_in_chf_kwh` while none is imported.
+ */
+"hourly";
+
 /**  One changed field (`path` in the component's JSON, values as JSON text). */
 export type FieldChange = FieldChange_Serialize | FieldChange_Deserialize;
 
@@ -2975,6 +3085,8 @@ export type Flows_Deserialize = {
 	purchaseCostChf: number,
 	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
 	loadCostChf: number,
+	/**  Everything fed in, at each hour's feed-in remuneration [CHF]. */
+	feedInRevenueChf?: number,
 	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
 	stepMin?: number,
 };
@@ -3001,6 +3113,8 @@ export type Flows_Serialize = {
 	purchaseCostChf: number,
 	/**  The whole consumption at each hour's price: the energy bill without PV [CHF]. */
 	loadCostChf: number,
+	/**  Everything fed in, at each hour's feed-in remuneration [CHF]. */
+	feedInRevenueChf: number,
 	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
 	stepMin: number,
 };
@@ -3355,7 +3469,10 @@ export type InverterReport_Serialize = {
 };
 
 /**  A set of inverters: one model × k, or two models. */
-export type InverterSet = {
+export type InverterSet = InverterSet_Serialize | InverterSet_Deserialize;
+
+/**  A set of inverters: one model × k, or two models. */
+export type InverterSet_Deserialize = {
 	/**  Brand, lower case. */
 	brand: string,
 	/**  (catalog key, count). */
@@ -3363,10 +3480,29 @@ export type InverterSet = {
 	/**  Total AC power, kW. */
 	acKw: number,
 	/**
-	 *  Purchase cost of the inverters, CHF excl. VAT (catalog prices, before overhead and
-	 *  margin).
+	 *  Purchase cost of the inverters (and battery), CHF excl. VAT (catalog prices, before
+	 *  overhead and margin).
 	 */
 	cost: number,
+	/**  Battery of the set, when one is asked for. */
+	battery?: QuickBattery | null,
+};
+
+/**  A set of inverters: one model × k, or two models. */
+export type InverterSet_Serialize = {
+	/**  Brand, lower case. */
+	brand: string,
+	/**  (catalog key, count). */
+	inverters: ([string, number])[],
+	/**  Total AC power, kW. */
+	acKw: number,
+	/**
+	 *  Purchase cost of the inverters (and battery), CHF excl. VAT (catalog prices, before
+	 *  overhead and margin).
+	 */
+	cost: number,
+	/**  Battery of the set, when one is asked for. */
+	battery?: QuickBattery | null,
 };
 
 export type InverterSpec = InverterSpec_Serialize | InverterSpec_Deserialize;
@@ -3495,6 +3631,19 @@ export type KeyCheck =
 
 /**  Where the key in use comes from. */
 export type KeySource = "environment" | "credentialStore";
+
+/**  Where the value of a kWh comes from. */
+export type KwhValueSource = 
+/**  Typed in. */
+"given" | 
+/**  The consumption study: bill savings and feed-in over the PV energy. */
+"consumption" | 
+/**  No consumption profile: the extra energy is fed in. */
+"feedIn" | 
+/**  Neither profile nor feed-in price: the purchase price. */
+"purchase" | 
+/**  No tariff entered. */
+"none";
 
 /**  A text: a message to translate or a plain designation. */
 export type Label = { kind: "plain"; value: string } | { kind: "msg"; value: Msg };
@@ -3920,6 +4069,18 @@ export type ModuleKind =
 /**  Building-integrated (replaces the roof covering: solar slates, tiles, Solrif frames). */
 "integratedRoof";
 
+/**  The look of a module. */
+export type ModuleLook = {
+	/**  Cells across the module's width and along its length (0: no cells drawn). */
+	cellCols: number,
+	cellRows: number,
+	/**  Half-cut cells: the module is split in two halves along its length. */
+	halfCut: boolean,
+	blackFrame: boolean,
+	backsheet: Backsheet,
+	tint: CellTint,
+};
+
 /**  Exact position of one module, used by [`Command::SetModulePositions`]. */
 export type ModulePosition = {
 	id: ModuleId,
@@ -4073,6 +4234,14 @@ export type Msg = {
 	params: { [key in string]: ErrorParam },
 };
 
+/**  A municipality of Switzerland. */
+export type Municipality = {
+	/**  BFS number. */
+	bfs: number,
+	name: string,
+	canton: string,
+};
+
 /**  Protections, diagram and the inverter facts they used. */
 export type NibtReport = NibtReport_Serialize | NibtReport_Deserialize;
 
@@ -4202,6 +4371,49 @@ export type ObstacleKind = "chimney" | "skylight" | "vent" | "dormer" |
 /**  Area kept free on purpose (access path, maintenance zone…). */
 "keepOut";
 
+/**  The project with optimizers on some modules. */
+export type OptimizerCase = {
+	scope: OptimizerScope,
+	optimizers: number,
+	acEnergyKwh: number,
+	/**  Over the wiring without optimizers [kWh/year]. */
+	gainKwh: number,
+};
+
+/**  One case with its price and profitability. */
+export type OptimizerOffer = OptimizerOffer_Serialize | OptimizerOffer_Deserialize;
+
+/**  One case with its price and profitability. */
+export type OptimizerOffer_Deserialize = {
+	case: OptimizerCase,
+	/**  What the optimizers add to the client price excl. VAT [CHF], when known. */
+	priceChf?: number | null,
+	/**  Year-1 value of the gain [CHF]. */
+	yearlyChf: number,
+	paybackYears?: number | null,
+	/**  Over the study period, discounted, degradation included [CHF]. */
+	npvChf?: number | null,
+};
+
+/**  One case with its price and profitability. */
+export type OptimizerOffer_Serialize = {
+	case: OptimizerCase,
+	/**  What the optimizers add to the client price excl. VAT [CHF], when known. */
+	priceChf?: number | null,
+	/**  Year-1 value of the gain [CHF]. */
+	yearlyChf: number,
+	paybackYears?: number | null,
+	/**  Over the study period, discounted, degradation included [CHF]. */
+	npvChf?: number | null,
+};
+
+/**  Which modules get an optimizer. */
+export type OptimizerScope = 
+/**  The modules losing at least [`SHADED_NEAR`] to the near shading. */
+"shaded" | 
+/**  Every module of the strings. */
+"all";
+
 export type OptimizerSpec = OptimizerSpec_Serialize | OptimizerSpec_Deserialize;
 
 export type OptimizerSpec_Deserialize = {
@@ -4257,6 +4469,41 @@ export type OptimizerStringRule_Serialize = {
 	maxOptimizers?: number | null,
 	maxPowerPerStringW?: number | null,
 	note?: string | null,
+};
+
+/**  The study. */
+export type OptimizerStudy = OptimizerStudy_Serialize | OptimizerStudy_Deserialize;
+
+/**  The study. */
+export type OptimizerStudy_Deserialize = {
+	baseAcKwh: number,
+	nearShading: number,
+	modules: number,
+	shadedModules: number,
+	currentOptimizers: number,
+	/**  Whether the near shading makes optimizers worth a look. */
+	worthALook: boolean,
+	valueChfKwh: number,
+	valueSource: KwhValueSource,
+	/**  Whether the price comes from the pricing workbook (else typed in, or unknown). */
+	pricedFromWorkbook: boolean,
+	offers: OptimizerOffer_Deserialize[],
+};
+
+/**  The study. */
+export type OptimizerStudy_Serialize = {
+	baseAcKwh: number,
+	nearShading: number,
+	modules: number,
+	shadedModules: number,
+	currentOptimizers: number,
+	/**  Whether the near shading makes optimizers worth a look. */
+	worthALook: boolean,
+	valueChfKwh: number,
+	valueSource: KwhValueSource,
+	/**  Whether the price comes from the pricing workbook (else typed in, or unknown). */
+	pricedFromWorkbook: boolean,
+	offers: OptimizerOffer_Serialize[],
 };
 
 export type Orientation = 
@@ -5053,6 +5300,21 @@ export type QuickArray_Serialize = {
 	freeStanding: boolean,
 };
 
+/**  The battery of a quick offer. */
+export type QuickBattery = {
+	/**  Catalog key of the battery module. */
+	key: string,
+	/**  Modules: enough for the kWh asked, at least the fewest of its stack. */
+	packs: number,
+	/**  Capacity of the modules, kWh. */
+	kwh: number,
+	coupling: BatteryCoupling,
+	/**  Charge / discharge power, kW (the catalog's, else 0.5 C). */
+	powerKw: number,
+	/**  Purchase cost: modules, BMS and recycling fee, CHF excl. VAT (catalog prices). */
+	cost: number,
+};
+
 /**  The PV fields typed in by hand and the few figures the estimate needs. */
 export type QuickDesign = QuickDesign_Serialize | QuickDesign_Deserialize;
 
@@ -5093,7 +5355,7 @@ export type QuickSizing_Deserialize = {
 	kwp: number,
 	ratio: number,
 	/**  Cheapest set of each brand, cheapest first. */
-	options: InverterSet[],
+	options: InverterSet_Deserialize[],
 	/**  Brands with an inverter in the catalog. */
 	brands: string[],
 	/**  Inverters of the quote: (catalog key, count). */
@@ -5102,6 +5364,12 @@ export type QuickSizing_Deserialize = {
 	acKw: number,
 	/**  The chosen inverters are the user's. */
 	picked: boolean,
+	/**  Battery of the quote (when one is asked for and one fits). */
+	battery?: QuickBattery | null,
+	/**  The battery chosen is the user's. */
+	batteryPicked: boolean,
+	/**  Battery products of the catalog (key), for the user to pick from. */
+	batteries: string[],
 };
 
 /**  What the quick offer chose from the fields typed in. */
@@ -5116,7 +5384,7 @@ export type QuickSizing_Serialize = {
 	kwp: number,
 	ratio: number,
 	/**  Cheapest set of each brand, cheapest first. */
-	options: InverterSet[],
+	options: InverterSet_Serialize[],
 	/**  Brands with an inverter in the catalog. */
 	brands: string[],
 	/**  Inverters of the quote: (catalog key, count). */
@@ -5125,6 +5393,12 @@ export type QuickSizing_Serialize = {
 	acKw: number,
 	/**  The chosen inverters are the user's. */
 	picked: boolean,
+	/**  Battery of the quote (when one is asked for and one fits). */
+	battery?: QuickBattery | null,
+	/**  The battery chosen is the user's. */
+	batteryPicked: boolean,
+	/**  Battery products of the catalog (key), for the user to pick from. */
+	batteries: string[],
 };
 
 /**  The quote of a project. */
@@ -5380,6 +5654,12 @@ export type QuoteSettings_Deserialize = {
 	quickBrand?: string | null,
 	/**  Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set. */
 	quickInverters?: ([string, number])[],
+	/**  Battery of a quick offer, kWh (0: none). */
+	quickBatteryKwh?: number,
+	/**  Coupling of that battery (`None`: the cheaper of AC and DC). */
+	quickCoupling?: BatteryCoupling | null,
+	/**  Battery product chosen for a quick offer (catalog key; `None`: the cheapest that fits). */
+	quickBattery?: string | null,
 };
 
 /**  Everything the quote needs beyond the design. */
@@ -5443,6 +5723,12 @@ export type QuoteSettings_Serialize = {
 	quickBrand?: string | null,
 	/**  Inverters chosen for a quick offer: (catalog key, count); empty: the cheapest set. */
 	quickInverters: ([string, number])[],
+	/**  Battery of a quick offer, kWh (0: none). */
+	quickBatteryKwh: number,
+	/**  Coupling of that battery (`None`: the cheaper of AC and DC). */
+	quickCoupling?: BatteryCoupling | null,
+	/**  Battery product chosen for a quick offer (catalog key; `None`: the cheapest that fits). */
+	quickBattery?: string | null,
 };
 
 /**  Something to check, as a translation key and its subject. */

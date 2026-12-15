@@ -102,6 +102,9 @@ pub struct Flows {
     pub purchase_cost_chf: f64,
     /// The whole consumption at each hour's price: the energy bill without PV [CHF].
     pub load_cost_chf: f64,
+    /// Everything fed in, at each hour's feed-in remuneration [CHF].
+    #[serde(default)]
+    pub feed_in_revenue_chf: f64,
     /// Length of a step [min] (60, or 15 with a measured quarter-hour load curve).
     #[serde(default = "default_step")]
     pub step_min: u32,
@@ -146,6 +149,7 @@ struct Run {
     end_soc: f64,
     purchase_cost: f64,
     load_cost: f64,
+    feed_in_revenue: f64,
 }
 
 fn run(
@@ -153,6 +157,7 @@ fn run(
     load: &[f64],
     battery: Option<&Battery>,
     prices: &[f64],
+    feed_in: &[f64],
     plan: Option<&[f64]>,
     start_soc: f64,
 ) -> Run {
@@ -160,6 +165,7 @@ fn run(
     let kf = k as f64;
     let mut purchase_cost = 0.0;
     let mut load_cost = 0.0;
+    let mut feed_in_revenue = 0.0;
     let mut monthly = vec![Totals::default(); 12];
     let mut peaks = vec![0.0f64; 12];
     let mut load_peaks = vec![0.0f64; 12];
@@ -215,6 +221,7 @@ fn run(
         let price = prices.get(h).copied().unwrap_or(0.0);
         purchase_cost += (grid + grid_charge) * price;
         load_cost += l * price;
+        feed_in_revenue += (surplus - charge) * feed_in.get(h).copied().unwrap_or(0.0);
         let t = Totals {
             pv_kwh: p,
             load_kwh: l,
@@ -237,19 +244,20 @@ fn run(
         end_soc: soc,
         purchase_cost,
         load_cost,
+        feed_in_revenue,
     }
 }
 
 /// Flows of a year of PV production and consumption [kWh per step: 8760 hours or 35 040
-/// quarter hours], purchases priced at `prices` [CHF/kWh per step]; feed-in at
-/// `feed_in_chf_kwh` and the power tariff [CHF/kW/month] steer the optimised schedule.
+/// quarter hours], purchases priced at `prices` and feed-in at `feed_in` [CHF/kWh per
+/// step]; they and the power tariff [CHF/kW/month] steer the optimised schedule.
 #[must_use]
 pub fn simulate(
     pv: &[f64],
     load: &[f64],
     battery: Option<&Battery>,
     prices: &[f64],
-    feed_in_chf_kwh: f64,
+    feed_in: &[f64],
     power_chf_kw_month: f64,
 ) -> Flows {
     let k = steps_per_hour(pv.len().min(load.len()));
@@ -259,7 +267,7 @@ pub fn simulate(
             pv,
             load,
             prices,
-            feed_in_chf_kwh,
+            feed_in,
             power_chf_kw_month,
             steps_per_hour: k,
         };
@@ -269,7 +277,7 @@ pub fn simulate(
                 power_kw: b.power_kw / k as f64,
                 ..b.clone()
             };
-            crate::optimise::schedule(pv, load, &per_step, prices, feed_in_chf_kwh)
+            crate::optimise::schedule(pv, load, &per_step, prices, feed_in)
         })
     });
     // The optimised schedule starts half full (each month ends where it started); the
@@ -277,9 +285,9 @@ pub fn simulate(
     let start = if plan.is_some() {
         battery.map_or(0.0, |b| 0.5 * (floor + b.capacity_kwh))
     } else {
-        run(pv, load, battery, prices, None, floor).end_soc
+        run(pv, load, battery, prices, feed_in, None, floor).end_soc
     };
-    let r = run(pv, load, battery, prices, plan.as_deref(), start);
+    let r = run(pv, load, battery, prices, feed_in, plan.as_deref(), start);
     let mut year = Totals::default();
     for m in &r.totals {
         year.add(m);
@@ -302,6 +310,7 @@ pub fn simulate(
         monthly_load_peak_kw: r.load_peaks,
         purchase_cost_chf: r.purchase_cost,
         load_cost_chf: r.load_cost,
+        feed_in_revenue_chf: r.feed_in_revenue,
         monthly: r.totals,
         step_min: (60 / k) as u32,
     }
@@ -312,7 +321,14 @@ mod tests {
 
     /// Flat 0.30 CHF/kWh purchase, 0.10 feed-in.
     fn sim(pv: &[f64], load: &[f64], b: Option<&Battery>) -> Flows {
-        simulate(pv, load, b, &vec![0.30; HOURS_PER_YEAR], 0.10, 0.0)
+        simulate(
+            pv,
+            load,
+            b,
+            &vec![0.30; HOURS_PER_YEAR],
+            &vec![0.10; HOURS_PER_YEAR],
+            0.0,
+        )
     }
 
     fn battery(kwh: f64) -> Battery {
@@ -429,12 +445,12 @@ mod tests {
         let prices: Vec<f64> = (0..HOURS_PER_YEAR)
             .map(|h| if h % 24 < 6 { 0.10 } else { 0.40 })
             .collect();
-        let without = simulate(&pv, &load, None, &prices, 0.0, 0.0);
+        let without = simulate(&pv, &load, None, &prices, &vec![0.0; pv.len()], 0.0);
         let b = Battery {
             price_optimised: true,
             ..battery(10.0)
         };
-        let f = simulate(&pv, &load, Some(&b), &prices, 0.0, 0.0);
+        let f = simulate(&pv, &load, Some(&b), &prices, &vec![0.0; pv.len()], 0.0);
         let y = f.year;
         assert!((y.direct_kwh + y.discharge_kwh + y.grid_kwh - y.load_kwh).abs() < 1e-6);
         assert!(y.grid_charge_kwh > 2000.0, "{}", y.grid_charge_kwh);
@@ -442,7 +458,14 @@ mod tests {
         let saved = without.purchase_cost_chf - f.purchase_cost_chf;
         assert!(saved > 800.0 && saved < 1100.0, "{saved}");
         // A flat price: nothing to gain, the battery stays put.
-        let flat = simulate(&pv, &load, Some(&b), &vec![0.30; HOURS_PER_YEAR], 0.0, 0.0);
+        let flat = simulate(
+            &pv,
+            &load,
+            Some(&b),
+            &vec![0.30; HOURS_PER_YEAR],
+            &vec![0.0; pv.len()],
+            0.0,
+        );
         assert!(
             flat.year.grid_charge_kwh < 0.5 && flat.year.discharge_kwh < 0.5,
             "{:?}",

@@ -12,6 +12,7 @@
 pub mod compat;
 pub mod electrical;
 pub mod legacy;
+pub mod look;
 pub mod module;
 pub mod mounting;
 pub mod part;

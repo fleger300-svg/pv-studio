@@ -4,6 +4,7 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
+  type MeshStandardMaterial,
   Quaternion,
   Vector3,
   type BufferGeometry,
@@ -12,7 +13,12 @@ import { tokens } from '@pv/ui';
 import type { ProjectSummary } from '../bindings';
 import { FLAG_REMOVED, type ModuleData } from './moduleBuffer';
 import { coalesceRuns } from './ranges';
-import { createModuleGeometry, createPanelMaterial } from './panelMaterial';
+import {
+  cellColorOf,
+  createModuleGeometry,
+  createPanelMaterial,
+  PLAIN_LOOK,
+} from './panelMaterial';
 
 export type ColorMode = 'default' | 'string' | 'shading';
 
@@ -45,7 +51,9 @@ const UNIT = new Vector3(1, 1, 1);
 export class PanelMeshes {
   readonly group = new Group();
   readonly meshes: InstancedMesh[] = [];
-  private readonly material = createPanelMaterial();
+  private readonly materials: MeshStandardMaterial[] = [];
+  /** Default-view cell colour of each array (from its module's look). */
+  private readonly cellColors: Color[] = [];
   private readonly geometries: BufferGeometry[] = [];
   private readonly firstIds: number[];
   private readonly m = new Matrix4();
@@ -61,7 +69,11 @@ export class PanelMeshes {
       const [sx, sy, sz] = a.moduleSize;
       const geometry = createModuleGeometry(sx, sy, sz);
       this.geometries.push(geometry);
-      const mesh = new InstancedMesh(geometry, this.material, a.moduleCount);
+      const look = a.moduleLook ?? PLAIN_LOOK;
+      const material = createPanelMaterial(look, sx > sy);
+      this.materials.push(material);
+      this.cellColors.push(cellColorOf(look));
+      const mesh = new InstancedMesh(geometry, material, a.moduleCount);
       mesh.name = `panels:${a.array.id}`;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.castShadow = true;
@@ -69,7 +81,7 @@ export class PanelMeshes {
       // Instances span whole roofs and move during drags; culling buys nothing here.
       mesh.frustumCulled = false;
       if (a.moduleCount > 0) {
-        mesh.setColorAt(0, DEFAULT_CELL_COLOR);
+        mesh.setColorAt(0, this.cellColors[this.cellColors.length - 1] ?? DEFAULT_CELL_COLOR);
         mesh.instanceColor?.setUsage(DynamicDrawUsage);
       }
       this.meshes.push(mesh);
@@ -146,12 +158,17 @@ export class PanelMeshes {
     return ids;
   }
 
+  /** The colour of a module: the default cell colour becomes its module's own. */
+  private colorAt(mesh: number, color: Color): Color {
+    return color === DEFAULT_CELL_COLOR ? (this.cellColors[mesh] ?? color) : color;
+  }
+
   /** Recolours the given modules only. */
   updateColors(ids: Iterable<number>, colorOf: ColorOf): void {
     const list = Array.from(ids);
     for (const id of list) {
       const { mesh, local } = this.locate(id);
-      this.meshes[mesh]?.setColorAt(local, colorOf(id));
+      this.meshes[mesh]?.setColorAt(local, this.colorAt(mesh, colorOf(id)));
     }
     this.upload(list, 'color');
   }
@@ -160,7 +177,7 @@ export class PanelMeshes {
   updateAllColors(colorOf: ColorOf): void {
     for (let id = 0; id < this.data.count; id++) {
       const { mesh, local } = this.locate(id);
-      this.meshes[mesh]?.setColorAt(local, colorOf(id));
+      this.meshes[mesh]?.setColorAt(local, this.colorAt(mesh, colorOf(id)));
     }
     for (const mesh of this.meshes) {
       if (!mesh.instanceColor) continue;
@@ -176,7 +193,7 @@ export class PanelMeshes {
 
   dispose(): void {
     for (const g of this.geometries) g.dispose();
-    this.material.dispose();
+    for (const m of this.materials) m.dispose();
     for (const mesh of this.meshes) mesh.dispose();
   }
 }

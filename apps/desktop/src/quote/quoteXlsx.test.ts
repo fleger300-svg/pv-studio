@@ -150,6 +150,7 @@ describe('quote price as investment', () => {
     priceEscalation: 0,
     powerChfKwMonth: 0,
     tariff: { type: 'flat' as const },
+    feedInTariff: 'flat' as const,
   };
   const battery = {
     capacityKwh: 10,

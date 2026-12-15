@@ -101,6 +101,7 @@ export const DEFAULT_QUOTE: QuoteSettings_Serialize = {
   extras: [],
   quickRatio: 1.2,
   quickInverters: [],
+  quickBatteryKwh: 0,
 };
 
 /** Sends the whole settings with `patch` applied (one undoable command). */
@@ -435,7 +436,9 @@ function MatchRow({ q, item }: { q: QuoteSettings_Serialize; item: DesignItem_Se
               ? t('quote.quick.moduleItem')
               : item.pick === 'structure:quick'
                 ? t('quote.quick.structureItem')
-                : item.label,
+                : item.pick.startsWith('structure:quick:')
+                  ? t('quote.quick.fieldStructure', { label: item.label })
+                  : item.label,
           qty: item.quantity,
         })}
         {!item.picked && item.key && <em className="quote__auto">{t('quote.autoMatch')}</em>}
@@ -446,7 +449,9 @@ function MatchRow({ q, item }: { q: QuoteSettings_Serialize; item: DesignItem_Se
         options={options}
         onChange={(v) => {
           if (v === none) return;
-          void setQuote(q, { picks: { ...q.picks, [item.pick]: v } });
+          // The quick offer's battery is sized from its product (modules, coupling).
+          if (item.pick === 'battery:quick') void setQuote(q, { quickBattery: v });
+          else void setQuote(q, { picks: { ...q.picks, [item.pick]: v } });
         }}
       />
     </div>

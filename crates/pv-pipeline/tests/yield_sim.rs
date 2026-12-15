@@ -777,3 +777,53 @@ fn the_projects_assumptions_drive_the_simulation_and_undo_restores_them() {
     let back = simulate(&p, &SimulationAssumptions::of(&p)).unwrap();
     assert!((back.ac_energy_kwh - base.ac_energy_kwh).abs() < 1e-6);
 }
+
+#[test]
+fn the_optimizer_study_finds_the_shaded_modules_and_their_gain() {
+    use pv_solar::optimizers::{optimizer_yields, OptimizerScope};
+    let a = SimulationAssumptions::default();
+    let mut p = two_strings_on_one_tracker(8, 8);
+    p.wiring.strings[1].tracker = 1;
+    add_chimney(&mut p);
+    // Strings over the modules around the chimney (modules 12 to 27 of the roof).
+    let refs: Vec<pv_model::ModuleRef> = p
+        .modules
+        .iter()
+        .map(|m| pv_model::ModuleRef {
+            array: m.array_id,
+            row: m.row,
+            col: m.col,
+        })
+        .collect();
+    p.wiring.strings[0].modules = refs[12..20].to_vec();
+    p.wiring.strings[1].modules = refs[20..28].to_vec();
+    // The optimizer adopted, none fitted yet.
+    let fitted = with_optimizers(p.clone());
+    let optimizer = fitted.wiring.strings[0].optimizer.unwrap();
+    let mut q = fitted.clone();
+    q.wiring = p.wiring.clone();
+    let y = optimizer_yields(&q, optimizer, &a).unwrap();
+    assert_eq!(y.modules, 16);
+    assert_eq!(y.current_optimizers, 0);
+    assert!(y.near_shading > 0.0);
+    // Some modules behind the chimney, not all of them: both cases.
+    assert!(y.shaded_modules > 0 && y.shaded_modules < 16, "{y:?}");
+    assert_eq!(y.cases.len(), 2);
+    let shaded = &y.cases[0];
+    let all = &y.cases[1];
+    assert_eq!(shaded.scope, OptimizerScope::Shaded);
+    assert_eq!(shaded.optimizers, y.shaded_modules);
+    assert_eq!((all.scope, all.optimizers), (OptimizerScope::All, 16));
+    // Every module optimised: the same yield as the plain simulation of that wiring.
+    let direct = simulate(&fitted, &a).unwrap().ac_energy_kwh;
+    assert!((all.ac_energy_kwh - direct).abs() < 1e-6 * direct);
+    assert!((all.gain_kwh - (direct - y.base_ac_kwh)).abs() < 1e-6 * direct);
+    println!(
+        "chimney: {} of 16 modules shaded ({:.1} % near shading); gain {:.1} kWh with {} optimizers, {:.1} kWh with 16",
+        y.shaded_modules,
+        y.near_shading * 100.0,
+        shaded.gain_kwh,
+        shaded.optimizers,
+        all.gain_kwh
+    );
+}

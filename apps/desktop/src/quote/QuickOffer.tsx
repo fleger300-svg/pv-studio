@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select } from '@pv/ui';
 import type {
+  BatteryCoupling,
   InverterSet,
+  QuickBattery,
   QuickDesign_Serialize,
   QuickSizing_Serialize,
   QuoteSettings_Serialize,
@@ -43,8 +45,18 @@ export function QuickOffer({
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: d }).format(v);
   const typed = (quick?.arrays ?? []).reduce((s, a) => s + a.peakKw, 0);
   const auto = '__auto__';
+  const coupling = (c: BatteryCoupling) => t(c === 'dc' ? 'quote.quick.dc' : 'quote.quick.ac');
+  const battery = (b: QuickBattery) =>
+    t('quote.quick.setBattery', {
+      packs: b.packs,
+      name: short(b.key),
+      kwh: f(b.kwh),
+      coupling: coupling(b.coupling),
+    });
   const set = (o: InverterSet) =>
-    o.inverters.map(([k, n]) => `${String(n)} × ${short(k)}`).join(' + ');
+    o.inverters.map(([k, n]) => `${String(n)} × ${short(k)}`).join(' + ') +
+    (o.battery ? ` ${battery(o.battery)}` : '');
+  const wantsBattery = q.quickBatteryKwh > 0;
   const simAc = quick?.inverterAcKw ?? null;
   const toSimulation = async () => {
     if (!quick) return false;
@@ -91,6 +103,46 @@ export function QuickOffer({
             void setQuote(q, { quickBrand: v === auto ? null : v, quickInverters: [] })
           }
         />
+        <NumberField
+          label={t('quote.quick.batteryKwh')}
+          decimals={1}
+          min={0}
+          max={5000}
+          value={q.quickBatteryKwh}
+          onCommit={(v) =>
+            setQuote(q, { quickBatteryKwh: v ?? 0, quickInverters: [], quickBattery: null })
+          }
+        />
+        {wantsBattery && (
+          <>
+            <Select<string>
+              label={t('quote.quick.coupling')}
+              value={q.quickCoupling ?? auto}
+              options={[
+                { value: auto, label: t('quote.quick.couplingAuto') },
+                { value: 'dc', label: t('quote.quick.couplingDc') },
+                { value: 'ac', label: t('quote.quick.couplingAc') },
+              ]}
+              onChange={(v) =>
+                void setQuote(q, {
+                  quickCoupling: v === auto ? null : (v as BatteryCoupling),
+                  quickInverters: [],
+                })
+              }
+            />
+            <Select<string>
+              label={t('quote.quick.batteryProduct')}
+              value={q.quickBattery ?? auto}
+              options={[
+                { value: auto, label: t('quote.quick.anyBattery') },
+                ...sizing.batteries.map((k) => ({ value: k, label: short(k) })),
+              ]}
+              onChange={(v) =>
+                void setQuote(q, { quickBattery: v === auto ? null : v, quickInverters: [] })
+              }
+            />
+          </>
+        )}
       </div>
       {sizing.options.length === 0 ? (
         <p role="alert" className="panel-hint quote__low">
@@ -99,7 +151,9 @@ export function QuickOffer({
       ) : (
         <ul className="quick-offer__sets" aria-label={t('quote.quick.sets')}>
           {sizing.options.map((o, i) => {
-            const chosen = sameSet(o.inverters, sizing.chosen);
+            const chosen =
+              sameSet(o.inverters, sizing.chosen) &&
+              (o.battery?.key ?? null) === (sizing.battery?.key ?? null);
             return (
               <li key={`${o.brand}-${String(i)}`}>
                 <button
@@ -107,9 +161,12 @@ export function QuickOffer({
                   className="quick-offer__set"
                   aria-pressed={chosen}
                   onClick={() =>
-                    void setQuote(q, {
-                      quickInverters: i === 0 && !q.quickBrand ? [] : o.inverters,
-                    })
+                    void setQuote(
+                      q,
+                      i === 0 && !q.quickBrand
+                        ? { quickInverters: [], quickBattery: q.quickBattery ?? null }
+                        : { quickInverters: o.inverters, quickBattery: o.battery?.key ?? null },
+                    )
                   }
                 >
                   <span>{set(o)}</span>
@@ -133,6 +190,24 @@ export function QuickOffer({
         })}{' '}
         {sizing.picked ? t('quote.quick.picked') : t('quote.quick.cheapest')}
       </p>
+      {wantsBattery &&
+        (sizing.battery ? (
+          <p className="panel-hint">
+            {t('quote.quick.batteryChosen', {
+              packs: sizing.battery.packs,
+              name: short(sizing.battery.key),
+              kwh: f(sizing.battery.kwh),
+              coupling: coupling(sizing.battery.coupling),
+              kw: f(sizing.battery.powerKw),
+              cost: f(sizing.battery.cost, 0),
+            })}
+          </p>
+        ) : (
+          <p role="alert" className="panel-hint quote__low">
+            {t('quote.quick.noBattery')}
+          </p>
+        ))}
+      {wantsBattery && <p className="panel-hint">{t('quote.quick.batteryHint')}</p>}
       <Button
         variant="secondary"
         disabled={sizing.acKw <= 0 || simAc === sizing.acKw}

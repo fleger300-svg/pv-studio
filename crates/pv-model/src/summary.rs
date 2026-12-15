@@ -37,6 +37,9 @@ pub struct ArraySummary {
     /// Label of the mounting system component (`None`: none chosen).
     #[specta(optional)]
     pub mounting_label: Option<String>,
+    /// How the module looks in the 3-D view (from its datasheet; plain when generic).
+    #[serde(default)]
+    pub module_look: crate::component::look::ModuleLook,
     /// Bar lengths the field can buy its rails in (the system's own first); empty without
     /// rails.
     pub rail_lengths_m: Vec<f64>,
@@ -162,6 +165,11 @@ impl ProjectSummary {
                     half_footprint: [hu, hv],
                     module_label: label(a.module),
                     mounting_label: label(a.mounting),
+                    module_look: a
+                        .module
+                        .and_then(|id| project.component(id))
+                        .map(|s| crate::component::look::module_look(&s.component))
+                        .unwrap_or_default(),
                     rail_lengths_m: project
                         .resolve_mounting(a)
                         .ok()

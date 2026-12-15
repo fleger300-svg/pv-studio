@@ -109,6 +109,37 @@ pub struct Product {
 }
 
 impl Product {
+    /// Hybrid inverter (battery port): the workbook's « Hybrid » column, else the model's name
+    /// for the families known to carry a battery (Huawei MAP0 / MB0 / M1 / L1, GoodWe ET / EH,
+    /// Sungrow SH, Fronius Plus / GEN24, SMA Smart Energy, Solinteg, Sigenergy).
+    #[must_use]
+    pub fn is_hybrid(&self) -> bool {
+        if self.hybrid {
+            return true;
+        }
+        let model = self
+            .key
+            .split(" | ")
+            .next()
+            .unwrap_or(&self.key)
+            .to_uppercase();
+        let words: Vec<&str> = model
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect();
+        match self.brand().as_str() {
+            "huawei" => words
+                .iter()
+                .any(|w| matches!(*w, "MAP0" | "MB0" | "M1" | "L1")),
+            "goodwe" => words.iter().any(|w| matches!(*w, "ET" | "EH" | "ETC")),
+            "sungrow" => words.iter().any(|w| w.starts_with("SH")),
+            "fronius" => words.iter().any(|w| matches!(*w, "PLUS" | "GEN24")),
+            "sma" => model.contains("SMART ENERGY") || words.contains(&"SE"),
+            "solinteg" | "sigenergy" => true,
+            _ => false,
+        }
+    }
+
     /// First word of the manufacturer, lower case (`huawei`).
     #[must_use]
     pub fn brand(&self) -> String {
@@ -271,6 +302,76 @@ pub fn best_match<'a>(products: &'a [Product], name: &str, kw: Option<f64>) -> O
     best.map(|(_, p)| p)
 }
 
+/// The BMS of a battery: one of the same brand sharing a word of its model (EMS excluded);
+/// `None` when the catalog has none (the quote then asks to fill it in).
+#[must_use]
+pub fn bms_for<'a>(cat: &'a Catalog, battery: &Product) -> Option<&'a Product> {
+    let words: Vec<String> = battery
+        .model
+        .to_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| w.len() > 2 && !["bms", "modul", "module", "battery", "batterie"].contains(w))
+        .map(str::to_owned)
+        .collect();
+    let score = |x: &Product| {
+        let k = x.key.to_lowercase();
+        words.iter().filter(|w| k.contains(w.as_str())).count()
+    };
+    cat.products(Category::Bms)
+        .iter()
+        .filter(|x| x.brand() == battery.brand() && !x.key.to_lowercase().contains("ems"))
+        .filter(|x| score(x) > 0)
+        .max_by_key(|x| score(x))
+}
+
+/// The module range of a stackable battery, (fewest, most per BMS), from its note
+/// (« 3-15 modules »).
+#[must_use]
+pub fn module_range(battery: &Product) -> Option<(u32, u32)> {
+    let note = battery.note.to_lowercase();
+    let at = note.find("modul")?;
+    let head = note[..at].trim_end();
+    let digits_back = |t: &str| -> Option<(u32, usize)> {
+        let start = t
+            .char_indices()
+            .rev()
+            .take_while(|(_, c)| c.is_ascii_digit())
+            .last()
+            .map(|(i, _)| i)?;
+        Some((t[start..].parse().ok()?, start))
+    };
+    let (hi, start) = digits_back(head)?;
+    let rest = head[..start].trim_end().strip_suffix('-')?.trim_end();
+    let (lo, _) = digits_back(rest)?;
+    (lo <= hi && hi > 0).then_some((lo, hi))
+}
+
+/// BMS units for `packs` modules of `battery`: one per stack of at most its module range.
+#[must_use]
+pub fn bms_units(battery: &Product, packs: f64) -> f64 {
+    module_range(battery).map_or(1.0, |(_, hi)| (packs / f64::from(hi)).ceil().max(1.0))
+}
+
+/// INOBAT recycling fee of one battery unit, CHF: weight × CHF/kg, else kWh × CHF/kWh.
+#[must_use]
+pub fn inobat_fee(params: &Params, battery: &Product) -> f64 {
+    battery
+        .weight_kg
+        .map_or(battery.kwh.unwrap_or(0.0) * params.inobat_chf_kwh, |w| {
+            w * params.inobat_chf_kg
+        })
+}
+
+/// Battery brands a hybrid inverter brand runs (energyswitCH `BATTERY_BRANDS`); any other
+/// inverter brand runs its own brand's batteries.
+#[must_use]
+pub fn runs_battery(inverter_brand: &str, battery_brand: &str) -> bool {
+    match inverter_brand {
+        "solinteg" => matches!(battery_brand, "dyness" | "pylontech"),
+        b => b == battery_brand,
+    }
+}
+
 /// First word of a model, upper case (`LUNA2000-7-S1` → `LUNA2000`).
 #[must_use]
 pub fn series_word(model: &str) -> String {
@@ -358,5 +459,44 @@ mod tests {
         // 4 modules: two 14 kWh packs (rather than four 7 kWh).
         assert_eq!(closest_packs(&s, 26.8), Some(("14".to_owned(), 2.0)));
         assert_eq!(closest_packs(&[], 10.0), None);
+    }
+
+    #[test]
+    fn stack_ranges_come_from_the_note() {
+        let b = |note: &str| Product {
+            note: note.into(),
+            ..Product::default()
+        };
+        assert_eq!(module_range(&b("Stackable 3-15 modules")), Some((3, 15)));
+        assert_eq!(module_range(&b("2 - 8 Module pro BMS")), Some((2, 8)));
+        assert_eq!(module_range(&b("15 modules")), None);
+        assert_eq!(module_range(&b("")), None);
+        assert!((bms_units(&b("3-15 modules"), 16.0) - 2.0).abs() < 1e-9);
+        assert!((bms_units(&b(""), 16.0) - 1.0).abs() < 1e-9);
+        assert!(runs_battery("solinteg", "dyness"));
+        assert!(runs_battery("huawei", "huawei"));
+        assert!(!runs_battery("huawei", "byd"));
+    }
+
+    #[test]
+    fn hybrid_inverters_are_known_by_their_model() {
+        let p = |key: &str| Product {
+            key: key.into(),
+            oem: key.split_whitespace().next().unwrap_or("").into(),
+            ..Product::default()
+        };
+        assert!(p("Huawei SUN2000-12K-MAP0 | 12kW").is_hybrid());
+        assert!(p("Huawei SUN2000-20K-MB0 | 20kW").is_hybrid());
+        assert!(!p("Huawei SUN2000-30K-MC0 - SPDI/II | 30kW").is_hybrid());
+        assert!(!p("Huawei SUN2000-100KTL-M2 -AFCI | 100kW").is_hybrid());
+        assert!(p("Goodwe GW50K-ET-10 SPD I/II AFCI | 50kW").is_hybrid());
+        assert!(!p("Goodwe GW150K-GT - SPD I/II AFCI | 150kW").is_hybrid());
+        assert!(p("Fronius VERTO PLUS 33.0 SPD I+II | 33kW").is_hybrid());
+        assert!(!p("Fronius VERTO 30.0 SPD I+II | 30kW").is_hybrid());
+        assert!(!p("Sungrow SG50CX-P2-V12 | 50kW").is_hybrid());
+        assert!(p("Sungrow SH10RT | 10kW").is_hybrid());
+        let mut flagged = p("Acme X1 | 5kW");
+        flagged.hybrid = true;
+        assert!(flagged.is_hybrid());
     }
 }

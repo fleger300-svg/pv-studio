@@ -8,6 +8,7 @@ import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { useViewStore } from '../store/view';
 import { AssumptionsSection } from './AssumptionsSection';
+import { OptimizerSection } from './OptimizerSection';
 
 const BALANCE = [
   'horizonKwh',
@@ -43,6 +44,14 @@ export function ProductionPanel() {
       setBusy(false);
     }
   };
+  const optimized = useProjectStore(
+    (s) => s.summary?.wiring.strings.some((x) => x.optimizer) ?? false,
+  );
+  // Near shading worth a look at optimizers (as `pv_solar::optimizers::WORTH_A_LOOK`).
+  const shadingShare = report
+    ? report.balance.shadingKwh / Math.max(report.balance.nominalKwh, 1)
+    : 0;
+  const proposeOptimizers = !quickOnly && !optimized && shadingShare >= 0.02;
   const months = report?.monthlyAcKwh ?? [];
   const max = Math.max(1, ...months);
   return (
@@ -93,6 +102,11 @@ export function ProductionPanel() {
               ))}
             </tbody>
           </table>
+          {proposeOptimizers && (
+            <p className="panel-hint optimizers__proposal">
+              {t('optimizers.proposal', { pct: fmt(shadingShare * 100, 1) })}
+            </p>
+          )}
           <p className="panel-hint">
             {t(report.quick ? 'production.quickNote' : 'production.note', {
               source: report.weatherSource,
@@ -100,6 +114,7 @@ export function ProductionPanel() {
           </p>
         </>
       )}
+      {!quickOnly && <OptimizerSection open={proposeOptimizers} />}
       <AssumptionsSection
         onSaved={() => {
           // A yield already shown follows the new assumptions.

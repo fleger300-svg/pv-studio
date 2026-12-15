@@ -8,6 +8,8 @@
 //!   (scenario 1), peak shaving (scenario 2) or optimised on the bill (scenario 3, linear
 //!   programme of [`bill`]; [`optimise`] is its fallback).
 //! - [`tariffs`]: hourly purchase prices (flat, high/low, imported curve).
+//! - [`sources`]: tariffs of the open services (ElCom by municipality, Groupe E and EKZ
+//!   dynamic prices).
 //! - [`sizes`]: the sizes a library battery can be built in.
 //! - [`economics`]: cash flows, payback, net present value, cost of the kWh.
 
@@ -18,6 +20,7 @@ pub mod import;
 pub mod optimise;
 pub mod profiles;
 pub mod sizes;
+pub mod sources;
 pub mod table;
 pub mod tariffs;
 
@@ -30,7 +33,7 @@ pub use flows::{simulate, steps_per_hour, to_steps, Flows, Totals};
 pub use import::{parse_csv, parse_prices, HourlyLoad, HourlyPrices, ImportError};
 pub use sizes::{sizes, BatterySize};
 pub use table::{LoadImport, LoadImportOptions, LoadImportReport, LoadUnit};
-pub use tariffs::hourly_prices;
+pub use tariffs::{hourly_feed_in, hourly_prices};
 
 /// The consumption study of a project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -72,9 +75,13 @@ pub struct SizeResult {
     pub payback_years: Option<f64>,
 }
 
-/// Purchase prices of each step [CHF/kWh].
-fn step_prices(consumption: &Consumption, steps: usize) -> Vec<f64> {
-    to_steps(&hourly_prices(consumption), steps_per_hour(steps), false)
+/// Purchase prices and feed-in remuneration of each step [CHF/kWh].
+fn step_prices(consumption: &Consumption, steps: usize) -> (Vec<f64>, Vec<f64>) {
+    let k = steps_per_hour(steps);
+    (
+        to_steps(&hourly_prices(consumption), k, false),
+        to_steps(&hourly_feed_in(consumption), k, false),
+    )
 }
 
 /// The study of `consumption` against the PV production [kWh per step: hours or quarter
@@ -87,11 +94,10 @@ pub fn report(
     filled_hours: u32,
 ) -> ConsumptionReport {
     let battery = consumption.battery.as_ref();
-    let prices = step_prices(consumption, load.len());
-    let e = &consumption.economics;
-    let (feed_in, power) = (e.feed_in_chf_kwh, e.power_chf_kw_month);
-    let flows = simulate(pv, load, battery, &prices, feed_in, power);
-    let without = battery.map(|_| simulate(pv, load, None, &prices, feed_in, power));
+    let (prices, feed_in) = step_prices(consumption, load.len());
+    let power = consumption.economics.power_chf_kw_month;
+    let flows = simulate(pv, load, battery, &prices, &feed_in, power);
+    let without = battery.map(|_| simulate(pv, load, None, &prices, &feed_in, power));
     let economics = study(&flows, battery, &consumption.economics);
     ConsumptionReport {
         flows,
@@ -113,10 +119,10 @@ pub fn size_sweep(
     load: &[f64],
     price_of: &dyn Fn(&BatterySize) -> Option<f64>,
 ) -> Vec<SizeResult> {
-    let prices = step_prices(consumption, load.len());
+    let (prices, feed_in) = step_prices(consumption, load.len());
     let e = &consumption.economics;
-    let (feed_in, power) = (e.feed_in_chf_kwh, e.power_chf_kw_month);
-    let base = simulate(pv, load, None, &prices, feed_in, power);
+    let power = e.power_chf_kw_month;
+    let base = simulate(pv, load, None, &prices, &feed_in, power);
     let base_npv = study(&base, None, e).npv_chf;
     candidates
         .iter()
@@ -127,9 +133,9 @@ pub fn size_sweep(
                 modules: Some(s.modules),
                 ..template.clone()
             };
-            let f = simulate(pv, load, Some(&b), &prices, feed_in, power);
+            let f = simulate(pv, load, Some(&b), &prices, &feed_in, power);
             let gain = (base.purchase_cost_chf - f.purchase_cost_chf)
-                - (base.year.feed_in_kwh - f.year.feed_in_kwh) * e.feed_in_chf_kwh
+                - (base.feed_in_revenue_chf - f.feed_in_revenue_chf)
                 + (base.monthly_peak_kw.iter().sum::<f64>()
                     - f.monthly_peak_kw.iter().sum::<f64>())
                     * e.power_chf_kw_month;

@@ -25,6 +25,7 @@ import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import type { LoadCurveResponse } from '../workers/loadCurve.worker';
 import { QuoteInvestmentButton } from '../quote/QuoteInvestmentButton';
+import { PublicTariffs } from './PublicTariffs';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -53,6 +54,7 @@ const DEFAULT_ECONOMICS: Economics_Serialize = {
   priceEscalation: 0,
   powerChfKwMonth: 0,
   tariff: { type: 'flat' },
+  feedInTariff: 'flat',
 };
 
 /** Starting values of the high/low tariff (the user sets the real ones). */
@@ -73,7 +75,8 @@ const PEAK_LIMIT_KW = 10;
 type Consumption = ProjectSummary['consumption'];
 
 export function economicsOf(c: Consumption): Economics_Serialize {
-  return { ...DEFAULT_ECONOMICS, ...c.economics };
+  const { tariffSource, ...rest } = c.economics;
+  return { ...DEFAULT_ECONOMICS, ...rest, ...(tariffSource ? { tariffSource } : {}) };
 }
 
 export function batteryOf(c: Consumption): Battery_Serialize | null {
@@ -632,13 +635,14 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
   );
 }
 
-type NumberKey = Exclude<keyof Economics_Serialize, 'tariff'>;
+type NumberKey = Exclude<keyof Economics_Serialize, 'tariff' | 'feedInTariff' | 'tariffSource'>;
 
 function EconomicsPanel({ consumption }: { consumption: Consumption }) {
   const { t, i18n } = useTranslation();
   const e = economicsOf(consumption);
   const tariff = e.tariff;
   const curve = consumption.priceCurve ?? null;
+  const feedInCurve = consumption.feedInCurve ?? null;
   const fmt = (v: number, digits = 3) =>
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
   const set = async (p: Partial<Economics_Serialize>) =>
@@ -647,6 +651,14 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
     try {
       const c = await unwrap(api.readPriceCurve(null));
       if (c) await runCommand('apply', { type: 'SetPriceCurve', curve: c });
+    } catch (err) {
+      report(err);
+    }
+  };
+  const importFeedIn = async () => {
+    try {
+      const c = await unwrap(api.readPriceCurve(null));
+      if (c) await runCommand('apply', { type: 'SetFeedInCurve', curve: c });
     } catch (err) {
       report(err);
     }
@@ -663,7 +675,15 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
       min={0}
       max={max}
       value={e[key] * scale}
-      onCommit={(v) => (v === null ? Promise.resolve(false) : set({ [key]: v / scale }))}
+      onCommit={(v) =>
+        v === null
+          ? Promise.resolve(false)
+          : // A price typed in replaces the one taken from a public tariff.
+            set({
+              [key]: v / scale,
+              ...(key === 'purchaseChfKwh' ? { tariffSource: undefined } : {}),
+            })
+      }
     />
   );
   return (
@@ -767,6 +787,50 @@ function EconomicsPanel({ consumption }: { consumption: Consumption }) {
               </Button>
             )}
           </div>
+        </>
+      )}
+      <PublicTariffs economics={e} profile={consumption.profile} />
+      <h3 className="panel-subtitle">{t('consumption.feedInTariff')}</h3>
+      <div className="form-grid">
+        <Select
+          label={t('consumption.feedInMode')}
+          value={e.feedInTariff}
+          options={[
+            { value: 'flat', label: t('consumption.feedInFlat') },
+            { value: 'hourly', label: t('consumption.feedInHourly') },
+          ]}
+          onChange={(v) => void set({ feedInTariff: v === 'hourly' ? 'hourly' : 'flat' })}
+        />
+      </div>
+      {e.feedInTariff === 'hourly' && (
+        <>
+          {feedInCurve ? (
+            <table className="library__table result-table">
+              <tbody>
+                <Row label={t('consumption.source')} value={feedInCurve.source} />
+                <Row
+                  label={t('consumption.priceRange')}
+                  value={`${fmt(feedInCurve.minChfKwh)} / ${fmt(feedInCurve.meanChfKwh)} / ${fmt(feedInCurve.maxChfKwh)} CHF/kWh`}
+                />
+              </tbody>
+            </table>
+          ) : (
+            <p className="panel-hint">{t('consumption.noFeedInCurve')}</p>
+          )}
+          <div className="library__actions">
+            <Button variant="secondary" onClick={() => void importFeedIn()}>
+              {t('consumption.importFeedIn')}
+            </Button>
+            {feedInCurve && (
+              <Button
+                variant="secondary"
+                onClick={() => void runCommand('apply', { type: 'SetFeedInCurve', curve: null })}
+              >
+                {t('consumption.removeFeedIn')}
+              </Button>
+            )}
+          </div>
+          <p className="panel-hint">{t('consumption.feedInHint')}</p>
         </>
       )}
       <QuoteInvestmentButton economics={e} battery={batteryOf(consumption)} />

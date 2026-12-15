@@ -222,6 +222,12 @@
     },
     "assumptions": {
       "invalid": "Valeur invalide des hypothèses de simulation : {field}."
+    },
+    "tariff": {
+      "none": "Aucun tarif trouvé pour ce lieu."
+    },
+    "optimizers": {
+      "noStrings": "Les optimiseurs se posent sur les strings : faites d’abord le raccordement."
     }
   },
   "hud": {
@@ -1065,7 +1071,8 @@
       "noWiring": "Le projet PV*SOL n’a pas de plan de câblage 3D : onduleurs et strings à refaire.",
       "chooseMounting": "Choisissez un système de montage pour chaque champ (PV*SOL ne le décrit pas) : la statique et la liste de matériel en dépendent.",
       "surroundingsSkipped": "Le modèle de surface PV*SOL n’a pas pu être repris (carte au format inattendu).",
-      "unusedFormations": "{count} formation(s) de rangées ({modules} modules) ignorée(s) : elles ne font partie d’aucun champ de la configuration PV*SOL (non simulées par PV*SOL)."
+      "unusedFormations": "{count} formation(s) de rangées ({modules} modules) ignorée(s) : elles ne font partie d’aucun champ de la configuration PV*SOL (non simulées par PV*SOL).",
+      "losses": "Pertes reprises de PV*SOL dans les hypothèses du projet : albédo {albedo}, salissure {soiling} % (avec l’écart de spectre), mismatch {mismatch} % (avec les diodes). Les pertes câbles restent calculées depuis le câblage."
     },
     "compare": {
       "peakPower": "Puissance crête",
@@ -1347,7 +1354,57 @@
     "sizeBest": "Meilleure valeur actuelle nette : {modules} modules (en surbrillance). « Choisir » reprend aussi son prix.",
     "sizeNoneProfitable": "Aucune taille n’est rentable sur la durée de l’étude avec ces tarifs.",
     "sizeNoPrices": "Pas de prix : importez le fichier de prix (Chiffrage) avec cette batterie pour classer les tailles par valeur actuelle nette.",
-    "sizePrice": "Prix installé {chf} CHF (fichier de prix, HT)"
+    "sizePrice": "Prix installé {chf} CHF (fichier de prix, HT)",
+    "publicTariffs": {
+      "title": "Tarifs publics",
+      "elcom": "Tarif réglementé de la commune (ElCom)",
+      "elcomFor": "{name} ({canton}), n° OFS {bfs}",
+      "year": "Année",
+      "category": "Catégorie",
+      "operator": "Gestionnaire de réseau",
+      "product": "Produit",
+      "standard": "standard",
+      "cheapest": "le moins cher",
+      "total": "Total",
+      "energy": "Énergie",
+      "grid": "Réseau",
+      "charges": "Redevances",
+      "aidFee": "Supplément",
+      "parts": "Total ElCom {total}, dont comptage et frais fixes {fixed} · par kWh : énergie {energy}, réseau {grid}, redevances {charges}, supplément {aidFee}",
+      "apply": "Reprendre",
+      "elcomHint": "Le prix affiché est la part payée à chaque kWh (énergie, réseau, redevances communales et supplément fédéral, en ct./kWh hors TVA) : c’est ce qu’économise chaque kWh autoconsommé. Le total ElCom y ajoute le comptage et les frais fixes d’un client type de la catégorie. « Reprendre » en fait le prix d’achat unique du projet.",
+      "dynamic": "Tarif dynamique",
+      "groupeE": "Groupe E Vario",
+      "ekz": "EKZ Dynamisch",
+      "dynamicHint": "Charge les 365 derniers jours au quart d’heure (énergie et réseau, hors taxes et TVA), moyennés par heure, comme courbe d’achat du projet.",
+      "source": "Provenance du prix d’achat : {source}",
+      "loading": "Chargement…",
+      "categories": {
+        "H1": "H1 — 1 600 kWh/an, 2 pièces, cuisinière",
+        "H2": "H2 — 2 500 kWh/an, 4 pièces, cuisinière",
+        "H3": "H3 — 4 500 kWh/an, 4 pièces, cuisinière et chauffe-eau",
+        "H4": "H4 — 4 500 kWh/an, 5 pièces, cuisinière et sèche-linge",
+        "H5": "H5 — 7 500 kWh/an, maison, chauffe-eau et sèche-linge",
+        "H6": "H6 — 25 000 kWh/an, maison, chauffage électrique",
+        "H7": "H7 — 13 000 kWh/an, maison, pompe à chaleur",
+        "H8": "H8 — 7 500 kWh/an, grand appartement",
+        "C1": "C1 — 8 000 kWh/an, très petite entreprise",
+        "C2": "C2 — 30 000 kWh/an, petite entreprise",
+        "C3": "C3 — 150 000 kWh/an, moyenne entreprise",
+        "C4": "C4 — 500 000 kWh/an, grande entreprise, basse tension",
+        "C5": "C5 — 500 000 kWh/an, grande entreprise, moyenne tension",
+        "C6": "C6 — 1,5 GWh/an, moyenne tension",
+        "C7": "C7 — 7,5 GWh/an, moyenne tension"
+      }
+    },
+    "feedInTariff": "Tarif de reprise",
+    "feedInMode": "Mode de reprise",
+    "feedInFlat": "Prix unique",
+    "feedInHourly": "Courbe horaire (importée)",
+    "noFeedInCurve": "Pas encore de courbe de reprise : importez-la (CSV, comme la courbe d’achat). En attendant, le prix unique compte.",
+    "importFeedIn": "Importer une courbe de reprise",
+    "removeFeedIn": "Retirer la courbe de reprise",
+    "feedInHint": "La reprise est comptée heure par heure, et la batterie optimisée sur la facture en tient compte."
   },
   "drone": {
     "title": "Modèle 3D du drone",
@@ -1700,9 +1757,24 @@
       "cheapest": "Le moins cher (achat + 1500 CHF par onduleur pour la pose et le câblage).",
       "toSimulation": "Reprendre dans la simulation",
       "inSimulation": "Déjà dans la simulation",
-      "hint": "Chaînes et longueurs de câbles sont estimées comme dans le classeur. Choisis la structure dans le panneau « Projet ↔ fichier de prix ».",
+      "hint": "Chaînes et longueurs de câbles sont estimées comme dans le classeur. Choisis la structure (une par champ s'il y en a plusieurs) dans le panneau « Projet ↔ fichier de prix ».",
       "moduleItem": "Modules (offre rapide)",
-      "structureItem": "Structure (offre rapide)"
+      "structureItem": "Structure (offre rapide)",
+      "battery": "Batterie",
+      "batteryKwh": "Capacité de batterie (kWh, 0 = sans)",
+      "coupling": "Couplage",
+      "couplingAuto": "Le moins cher",
+      "couplingAc": "AC (onduleur de batterie)",
+      "couplingDc": "DC (onduleur hybride)",
+      "batteryProduct": "Batterie du fichier de prix",
+      "anyBattery": "La moins chère qui convient",
+      "setBattery": "+ {packs} × {name} = {kwh} kWh, {coupling}",
+      "batteryChosen": "Batterie : {packs} × {name} = {kwh} kWh, couplage {coupling}, {kw} kW, achat {cost} CHF (BMS et taxe INOBAT compris).",
+      "noBattery": "Aucune batterie du fichier de prix ne convient à ces choix (en DC il faut un onduleur hybride de la même famille assez puissant).",
+      "ac": "AC",
+      "dc": "DC",
+      "batteryHint": "En DC, la batterie se branche sur des onduleurs hybrides de la même famille (Solinteg : Dyness ou Pylontech) dont la puissance hybride couvre celle de la batterie (0,5 C si le fichier n'en donne pas). En AC, elle a son propre onduleur. Remplace la batterie de l'étude de consommation dans le chiffrage.",
+      "fieldStructure": "Structure du champ {label}"
     }
   },
   "quick": {
@@ -2159,5 +2231,40 @@
       "lowLightA": "Faible éclairement (a)",
       "defaultInverterEfficiency": "Rendement de l'onduleur générique"
     }
+  },
+  "optimizers": {
+    "noStrings": "Les optimiseurs se posent sur les strings : faites d’abord le raccordement.",
+    "title": "Optimiseurs contre l’ombrage",
+    "optimizer": "Optimiseur",
+    "value": "Valeur du kWh",
+    "unitPrice": "Prix posé par optimiseur",
+    "auto": "auto",
+    "fromWorkbook": "fichier de prix",
+    "run": "Étudier les optimiseurs",
+    "running": "Simulation…",
+    "remove": "Retirer les optimiseurs",
+    "shading": "Ombrage proche {near} % ; {shaded} module(s) sur {modules} perdent au moins 5 % de leur rayonnement.",
+    "worthALook": "Assez d’ombrage pour que des optimiseurs vaillent la peine d’être comparés.",
+    "littleShading": "Peu d’ombrage : les optimiseurs rapportent peu.",
+    "count": "{n, plural, one {# optimiseur} other {# optimiseurs}}",
+    "gain": "{kwh} kWh/an ({pct} %) · {chf} CHF/an",
+    "fit": "Poser",
+    "scope": {
+      "shaded": "Modules ombragés seulement",
+      "all": "Tous les modules"
+    },
+    "valueSource": {
+      "given": "kWh compté à {value} CHF (saisi).",
+      "consumption": "kWh compté à {value} CHF (étude de consommation : facture économisée et reprise).",
+      "feedIn": "kWh compté à {value} CHF (prix de reprise : pas de profil de consommation).",
+      "purchase": "kWh compté à {value} CHF (prix d’achat).",
+      "none": "Aucun tarif saisi : le gain n’est pas chiffré (étape Consommation)."
+    },
+    "pricedWorkbook": "Prix : le devis avec les optimiseurs moins le devis sans (fichier de prix, pose comprise).",
+    "pricedTyped": "Prix : nombre d’optimiseurs × prix saisi.",
+    "noPrice": "Pas de prix : optimiseur absent du fichier de prix ; saisissez un prix par optimiseur.",
+    "hint": "Simulation complète de l’année avec chaque module optimisé à son propre point de puissance maximale (pertes de conversion de l’optimiseur comprises). « Poser » met l’optimiseur sur les strings (une seule annulation).",
+    "proposal": "Ombrage proche {pct} % de la production : comparez des optimiseurs ci-dessous.",
+    "money": "Prix {price} CHF HT · retour {payback} ans · VAN {npv} CHF"
   }
 }

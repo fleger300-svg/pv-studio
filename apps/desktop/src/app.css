@@ -2076,3 +2076,78 @@ body,
   color: var(--color-text-muted);
   opacity: 0.7;
 }
+
+/* Public tariffs (ElCom, Groupe E, EKZ) */
+.public-tariffs__offers {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.public-tariffs__offer {
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+.public-tariffs__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.public-tariffs__head > span {
+  flex: 1 1 8rem;
+}
+.public-tariffs__total {
+  white-space: nowrap;
+}
+.public-tariffs__parts {
+  font-size: 0.8rem;
+  opacity: 0.75;
+  margin-top: 0.2rem;
+}
+.public-tariffs__source {
+  font-style: italic;
+}
+
+/* Optimizers against shading */
+.optimizers {
+  margin-top: 0.75rem;
+}
+.optimizers > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.optimizers__offers {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.optimizers__offer {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+.optimizers__offer--best {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+.optimizers__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.optimizers__head > strong {
+  flex: 1 1 8rem;
+}
+.optimizers__money {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.optimizers__proposal {
+  font-weight: 600;
+}

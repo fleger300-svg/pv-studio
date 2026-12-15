@@ -47,7 +47,7 @@ pub struct BillInputs<'a> {
     /// Purchase price [CHF/kWh].
     pub prices: &'a [f64],
     /// Feed-in remuneration [CHF/kWh].
-    pub feed_in_chf_kwh: f64,
+    pub feed_in: &'a [f64],
     /// Power tariff on each month's highest draw [CHF/kW/month] (0: none).
     pub power_chf_kw_month: f64,
     /// Steps per hour (1 or 4).
@@ -156,7 +156,7 @@ fn month(inp: &BillInputs, b: &Battery, start: usize, end: usize) -> Option<Vec<
         let net = load - pv;
         let (surplus, deficit) = ((-net).max(0.0), net.max(0.0));
         let buy = price(i);
-        let sell = inp.feed_in_chf_kwh.min(buy);
+        let sell = inp.feed_in.get(start + i).copied().unwrap_or(0.0).min(buy);
         q[l.ch(i)] = THROUGHPUT_CHF_KWH;
         q[l.dis(i)] = THROUGHPUT_CHF_KWH;
         q[l.soc(i)] = -HOLD_CHF_KWH;
@@ -288,7 +288,7 @@ mod tests {
         let (pv, load) = site();
         let prices = vec![0.25; pv.len()];
         let started = std::time::Instant::now();
-        let base = simulate(&pv, &load, None, &prices, 0.08, 20.0);
+        let base = simulate(&pv, &load, None, &prices, &vec![0.08; pv.len()], 20.0);
         assert_eq!(base.step_min, 15);
         // 20 kW peak seen at the quarter hour (an hourly step would show 11 kW).
         assert!(
@@ -297,7 +297,7 @@ mod tests {
             base.peak_grid_kw
         );
         let b = battery(20.0, 10.0);
-        let f = simulate(&pv, &load, Some(&b), &prices, 0.08, 20.0);
+        let f = simulate(&pv, &load, Some(&b), &prices, &vec![0.08; pv.len()], 20.0);
         let elapsed = started.elapsed();
         // Peak down to the base load plus what 10 kW cannot cover.
         assert!(f.peak_grid_kw <= 10.5, "{}", f.peak_grid_kw);

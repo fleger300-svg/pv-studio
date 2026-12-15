@@ -100,6 +100,8 @@ pub mod keys {
     pub const SITE_NO_SURVEY: &str = "errors.site.noSurvey";
     pub const SITE_NO_ROOF: &str = "errors.site.noRoof";
     pub const SITE_NOT_REGISTERED: &str = "errors.site.notRegistered";
+    pub const TARIFF_NONE: &str = "errors.tariff.none";
+    pub const OPTIMIZERS_NO_STRINGS: &str = "errors.optimizers.noStrings";
     pub const SITE_MODEL_UNREADABLE: &str = "errors.site.modelUnreadable";
     pub const SITE_MODEL_NOT_PLACED: &str = "errors.site.modelNotPlaced";
     /// Drone photogrammetry (pv-survey, external tools).
@@ -196,6 +198,8 @@ pub mod keys {
         SECRETS_FORMAT,
         SECRETS_UNAVAILABLE,
         SITE_NETWORK,
+        TARIFF_NONE,
+        OPTIMIZERS_NO_STRINGS,
         SITE_NO_LOCATION,
         SITE_NO_WEATHER,
         SITE_NO_BUILDING,
@@ -327,6 +331,10 @@ pub enum Command {
     },
     /// Sets (or removes) the imported hourly purchase prices.
     SetPriceCurve {
+        curve: Option<Box<crate::consumption::PriceCurve>>,
+    },
+    /// Sets (or removes) the imported hourly feed-in remuneration.
+    SetFeedInCurve {
         curve: Option<Box<crate::consumption::PriceCurve>>,
     },
     /// Replaces the quote settings.
@@ -557,6 +565,9 @@ impl Command {
             Command::SetPriceCurve { .. } => Command::SetPriceCurve {
                 curve: project.consumption.price_curve.clone().map(Box::new),
             },
+            Command::SetFeedInCurve { .. } => Command::SetFeedInCurve {
+                curve: project.consumption.feed_in_curve.clone().map(Box::new),
+            },
             Command::SetQuote { .. } => Command::SetQuote {
                 quote: Box::new(project.quote.clone()),
             },
@@ -638,6 +649,16 @@ impl Command {
                 let next = curve.as_deref().cloned();
                 Ok(consumption_changed(
                     &mut project.consumption.price_curve,
+                    next,
+                ))
+            }
+            Command::SetFeedInCurve { curve } => {
+                if let Some(c) = curve {
+                    crate::consumption::validate_price_curve(c)?;
+                }
+                let next = curve.as_deref().cloned();
+                Ok(consumption_changed(
+                    &mut project.consumption.feed_in_curve,
                     next,
                 ))
             }

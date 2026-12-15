@@ -35,7 +35,7 @@ pub(crate) fn client() -> Result<reqwest::Client, CommandError> {
 }
 
 /// Percent-encoding of a query value (RFC 3986 unreserved characters kept).
-fn encode(s: &str) -> String {
+pub(crate) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {

@@ -163,6 +163,18 @@ pub enum PurchaseTariff {
     Hourly,
 }
 
+/// How the feed-in remuneration varies over the year.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FeedInTariff {
+    /// `feed_in_chf_kwh` at every hour.
+    #[default]
+    Flat,
+    /// The project's imported feed-in curve (`Consumption::feed_in_curve`), e.g. a
+    /// remuneration indexed on the market price; `feed_in_chf_kwh` while none is imported.
+    Hourly,
+}
+
 /// An hourly purchase price curve (e.g. spot prices with the grid charges), 8760 values.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -246,6 +258,13 @@ pub struct Economics {
     pub power_chf_kw_month: f64,
     /// How the purchase price varies (flat by default).
     pub tariff: PurchaseTariff,
+    /// How the feed-in remuneration varies (flat by default).
+    pub feed_in_tariff: FeedInTariff,
+    /// Where the purchase price comes from (e.g. the ElCom tariff of the municipality), for
+    /// the record; `None` when typed in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub tariff_source: Option<String>,
 }
 
 impl Default for Economics {
@@ -264,6 +283,8 @@ impl Default for Economics {
             price_escalation: 0.0,
             power_chf_kw_month: 0.0,
             tariff: PurchaseTariff::Flat,
+            feed_in_tariff: FeedInTariff::Flat,
+            tariff_source: None,
         }
     }
 }
@@ -284,6 +305,7 @@ impl Economics {
             && (0.0..0.5).contains(&self.discount_rate)
             && (0.0..0.1).contains(&self.degradation)
             && (-0.2..0.2).contains(&self.price_escalation)
+            && self.tariff_source.as_ref().is_none_or(|t| t.len() <= 300)
             && match self.tariff {
                 PurchaseTariff::Flat | PurchaseTariff::Hourly => true,
                 PurchaseTariff::TimeOfUse {
@@ -314,6 +336,9 @@ pub struct Consumption {
     /// Imported hourly purchase prices (used by the `Hourly` tariff).
     #[specta(optional)]
     pub price_curve: Option<PriceCurve>,
+    /// Imported hourly feed-in remuneration (used by the `Hourly` feed-in tariff).
+    #[specta(optional)]
+    pub feed_in_curve: Option<PriceCurve>,
 }
 
 /// Validation of the parts, for the commands that replace one of them.
@@ -404,6 +429,8 @@ pub struct ConsumptionSummary {
     pub economics: Economics,
     #[specta(optional)]
     pub price_curve: Option<PriceCurveSummary>,
+    #[specta(optional)]
+    pub feed_in_curve: Option<PriceCurveSummary>,
 }
 
 impl From<&Consumption> for ConsumptionSummary {
@@ -413,6 +440,7 @@ impl From<&Consumption> for ConsumptionSummary {
             battery: c.battery.clone(),
             economics: c.economics.clone(),
             price_curve: c.price_curve.as_ref().map(PriceCurveSummary::from),
+            feed_in_curve: c.feed_in_curve.as_ref().map(PriceCurveSummary::from),
         }
     }
 }

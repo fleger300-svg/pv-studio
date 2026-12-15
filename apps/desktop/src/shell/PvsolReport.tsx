@@ -11,6 +11,25 @@ function format(value: number, unit: string, lang: string): string {
   });
 }
 
+/** Note parameters with their decimal numbers (« 0.20 ») written in the UI language. */
+function localParams(params: Partial<Record<string, string>>, lang: string) {
+  return Object.fromEntries(
+    Object.entries(params).map(([k, v]) => {
+      const m = v === undefined ? null : /^-?\d+\.(\d+)$/.exec(v);
+      const digits = m?.[1]?.length ?? 0;
+      return [
+        k,
+        m
+          ? Number(v).toLocaleString(lang, {
+              minimumFractionDigits: digits,
+              maximumFractionDigits: digits,
+            })
+          : v,
+      ];
+    }),
+  );
+}
+
 /** Gap of PV Studio vs PV*SOL: relative for quantities, in points for percentages. */
 function gap(row: ComparisonRow, lang: string): string {
   if (row.unit === '%') {
@@ -45,7 +64,7 @@ export function PvsolReport() {
         ) : (
           <ul className="pvsol-report__notes">
             {report.notes.map((n, i) => (
-              <li key={i}>{t(n.key, n.params)}</li>
+              <li key={i}>{t(n.key, localParams(n.params, lang))}</li>
             ))}
           </ul>
         )}

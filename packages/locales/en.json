@@ -222,6 +222,12 @@
     },
     "assumptions": {
       "invalid": "Invalid simulation assumption: {field}."
+    },
+    "tariff": {
+      "none": "No tariff found for this place."
+    },
+    "optimizers": {
+      "noStrings": "Optimizers go on the strings: do the wiring first."
     }
   },
   "hud": {
@@ -1065,7 +1071,8 @@
       "noWiring": "The PV*SOL project has no 3-D wiring plan: inverters and strings to be redone.",
       "chooseMounting": "Choose a mounting system for each array (PV*SOL does not describe it): the statics and the bill of materials depend on it.",
       "surroundingsSkipped": "PV*SOL’s surface model could not be carried over (unexpected map layout).",
-      "unusedFormations": "{count} row formation(s) ({modules} modules) ignored: they belong to no module area of the PV*SOL configuration (not simulated by PV*SOL)."
+      "unusedFormations": "{count} row formation(s) ({modules} modules) ignored: they belong to no module area of the PV*SOL configuration (not simulated by PV*SOL).",
+      "losses": "Losses taken from PV*SOL into the project's assumptions: albedo {albedo}, soiling {soiling} % (with the spectral loss), mismatch {mismatch} % (with the diodes). Cable losses stay computed from the cabling."
     },
     "compare": {
       "peakPower": "Peak power",
@@ -1347,7 +1354,57 @@
     "sizeBest": "Best net present value: {modules} modules (highlighted). « Choose » also takes its price.",
     "sizeNoneProfitable": "No size pays back over the study period at these tariffs.",
     "sizeNoPrices": "No price: import the pricing workbook (Quote) with this battery to rank the sizes by net present value.",
-    "sizePrice": "Installed price {chf} CHF (pricing workbook, excl. VAT)"
+    "sizePrice": "Installed price {chf} CHF (pricing workbook, excl. VAT)",
+    "publicTariffs": {
+      "title": "Public tariffs",
+      "elcom": "Regulated tariff of the municipality (ElCom)",
+      "elcomFor": "{name} ({canton}), BFS no. {bfs}",
+      "year": "Year",
+      "category": "Category",
+      "operator": "Grid operator",
+      "product": "Product",
+      "standard": "standard",
+      "cheapest": "cheapest",
+      "total": "Total",
+      "energy": "Energy",
+      "grid": "Grid",
+      "charges": "Charges",
+      "aidFee": "Surcharge",
+      "parts": "ElCom total {total}, of which metering and fixed costs {fixed} · per kWh: energy {energy}, grid {grid}, charges {charges}, surcharge {aidFee}",
+      "apply": "Use",
+      "elcomHint": "The price shown is the part paid per kWh (energy, grid, municipal charges and the federal surcharge, in Rp./kWh without VAT): what each self-consumed kWh saves. The ElCom total adds the metering and fixed costs of a typical customer of the category. “Use” makes it the project’s flat purchase price.",
+      "dynamic": "Dynamic tariff",
+      "groupeE": "Groupe E Vario",
+      "ekz": "EKZ Dynamisch",
+      "dynamicHint": "Loads the last 365 days of 15-minute prices (energy and grid, without charges and VAT), averaged per hour, as the project’s purchase curve.",
+      "source": "Purchase price from: {source}",
+      "loading": "Loading…",
+      "categories": {
+        "H1": "H1 — 1,600 kWh/yr, 2 rooms, electric cooker",
+        "H2": "H2 — 2,500 kWh/yr, 4 rooms, electric cooker",
+        "H3": "H3 — 4,500 kWh/yr, 4 rooms, cooker and water heater",
+        "H4": "H4 — 4,500 kWh/yr, 5 rooms, cooker and dryer",
+        "H5": "H5 — 7,500 kWh/yr, house, water heater and dryer",
+        "H6": "H6 — 25,000 kWh/yr, house, electric heating",
+        "H7": "H7 — 13,000 kWh/yr, house, heat pump",
+        "H8": "H8 — 7,500 kWh/yr, large flat",
+        "C1": "C1 — 8,000 kWh/yr, very small business",
+        "C2": "C2 — 30,000 kWh/yr, small business",
+        "C3": "C3 — 150,000 kWh/yr, medium business",
+        "C4": "C4 — 500,000 kWh/yr, large business, low voltage",
+        "C5": "C5 — 500,000 kWh/yr, large business, medium voltage",
+        "C6": "C6 — 1.5 GWh/yr, medium voltage",
+        "C7": "C7 — 7.5 GWh/yr, medium voltage"
+      }
+    },
+    "feedInTariff": "Feed-in tariff",
+    "feedInMode": "Feed-in pricing",
+    "feedInFlat": "Flat price",
+    "feedInHourly": "Hourly curve (imported)",
+    "noFeedInCurve": "No feed-in curve yet: import one (CSV, like the purchase curve). Until then, the flat price counts.",
+    "importFeedIn": "Import a feed-in curve",
+    "removeFeedIn": "Remove the feed-in curve",
+    "feedInHint": "Feed-in is paid hour by hour, and the battery optimised on the bill takes it into account."
   },
   "drone": {
     "title": "Drone 3-D model",
@@ -1700,9 +1757,24 @@
       "cheapest": "The cheapest (purchase + 1500 CHF per inverter for mounting and wiring).",
       "toSimulation": "Use in the simulation",
       "inSimulation": "Already in the simulation",
-      "hint": "Strings and cable lengths are estimated as in the workbook. Pick the structure in the « Design ↔ workbook » panel.",
+      "hint": "Strings and cable lengths are estimated as in the workbook. Pick the structure (one per field when there are several) in the « Design ↔ workbook » panel.",
       "moduleItem": "Modules (quick offer)",
-      "structureItem": "Structure (quick offer)"
+      "structureItem": "Structure (quick offer)",
+      "battery": "Battery",
+      "batteryKwh": "Battery capacity (kWh, 0 = none)",
+      "coupling": "Coupling",
+      "couplingAuto": "The cheaper",
+      "couplingAc": "AC (battery inverter)",
+      "couplingDc": "DC (hybrid inverter)",
+      "batteryProduct": "Battery from the pricing file",
+      "anyBattery": "The cheapest that fits",
+      "setBattery": "+ {packs} × {name} = {kwh} kWh, {coupling}",
+      "batteryChosen": "Battery: {packs} × {name} = {kwh} kWh, {coupling} coupled, {kw} kW, purchase {cost} CHF (BMS and INOBAT fee included).",
+      "noBattery": "No battery of the pricing file fits these choices (DC needs a hybrid inverter of the same family with enough power).",
+      "ac": "AC",
+      "dc": "DC",
+      "batteryHint": "DC: the battery goes on hybrid inverters of the same family (Solinteg: Dyness or Pylontech) whose hybrid power covers the battery's (0.5 C when the file gives none). AC: it has its own inverter. Replaces the consumption study's battery in the quote.",
+      "fieldStructure": "Structure of field {label}"
     }
   },
   "quick": {
@@ -2159,5 +2231,40 @@
       "lowLightA": "Low light (a)",
       "defaultInverterEfficiency": "Efficiency of the generic inverter"
     }
+  },
+  "optimizers": {
+    "noStrings": "Optimizers go on the strings: do the wiring first.",
+    "title": "Optimizers against shading",
+    "optimizer": "Optimizer",
+    "value": "Value of a kWh",
+    "unitPrice": "Installed price per optimizer",
+    "auto": "auto",
+    "fromWorkbook": "pricing file",
+    "run": "Study optimizers",
+    "running": "Simulating…",
+    "remove": "Remove the optimizers",
+    "shading": "Near shading {near} %; {shaded} of {modules} module(s) lose at least 5 % of their irradiation.",
+    "worthALook": "Enough shading for optimizers to be worth comparing.",
+    "littleShading": "Little shading: optimizers bring little.",
+    "count": "{n, plural, one {# optimizer} other {# optimizers}}",
+    "gain": "{kwh} kWh/yr ({pct} %) · {chf} CHF/yr",
+    "fit": "Fit",
+    "scope": {
+      "shaded": "Shaded modules only",
+      "all": "All modules"
+    },
+    "valueSource": {
+      "given": "kWh valued at {value} CHF (typed in).",
+      "consumption": "kWh valued at {value} CHF (consumption study: bill saved and feed-in).",
+      "feedIn": "kWh valued at {value} CHF (feed-in price: no load profile).",
+      "purchase": "kWh valued at {value} CHF (purchase price).",
+      "none": "No tariff entered: the gain is not valued (Consumption step)."
+    },
+    "pricedWorkbook": "Price: the quote with the optimizers minus the quote without (pricing file, installation included).",
+    "pricedTyped": "Price: number of optimizers × the price typed in.",
+    "noPrice": "No price: optimizer not in the pricing file; type a price per optimizer.",
+    "hint": "Full-year simulation with each optimised module at its own maximum power point (optimizer conversion losses included). “Fit” puts the optimizer on the strings (one undo step).",
+    "proposal": "Near shading {pct} % of the yield: compare optimizers below.",
+    "money": "Price {price} CHF excl. VAT · payback {payback} years · NPV {npv} CHF"
   }
 }

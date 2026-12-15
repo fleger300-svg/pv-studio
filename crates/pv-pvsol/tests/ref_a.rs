@@ -176,6 +176,7 @@ fn imports_project_a() {
         keys,
         [
             "pvsol.note.chooseMounting",
+            "pvsol.note.losses",
             "pvsol.note.noWeather",
             "pvsol.note.objectsImported",
             "pvsol.note.objectsSkipped"
@@ -183,6 +184,13 @@ fn imports_project_a() {
         "{:?}",
         out.notes
     );
+    // PV*SOL's input losses are the project's assumptions: soiling 2 % with 1 % spectral,
+    // mismatch 2 % with 0.5 % in the diodes; the cables stay computed.
+    let a = &p.assumptions;
+    assert!(close(a.soiling_loss, 1.0 - 0.98 * 0.99, 1e-12));
+    assert!(close(a.mismatch_loss, 1.0 - 0.98 * 0.995, 1e-12));
+    assert!(close(a.albedo, 0.2, 1e-12));
+    assert!(a.computed_cables);
     // DC/AC ratios of PV*SOL's report: 107.8 % and 122.5 %.
     for (unit, expected) in p.wiring.inverters.iter().zip([1.078, 1.225]) {
         let modules: usize = p

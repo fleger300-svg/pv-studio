@@ -18,7 +18,13 @@ const THROUGHPUT_CHF_KWH: f64 = 1e-6;
 
 /// State of charge [kWh] at the end of each hour.
 #[must_use]
-pub fn schedule(pv: &[f64], load: &[f64], b: &Battery, prices: &[f64], feed_in: f64) -> Vec<f64> {
+pub fn schedule(
+    pv: &[f64],
+    load: &[f64],
+    b: &Battery,
+    prices: &[f64],
+    feed_in: &[f64],
+) -> Vec<f64> {
     let hours = pv.len().min(load.len()).min(prices.len());
     let eta = b.round_trip_efficiency.sqrt();
     let floor = b.min_soc * b.capacity_kwh;
@@ -34,6 +40,7 @@ pub fn schedule(pv: &[f64], load: &[f64], b: &Battery, prices: &[f64], feed_in: 
     let mut choice = vec![0u8; hours * (LEVELS + 1)];
     for h in (0..hours).rev() {
         let (p, l, c) = (pv[h].max(0.0), load[h].max(0.0), prices[h]);
+        let sell = feed_in.get(h).copied().unwrap_or(0.0);
         let direct = p.min(l);
         let (surplus, deficit) = (p - direct, l - direct);
         // Discharge steps within the power and the deficit: e_out = Δ · η.
@@ -52,7 +59,7 @@ pub fn schedule(pv: &[f64], load: &[f64], b: &Battery, prices: &[f64], feed_in: 
                 let from_pv = e_in.min(surplus);
                 let bought = deficit - e_out + (e_in - from_pv);
                 let fed = surplus - from_pv;
-                let cost = bought * c - fed * feed_in + (e_in + e_out) * THROUGHPUT_CHF_KWH + later;
+                let cost = bought * c - fed * sell + (e_in + e_out) * THROUGHPUT_CHF_KWH + later;
                 if cost < best.0 {
                     best = (cost, j);
                 }

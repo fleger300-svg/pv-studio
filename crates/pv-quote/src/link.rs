@@ -8,7 +8,7 @@ use pv_model::{ComponentId, ComponentSpec, ModuleState, Project};
 
 use crate::catalog::{best_match, Catalog, Category};
 use crate::engine::{DesignItem, InverterUse, QuoteInput};
-use crate::quick::{quick_sizing, MODULE_PICK, STRUCTURE_PICK};
+use crate::quick::{quick_sizing, BATTERY_PICK, MODULE_PICK, STRUCTURE_PICK};
 
 fn label(project: &Project, id: ComponentId) -> String {
     project.component(id).map_or_else(
@@ -170,16 +170,40 @@ pub fn input_with_names(
             key: qs.module.clone(),
             picked: picks.contains_key(MODULE_PICK),
         });
-        let structure = picks
-            .get(STRUCTURE_PICK)
-            .filter(|k| catalog.get(Category::Structures, k).is_some());
-        input.structures.push(DesignItem {
-            pick: STRUCTURE_PICK.to_owned(),
-            label: format!("{} × {:.0} Wp", qs.modules, qs.module_wp),
-            quantity: f64::from(qs.modules),
-            key: structure.cloned(),
-            picked: structure.is_some(),
-        });
+        let structure_of = |pick: &str| {
+            picks
+                .get(pick)
+                .filter(|k| catalog.get(Category::Structures, k).is_some())
+        };
+        let common = structure_of(STRUCTURE_PICK);
+        if qs.per_field.len() > 1 {
+            // One structure per field (a flat roof and a pitched one are not built alike); a
+            // field without its own pick takes the common one.
+            for (i, (n, field)) in qs.per_field.iter().zip(&project.quick.arrays).enumerate() {
+                let pick = format!("{STRUCTURE_PICK}:{i}");
+                let own = structure_of(&pick);
+                let name = if field.name.trim().is_empty() {
+                    format!("#{}", i + 1)
+                } else {
+                    field.name.trim().to_owned()
+                };
+                input.structures.push(DesignItem {
+                    label: name,
+                    quantity: f64::from(*n),
+                    key: own.or(common).cloned(),
+                    picked: own.is_some() || common.is_some(),
+                    pick,
+                });
+            }
+        } else {
+            input.structures.push(DesignItem {
+                pick: STRUCTURE_PICK.to_owned(),
+                label: format!("{} × {:.0} Wp", qs.modules, qs.module_wp),
+                quantity: f64::from(qs.modules),
+                key: common.cloned(),
+                picked: common.is_some(),
+            });
+        }
         for (i, (key, n)) in qs.chosen.iter().enumerate() {
             input.inverters.push(DesignItem {
                 pick: format!("inverter:quick:{i}"),
@@ -189,7 +213,17 @@ pub fn input_with_names(
                 picked: qs.picked,
             });
         }
+        if let Some(b) = &qs.battery {
+            input.batteries.push(DesignItem {
+                pick: BATTERY_PICK.to_owned(),
+                label: b.key.split(" | ").next().unwrap_or(&b.key).to_owned(),
+                quantity: f64::from(b.packs),
+                key: Some(b.key.clone()),
+                picked: qs.battery_picked,
+            });
+        }
     }
+    let quick_battery = input.batteries.iter().any(|b| b.pick == BATTERY_PICK);
 
     // Inverters, per model, and each unit's strings and trackers.
     let w = &project.wiring;
@@ -277,8 +311,13 @@ pub fn input_with_names(
         });
     }
 
-    // Battery of the consumption study.
-    if let Some(b) = &project.consumption.battery {
+    // Battery of the consumption study (unless the quick offer sized one).
+    if let Some(b) = project
+        .consumption
+        .battery
+        .as_ref()
+        .filter(|_| !quick_battery)
+    {
         let (name, pick) = match b.component {
             Some(id) => (label(project, id), format!("battery:{id}")),
             None => (

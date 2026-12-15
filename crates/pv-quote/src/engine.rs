@@ -644,30 +644,9 @@ pub fn compute(input: &QuoteInput, q: &QuoteSettings, cat: &Catalog) -> Quote {
             .qty(bat.quantity, pr.as_ref().map_or(0.0, |p| p.price)),
         );
         if let Some(pr) = pr {
-            // BMS of the same brand sharing a model word, when the catalog lists one.
-            let words: Vec<String> = pr
-                .model
-                .to_lowercase()
-                .split(|c: char| !c.is_ascii_alphanumeric())
-                .filter(|w| w.len() > 2 && !["bms", "modul", "module", "battery"].contains(w))
-                .map(str::to_owned)
-                .collect();
-            let bms = cat
-                .products(Category::Bms)
-                .iter()
-                .filter(|x| x.brand() == pr.brand() && !x.key.to_lowercase().contains("ems"))
-                .max_by_key(|x| {
-                    words
-                        .iter()
-                        .filter(|w| x.key.to_lowercase().contains(w.as_str()))
-                        .count()
-                })
-                .filter(|x| {
-                    words
-                        .iter()
-                        .any(|w| x.key.to_lowercase().contains(w.as_str()))
-                })
-                .cloned();
+            // BMS of the same brand sharing a model word, one per stack, when the catalog
+            // lists one.
+            let bms = crate::catalog::bms_for(cat, &pr).cloned();
             if let Some(bms) = bms {
                 b.push(
                     Draft::new(
@@ -676,7 +655,7 @@ pub fn compute(input: &QuoteInput, q: &QuoteSettings, cat: &Catalog) -> Quote {
                         format!("BMS for {}", pr.model),
                     )
                     .product(Category::Bms, Some(&bms))
-                    .qty(1.0, bms.price),
+                    .qty(crate::catalog::bms_units(&pr, bat.quantity), bms.price),
                 );
             }
             bess_units.push((pr, bat.quantity));
@@ -685,13 +664,7 @@ pub fn compute(input: &QuoteInput, q: &QuoteSettings, cat: &Catalog) -> Quote {
     if !bess_units.is_empty() {
         let fee: f64 = bess_units
             .iter()
-            .map(|(p, n)| {
-                n * p
-                    .weight_kg
-                    .map_or(p.kwh.unwrap_or(0.0) * cat.params.inobat_chf_kwh, |w| {
-                        w * cat.params.inobat_chf_kg
-                    })
-            })
+            .map(|(p, n)| n * crate::catalog::inobat_fee(&cat.params, p))
             .sum();
         b.push(
             Draft::new("bess", "bess.inobat", "INOBAT recycling fee")

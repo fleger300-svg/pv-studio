@@ -12,6 +12,7 @@ mod layout;
 mod library;
 mod nibt;
 mod note;
+mod optimizers;
 mod pdf;
 mod production;
 mod pvsol;
@@ -21,6 +22,7 @@ mod roof_model;
 mod settings;
 mod site;
 mod state;
+mod tariffs;
 mod variants;
 mod wiring;
 
@@ -121,6 +123,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             consumption::load_curve_open,
             consumption::load_curve_options,
             consumption::read_price_curve,
+            tariffs::tariff_elcom,
+            tariffs::tariff_dynamic,
+            optimizers::optimizer_study,
+            optimizers::optimizers_apply,
             quote::quote_import_workbook,
             quote::quote_catalog_status,
             quote::quote_products,

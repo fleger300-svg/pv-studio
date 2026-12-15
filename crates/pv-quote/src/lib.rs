@@ -26,5 +26,8 @@ pub use engine::{
     SECTIONS,
 };
 pub use link::{input_from_project, input_with_names};
-pub use quick::{is_quick, quick_sizing, suggest, InverterSet, QuickSizing};
+pub use quick::{
+    is_quick, quick_sizing, suggest, suggest_with_battery, BatteryWish, InverterSet, QuickBattery,
+    QuickSizing,
+};
 pub use workbook::{CatalogImportReport, Cell, Sheets};

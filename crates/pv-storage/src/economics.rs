@@ -82,7 +82,7 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
         let escalation = (1.0 + e.price_escalation).powf(k);
         let savings =
             (energy_savings - y1.self_consumed_kwh() * (1.0 - output) * mean_price) * escalation;
-        let feed_in = y1.feed_in_kwh * output * e.feed_in_chf_kwh;
+        let feed_in = flows.feed_in_revenue_chf * output;
         let mut costs = e.maintenance_chf_year;
         if y == e.inverter_replacement_year {
             costs += e.inverter_replacement_chf;
@@ -117,7 +117,7 @@ pub fn study(flows: &Flows, battery: Option<&Battery>, e: &Economics) -> Economi
     EconomicReport {
         net_investment_chf: net_investment,
         bill_without_pv_chf: flows.load_cost_chf + power_without,
-        bill_with_pv_chf: flows.purchase_cost_chf + power_with - y1.feed_in_kwh * e.feed_in_chf_kwh,
+        bill_with_pv_chf: flows.purchase_cost_chf + power_with - flows.feed_in_revenue_chf,
         payback_years: payback,
         npv_chf: npv,
         lcoe_chf_kwh: if energy_pv > 0.0 {
@@ -158,6 +158,8 @@ mod tests {
             // At 0.30 CHF/kWh.
             purchase_cost_chf: 600.0,
             load_cost_chf: 1500.0,
+            // 7000 kWh at 0.10 CHF/kWh.
+            feed_in_revenue_chf: 700.0,
             step_min: 60,
         }
     }
@@ -176,7 +178,7 @@ mod tests {
             degradation: 0.0,
             price_escalation: 0.0,
             power_chf_kw_month: 0.0,
-            tariff: pv_model::PurchaseTariff::Flat,
+            ..Economics::default()
         }
     }
 
@@ -233,6 +235,7 @@ mod tests {
         let f = Flows {
             purchase_cost_chf: 20.0,
             load_cost_chf: 50.0,
+            feed_in_revenue_chf: 0.0,
             ..flows()
         };
         assert_eq!(study(&f, None, &e).payback_years, None);
