@@ -2088,7 +2088,8 @@
       "ballastTotal": "Total: {count, plural, one {# block} other {# blocks}}, {kg} kg",
       "layers": "Layers",
       "noCables": "No DC cables: place the inverter in the scene (Wiring tab) to draw the cables.",
-      "page": "Page {n}/{total}"
+      "page": "Page {n}/{total}",
+      "alignRoof": "Align on the roof (north turned)"
     },
     "inverter": "Inverter {n}: {model}",
     "inverterContinued": "Inverter {n}: {model} (continued)",

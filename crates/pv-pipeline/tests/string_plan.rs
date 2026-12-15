@@ -296,3 +296,62 @@ fn many_inverters_go_on_to_more_pages() {
         }
     }
 }
+
+/// « Align on the roof »: a roof turned 20° from south lies square on the sheet (module
+/// edges horizontal or vertical), the north arrow turns with it; north up otherwise.
+#[test]
+fn the_plan_turns_to_lie_square_with_the_roof() {
+    let mut p = ref_a_roof1();
+    for f in &mut p.roof_faces {
+        f.azimuth_deg = 200.0;
+    }
+    let skew = |align_roof: bool| {
+        let plan = string_plan(
+            &p,
+            &PlanTitle {
+                align_roof,
+                ..PlanTitle::default()
+            },
+        );
+        if let (true, Ok(out)) = (align_roof, std::env::var("PV_DUMP_TURNED")) {
+            std::fs::write(out, serde_json::to_string(&plan).unwrap()).unwrap();
+        }
+        let module = plan
+            .items
+            .iter()
+            .find_map(|i| match i {
+                PlanItem::Poly {
+                    layer: l, points, ..
+                } if l == layer::UNUSED || l == layer::STRING_COLOR => Some(points.clone()),
+                _ => None,
+            })
+            .expect("a module drawn");
+        let (a, b) = (module[0], module[1]);
+        let deg = (b[1] - a[1])
+            .atan2(b[0] - a[0])
+            .to_degrees()
+            .rem_euclid(90.0);
+        let module_skew = deg.min(90.0 - deg);
+        let arrow = plan
+            .items
+            .iter()
+            .find_map(|i| match i {
+                PlanItem::Poly {
+                    layer: l, points, ..
+                } if l == layer::NORTH => Some(points.clone()),
+                _ => None,
+            })
+            .expect("north arrow");
+        // Tip to the notch: straight up when north is up.
+        let arrow_deg = (arrow[0][0] - arrow[2][0])
+            .atan2(arrow[2][1] - arrow[0][1])
+            .to_degrees();
+        (module_skew, arrow_deg)
+    };
+    let (m, a) = skew(false);
+    assert!((m - 20.0).abs() < 0.5, "north up: modules 20° off ({m})");
+    assert!(a.abs() < 1e-6);
+    let (m, a) = skew(true);
+    assert!(m < 0.5, "aligned: modules square ({m})");
+    assert!((a.abs() - 20.0).abs() < 0.5, "arrow turned 20° ({a})");
+}

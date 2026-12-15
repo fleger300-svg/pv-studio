@@ -208,6 +208,9 @@ pub struct PlanTitle {
     /// Revision index (`A`, `B`, â€¦).
     pub index: String,
     pub description: String,
+    /// Turn the plan so the main roof lies square on the sheet (the north arrow turns
+    /// with it); otherwise north up.
+    pub align_roof: bool,
 }
 
 pub(crate) struct Pen {
@@ -510,10 +513,12 @@ pub(crate) struct Base {
     pub module_short_m: f64,
     pub scale: f64,
     mid: [f64; 2],
+    /// Turn of the plan on the sheet, radians counter-clockwise (0: north up).
+    turn: f64,
 }
 
 impl Base {
-    pub fn of(project: &Project) -> Self {
+    pub fn of(project: &Project, align_roof: bool) -> Self {
         let mut placed = HashMap::new();
         let mut ids = HashMap::new();
         let mut module_short_m = f64::INFINITY;
@@ -566,6 +571,15 @@ impl Base {
             .filter(|f| buildings.is_empty() || buildings.contains(&f.building_id))
             .map(|f| (f.id, face_outline(f)))
             .collect();
+        let turn = if align_roof {
+            roof_turn(&faces, &placed)
+        } else {
+            0.0
+        };
+        let rot = |p: [f64; 2]| {
+            let (sn, cs) = turn.sin_cos();
+            [p[0] * cs - p[1] * sn, p[0] * sn + p[1] * cs]
+        };
         let mut lo = [f64::INFINITY; 2];
         let mut hi = [f64::NEG_INFINITY; 2];
         let inverters: Vec<[f64; 2]> = project
@@ -580,6 +594,7 @@ impl Base {
             .chain(placed.values().flat_map(|m: &Placed| m.corners.iter()))
             .chain(inverters.iter())
         {
+            let p = rot(*p);
             for k in 0..2 {
                 lo[k] = lo[k].min(p[k]);
                 hi[k] = hi[k].max(p[k]);
@@ -602,11 +617,25 @@ impl Base {
             module_short_m,
             scale,
             mid,
+            turn,
         }
+    }
+
+    /// Plan metres to view metres (the plan turned as on the sheet, x right, y up).
+    pub fn view(&self, p: [f64; 2]) -> [f64; 2] {
+        let (sn, cs) = self.turn.sin_cos();
+        [p[0] * cs - p[1] * sn, p[0] * sn + p[1] * cs]
+    }
+
+    /// View metres to plan metres.
+    pub fn unview(&self, p: [f64; 2]) -> [f64; 2] {
+        let (sn, cs) = (-self.turn).sin_cos();
+        [p[0] * cs - p[1] * sn, p[0] * sn + p[1] * cs]
     }
 
     /// Plan metres â†’ sheet millimetres.
     pub fn sheet(&self, p: [f64; 2]) -> [f64; 2] {
+        let p = self.view(p);
         let cx = (AREA[0] + AREA[2]) / 2.0;
         let cy = (AREA[1] + AREA[3]) / 2.0;
         [
@@ -648,14 +677,15 @@ impl Base {
             );
         }
         let nx = SIDE_X + SIDE_W - 12.0;
-        pen.poly(
-            layer::NORTH,
-            vec![[nx, 12.0], [nx + 4.0, 26.0], [nx, 22.5], [nx - 4.0, 26.0]],
-            true,
-            Some(INK),
-            Some(INK),
-            0.25,
-        );
+        // The arrow turns with the plan, about its middle.
+        let (sn, cs) = self.turn.sin_cos();
+        let arrow = [[nx, 12.0], [nx + 4.0, 26.0], [nx, 22.5], [nx - 4.0, 26.0]]
+            .map(|p| {
+                let (dx, dy) = (p[0] - nx, p[1] - 19.0);
+                [nx + dx * cs + dy * sn, 19.0 - dx * sn + dy * cs]
+            })
+            .to_vec();
+        pen.poly(layer::NORTH, arrow, true, Some(INK), Some(INK), 0.25);
         pen.text_full(
             layer::NORTH,
             [nx, 31.0],
@@ -678,6 +708,65 @@ impl Base {
 }
 
 /// Outline of a face in plan metres.
+/// Turn that lays the main roof square on the sheet: the longest edge of the face with the
+/// most modules (else the largest face) horizontal or vertical, whichever is the smaller
+/// turn; radians counter-clockwise.
+fn roof_turn(faces: &[(RoofFaceId, Vec<[f64; 2]>)], placed: &HashMap<ModuleRef, Placed>) -> f64 {
+    let area = |ring: &[[f64; 2]]| {
+        let n = ring.len();
+        (0..n)
+            .map(|i| {
+                let (a, b) = (ring[i], ring[(i + 1) % n]);
+                a[0] * b[1] - b[0] * a[1]
+            })
+            .sum::<f64>()
+            .abs()
+            / 2.0
+    };
+    let inside = |ring: &[[f64; 2]], p: [f64; 2]| {
+        let mut c = false;
+        let n = ring.len();
+        for i in 0..n {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            if (a[1] > p[1]) != (b[1] > p[1])
+                && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]
+            {
+                c = !c;
+            }
+        }
+        c
+    };
+    let weight = |r: &[[f64; 2]]| {
+        let n = placed.values().filter(|m| inside(r, m.centre)).count();
+        (n, area(r))
+    };
+    let main = faces.iter().max_by(|x, y| {
+        let (a, b) = (weight(&x.1), weight(&y.1));
+        a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+    });
+    let Some((_, ring)) = main else {
+        return 0.0;
+    };
+    let n = ring.len();
+    let len = |p: [f64; 2], q: [f64; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
+    let Some((a, b)) = (0..n)
+        .map(|i| (ring[i], ring[(i + 1) % n]))
+        .max_by(|(a, b), (c, d)| len(*a, *b).total_cmp(&len(*c, *d)))
+    else {
+        return 0.0;
+    };
+    let alpha = (b[1] - a[1]).atan2(b[0] - a[0]);
+    // Smallest turn putting that direction on an axis: in (-45 deg, 45 deg].
+    let q = std::f64::consts::FRAC_PI_2;
+    let mut t = (-alpha) % q;
+    if t > q / 2.0 {
+        t -= q;
+    } else if t <= -q / 2.0 {
+        t += q;
+    }
+    t
+}
+
 pub(crate) fn face_outline(f: &RoofFace) -> Vec<[f64; 2]> {
     let uv = f.outline.as_ref().map_or_else(
         || {
@@ -740,7 +829,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
         .flat_map(|(i, d)| d.modules.iter().map(move |m| (*m, i)))
         .collect();
 
-    let base = Base::of(project);
+    let base = Base::of(project, title.align_roof);
     let (placed, scale) = (&base.placed, base.scale);
     let module_short_m = base.module_short_m;
     let sheet = |p: [f64; 2]| base.sheet(p);

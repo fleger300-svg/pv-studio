@@ -4718,6 +4718,11 @@ export type PlanTitle_Deserialize = {
 	/**  Revision index (`A`, `B`, â€¦). */
 	index?: string,
 	description?: string,
+	/**
+	 *  Turn the plan so the main roof lies square on the sheet (the north arrow turns
+	 *  with it); otherwise north up.
+	 */
+	alignRoof?: boolean,
 };
 
 /**  What the title block shows besides the project's own facts. */
@@ -4728,6 +4733,11 @@ export type PlanTitle_Serialize = {
 	/**  Revision index (`A`, `B`, â€¦). */
 	index: string,
 	description: string,
+	/**
+	 *  Turn the plan so the main roof lies square on the sheet (the north arrow turns
+	 *  with it); otherwise north up.
+	 */
+	alignRoof: boolean,
 };
 
 export type PlatformInfo = {

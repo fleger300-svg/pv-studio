@@ -202,6 +202,13 @@ export function StringPlanView() {
                 }}
               />
             ))}
+            <Toggle
+              label={t('stringPlan.ui.alignRoof')}
+              checked={fields.alignRoof === true}
+              onChange={(v) => {
+                commit({ alignRoof: v });
+              }}
+            />
           </Panel>
           {kind === 'strings' && plan && (
             <Panel title={t('stringPlan.ui.strings')}>

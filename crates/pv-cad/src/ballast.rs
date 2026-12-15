@@ -185,7 +185,7 @@ pub fn ballast_plan(
     zones: &[EdgeZone],
     title: &PlanTitle,
 ) -> BallastSheet {
-    let base = Base::of(project);
+    let base = Base::of(project, title.align_roof);
     let mut pen = Pen { items: Vec::new() };
     base.draw_frame(&mut pen, "ballastPlan");
     crate::annot::obstacles(&mut pen, &base, project);

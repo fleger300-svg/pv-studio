@@ -5,7 +5,7 @@ export type PlanKind = 'strings' | 'ballast';
 
 export type TitleFields = Pick<
   PlanTitle_Deserialize,
-  'author' | 'projectNo' | 'index' | 'description'
+  'author' | 'projectNo' | 'index' | 'description' | 'alignRoof'
 >;
 
 const AUTHOR_KEY = 'pv.stringPlan.author';
@@ -35,11 +35,15 @@ export function loadTitle(projectId: string): TitleFields {
     projectNo: own.projectNo ?? '',
     index: own.index ?? 'A',
     description: own.description ?? '',
+    alignRoof: own.alignRoof === true,
   };
 }
 
 export function storeTitle(projectId: string, f: TitleFields) {
   localStorage.setItem(AUTHOR_KEY, f.author ?? '');
-  const { projectNo, index, description } = f;
-  localStorage.setItem(projectKey(projectId), JSON.stringify({ projectNo, index, description }));
+  const { projectNo, index, description, alignRoof } = f;
+  localStorage.setItem(
+    projectKey(projectId),
+    JSON.stringify({ projectNo, index, description, alignRoof }),
+  );
 }

@@ -111,6 +111,19 @@ const before = await redRuns();
 await cables.click();
 await waitFor(page, async () => ((await redRuns()) < before ? 1 : null), 'cables hidden');
 check(true, 'DC cables hidden in the preview');
+// « Align on the roof »: remembered for the project, the sheet drawn again (the preset's
+// roof is already square with north, so the sheet keeps its look).
+const align = page.getByRole('switch', { name: 'Aligner sur le toit (nord tourné)', exact: true });
+await align.click();
+check((await align.getAttribute('aria-checked')) === 'true', 'align on the roof: on');
+const stored = await page.evaluate(() =>
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith('pv.stringPlan.title.'))
+    .map((k) => JSON.parse(localStorage.getItem(k) ?? '{}').alignRoof),
+);
+check(stored.includes(true), 'align on the roof remembered');
+await align.click();
+check((await align.getAttribute('aria-checked')) === 'false', 'align on the roof: off again');
 await page.screenshot({ path: path.join(out, 's6-string-plan-1-view.png') });
 await page
   .locator('.nibt__drawing')

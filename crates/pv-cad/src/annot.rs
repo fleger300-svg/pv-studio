@@ -373,11 +373,13 @@ pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
         if partner.is_some_and(|p| p < a.id) {
             continue;
         }
+        // In view metres: extents along the sheet's axes.
         let corners: Vec<[f64; 2]> = base
             .placed
             .iter()
             .filter(|(r, _)| r.array == a.id || Some(r.array) == partner)
             .flat_map(|(_, m)| m.corners)
+            .map(|p| base.view(p))
             .collect();
         if corners.is_empty() {
             continue;
@@ -389,19 +391,20 @@ pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
                 hi[k] = hi[k].max(p[k]);
             }
         }
-        // Extents, outside the field (north and west).
+        let at = |p: [f64; 2]| base.sheet(base.unview(p));
+        // Extents, outside the field (top and left of the sheet).
         dim(
             pen,
-            base.sheet([lo[0], hi[1]]),
-            base.sheet([hi[0], hi[1]]),
+            at([lo[0], hi[1]]),
+            at([hi[0], hi[1]]),
             [0.0, -1.0],
             3.0,
             cm(hi[0] - lo[0]),
         );
         dim(
             pen,
-            base.sheet([lo[0], lo[1]]),
-            base.sheet([lo[0], hi[1]]),
+            at([lo[0], lo[1]]),
+            at([lo[0], hi[1]]),
             [-1.0, 0.0],
             3.0,
             cm(hi[1] - lo[1]),
@@ -418,10 +421,13 @@ pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
             ([hi[0], cy], [1.0, 0.0]),
             ([lo[0], cy], [-1.0, 0.0]),
         ] {
+            // Rays along the sheet's axes, cast on the plan.
+            let (o, dv) = (base.unview(o), d);
+            let d = base.unview(dv);
             if let Some(t) = ray_hit(ring, o, d).filter(|t| *t > 0.05) {
                 let (pa, pb) = (base.sheet(o), base.sheet(add(o, scale(d, t))));
                 // Normal on paper: the axis turned a quarter.
-                let n = [d[1], d[0]];
+                let n = [dv[1], dv[0]];
                 dim(pen, pa, pb, n, 0.0, cm(t));
             }
         }
@@ -465,7 +471,8 @@ pub(crate) fn sections(pen: &mut Pen, base: &Base, project: &Project, ballasted:
         let f = [az.to_radians().sin(), az.to_radians().cos()];
         // Along the lines, pointing up the sheet (north first, then east).
         let mut r = [-f[1], f[0]];
-        if r[1] < -1e-9 || (r[1].abs() <= 1e-9 && r[0] < 0.0) {
+        let rv = base.view(r);
+        if rv[1] < -1e-9 || (rv[1].abs() <= 1e-9 && rv[0] < 0.0) {
             r = scale(r, -1.0);
         }
         let first = refs[0].1;

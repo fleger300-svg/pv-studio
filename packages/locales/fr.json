@@ -2088,7 +2088,8 @@
       "ballastTotal": "Total : {count, plural, one {# pierre} other {# pierres}}, {kg} kg",
       "layers": "Calques",
       "noCables": "Pas de câbles DC : placez l’onduleur dans la scène (onglet Raccordement) pour tracer les câbles.",
-      "page": "Page {n}/{total}"
+      "page": "Page {n}/{total}",
+      "alignRoof": "Aligner sur le toit (nord tourné)"
     },
     "inverter": "Onduleur {n} : {model}",
     "inverterContinued": "Onduleur {n} : {model} (suite)",
