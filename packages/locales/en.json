@@ -2119,6 +2119,7 @@
     "ballastBlock": "Block: {name} ({kg} kg)",
     "ballastTotal": "Total: {blocks} blocks · {kg} kg",
     "noBallast": "No ballasted field",
+    "noBlock": "No extra block",
     "oneBlock": "1 block",
     "twoBlocks": "2 blocks",
     "threeBlocks": "3 blocks or more",

@@ -4,7 +4,8 @@
 //! - `PV-DC-CABLES` / `PV-INVERTER`: each string's + and − run to its placed inverter, along
 //!   the axis-routed path the cabling measures (x, then y), and the inverter symbol;
 //! - `PV-DIMENSIONS`: roof face edges, field extents and the field's distance to the roof
-//!   edges, in centimetres (Plan2);
+//!   edges, in centimetres, and the passages between rows of modules (each width once per
+//!   field, Plan2's « 60 / 40 »);
 //! - `PV-SECTION`: on flat roofs, the section of a module on its structure at the end of each
 //!   line of modules (base rail, legs, tilted module, ballast block on ballasted systems) with
 //!   the side it faces; heights ×2 for legibility;
@@ -267,8 +268,83 @@ fn cm(m: f64) -> String {
     format!("{:.0}", m * 100.0)
 }
 
+/// Smallest passage dimensioned, m (module gaps inside a block are smaller).
+const MIN_PASSAGE_M: f64 = 0.15;
+
+/// Passages between rows of modules, per field (an east-west pair is one field): along both
+/// axes of the modules, the clear gaps between bands of modules; each width (to the
+/// centimetre) dimensioned once, across its first gap at the middle of the field. The widths
+/// dimensioned, in metres.
+pub(crate) fn passages(pen: &mut Pen, base: &Base, project: &Project) -> Vec<f64> {
+    let mut out = Vec::new();
+    for a in &project.arrays {
+        let partner = a.layout.paired_with;
+        if partner.is_some_and(|p| p < a.id) {
+            continue;
+        }
+        let modules: Vec<&crate::strings::Placed> = base
+            .placed
+            .iter()
+            .filter(|(r, _)| r.array == a.id || Some(r.array) == partner)
+            .map(|(_, m)| m)
+            .collect();
+        let Some(first) = modules.first() else {
+            continue;
+        };
+        let c = first.corners;
+        for edge in [[c[1], c[0]], [c[3], c[0]]] {
+            let (ex, ey) = (edge[0][0] - edge[1][0], edge[0][1] - edge[1][1]);
+            let l = ex.hypot(ey);
+            if l < 1e-6 {
+                continue;
+            }
+            let n = [ex / l, ey / l];
+            let u = [-n[1], n[0]];
+            let mut bands: Vec<[f64; 2]> = modules
+                .iter()
+                .map(|m| {
+                    let s = m.corners.map(|p| dot(p, n));
+                    [
+                        s.iter().copied().fold(f64::INFINITY, f64::min),
+                        s.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                    ]
+                })
+                .collect();
+            bands.sort_by(|x, y| x[0].total_cmp(&y[0]));
+            let (mut tlo, mut thi) = (f64::INFINITY, f64::NEG_INFINITY);
+            for m in &modules {
+                for p in m.corners {
+                    tlo = tlo.min(dot(p, u));
+                    thi = thi.max(dot(p, u));
+                }
+            }
+            let t = (tlo + thi) / 2.0;
+            let mut reach = bands[0][1];
+            let mut seen: Vec<i64> = Vec::new();
+            for b in &bands[1..] {
+                let gap = b[0] - reach;
+                if gap >= MIN_PASSAGE_M {
+                    let key = (gap * 100.0).round() as i64;
+                    if !seen.contains(&key) {
+                        seen.push(key);
+                        let at = |s: f64| base.sheet(add(scale(n, s), scale(u, t)));
+                        let (pa, pb) = (at(reach), at(b[0]));
+                        let (dx, dy) = (pb[0] - pa[0], pb[1] - pa[1]);
+                        let pl = dx.hypot(dy).max(1e-9);
+                        dim(pen, pa, pb, [dy / pl, -dx / pl], 0.0, cm(gap));
+                        out.push(gap);
+                    }
+                }
+                reach = reach.max(b[1]);
+            }
+        }
+    }
+    out
+}
+
 /// Dimensions of the roof faces and of the fields (centimetres).
 pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
+    passages(pen, base, project);
     for (_, ring) in &base.faces {
         let paper: Vec<[f64; 2]> = ring.iter().map(|p| base.sheet(*p)).collect();
         for i in 0..ring.len() {
@@ -292,10 +368,15 @@ pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
         }
     }
     for a in &project.arrays {
+        // An east-west pair is one field: dimensioned once, with both halves.
+        let partner = a.layout.paired_with;
+        if partner.is_some_and(|p| p < a.id) {
+            continue;
+        }
         let corners: Vec<[f64; 2]> = base
             .placed
             .iter()
-            .filter(|(r, _)| r.array == a.id)
+            .filter(|(r, _)| r.array == a.id || Some(r.array) == partner)
             .flat_map(|(_, m)| m.corners)
             .collect();
         if corners.is_empty() {

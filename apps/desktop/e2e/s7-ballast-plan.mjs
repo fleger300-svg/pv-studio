@@ -74,7 +74,10 @@ check(statics === sheet.totalBlocks, `total equals the statics (${statics})`);
 const field = sheet.fields[0];
 const positions = field.positions.reduce((n, [, k]) => n + k, 0);
 const markers = sheet.items.filter((i) => i.type === 'poly' && i.layer === 'PV-BALLAST' && i.fill);
-check(markers.length === positions + 3, `${positions} markers (+3 in the legend)`);
+check(
+  markers.length === positions + 4,
+  `${positions} markers, 0 blocks included (+4 in the legend)`,
+);
 check(
   field.positions.reduce((n, [b, k]) => n + b * k, 0) === field.blocks,
   `blocks per count: ${field.positions.map(([b, k]) => `${b}×${k}`).join(', ')}`,
@@ -121,8 +124,9 @@ await hook((p) => window.__pvStringPlanSave('svg', p), svg);
 const dxfText = fs.readFileSync(dxf, 'utf8');
 check(dxfText.startsWith('0\nSECTION') && dxfText.endsWith('0\nEOF\n'), 'DXF structure');
 check(
-  (dxfText.match(/0\nSOLID\n8\nPV-BALLAST\n/g) ?? []).length === positions + 3,
-  'one SOLID per marker',
+  (dxfText.match(/0\nSOLID\n8\nPV-BALLAST\n/g) ?? []).length ===
+    field.positions.reduce((n, [b, k]) => n + (b > 0 ? k : 0), 0) + 3,
+  'one SOLID per coloured marker (white is the paper)',
 );
 check(fs.readFileSync(svg, 'utf8').includes('Plan de lestage'), 'SVG');
 await browser.close();

@@ -2119,6 +2119,7 @@
     "ballastBlock": "Bloc : {name} ({kg} kg)",
     "ballastTotal": "Total : {blocks} pierres · {kg} kg",
     "noBallast": "Aucun champ lesté",
+    "noBlock": "Sans pierre supplémentaire",
     "oneBlock": "1 pierre",
     "twoBlocks": "2 pierres",
     "threeBlocks": "3 pierres et plus",

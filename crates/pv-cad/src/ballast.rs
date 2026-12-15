@@ -4,7 +4,8 @@
 //! - the wind edge zone of each ballasted roof (strip e/10 along the edges) hatched;
 //! - every active module, ballasted fields in blue;
 //! - one marker per ballast position (pair of modules) with its number of blocks: green 1,
-//!   yellow 2, red 3 and more;
+//!   yellow 2, red 3 and more; a small white square where no block is needed beyond the
+//!   system's own;
 //! - per field: product, block, positions per block count, total blocks and mass; a legend;
 //! - the title block, plan type « Plan de lestage ».
 //!
@@ -89,6 +90,7 @@ pub struct BallastSheet {
 
 fn marker_colour(blocks: u32) -> &'static str {
     match blocks {
+        0 => WHITE,
         1 => ONE,
         2 => TWO,
         _ => THREE,
@@ -257,9 +259,6 @@ pub fn ballast_plan(
     for f in fields {
         let mut per: BTreeMap<u32, u32> = BTreeMap::new();
         for p in &f.positions {
-            if p.blocks == 0 {
-                continue;
-            }
             *per.entry(p.blocks).or_insert(0) += 1;
             let centres: Vec<[f64; 2]> = p
                 .modules
@@ -276,7 +275,12 @@ pub fn ballast_plan(
                 centres.iter().map(|p| p[0]).sum::<f64>() / n,
                 centres.iter().map(|p| p[1]).sum::<f64>() / n,
             ];
-            let h = side / 2.0;
+            // No extra block: a small white square, no number (the legend says it).
+            let h = if p.blocks == 0 {
+                side / 4.0
+            } else {
+                side / 2.0
+            };
             pen.poly(
                 layer::BALLAST,
                 vec![
@@ -290,6 +294,9 @@ pub fn ballast_plan(
                 Some(marker_colour(p.blocks)),
                 0.15,
             );
+            if p.blocks == 0 {
+                continue;
+            }
             pen.text_full(
                 layer::BALLAST,
                 [c[0], c[1] + side * 0.3],
@@ -385,6 +392,7 @@ pub fn ballast_plan(
     // Legend.
     let mut ly = y.max(AREA[3] - 34.0);
     for (colour, key) in [
+        (WHITE, "noBlock"),
         (ONE, "oneBlock"),
         (TWO, "twoBlocks"),
         (THREE, "threeBlocks"),

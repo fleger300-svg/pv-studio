@@ -56,7 +56,11 @@ fn ballast_plan_of_reference_b() {
     let sheet = ballast_plan(&p, &fields, &zones, &PlanTitle::default());
     assert_eq!(sheet.total_blocks, expected);
     assert!((sheet.total_mass_kg - f64::from(expected) * 12.5).abs() < 1e-9);
-    let with_blocks = fields[0].positions.iter().filter(|q| q.blocks > 0).count();
+    let positions = fields[0].positions.len();
+    assert!(
+        fields[0].positions.iter().any(|q| q.blocks == 0),
+        "some positions need no extra block"
+    );
     let markers = sheet
         .items
         .iter()
@@ -64,8 +68,9 @@ fn ballast_plan_of_reference_b() {
             |i| matches!(i, PlanItem::Poly { layer: l, fill: Some(_), .. } if l == layer::BALLAST),
         )
         .count();
-    // One square per position with blocks, plus three legend squares.
-    assert_eq!(markers, with_blocks + 3);
+    // One square per position, those without extra block too (white « 0 »), plus four
+    // legend squares.
+    assert_eq!(markers, positions + 4);
     let hatch = sheet
         .items
         .iter()
@@ -93,6 +98,8 @@ fn ballast_plan_of_reference_b() {
             if key == "stringPlan.cardinal.E" || key == "stringPlan.cardinal.W"
     )));
     assert!(count(pv_cad::annot::layer::DIMENSIONS) > 0);
+    // Pairs 2.46 m apart: the gutter between pairs (about 13 cm) is no passage.
+    assert!(passage_texts(&sheet.items).is_empty());
     assert!(sheet.items.iter().any(|i| matches!(
         i,
         PlanItem::Text { text: PlanText::Key { key, .. }, .. } if key == "stringPlan.ballastPlan"
@@ -111,4 +118,38 @@ fn ballast_plan_of_reference_b() {
             );
         }
     }
+}
+
+fn passage_texts(items: &[PlanItem]) -> Vec<f64> {
+    // Passages come first on the dimensions layer, before the 4 roof edges (24 m, 12 m).
+    let dims: Vec<f64> = items
+        .iter()
+        .filter_map(|i| match i {
+            PlanItem::Text {
+                layer,
+                text: PlanText::Plain { value },
+                ..
+            } if layer == pv_cad::annot::layer::DIMENSIONS => value.parse().ok(),
+            _ => None,
+        })
+        .collect();
+    let edges = dims.iter().position(|d| *d == 2400.0).unwrap_or(dims.len());
+    dims[..edges].to_vec()
+}
+
+#[test]
+fn a_passage_between_pairs_is_dimensioned() {
+    let mut p = ref_b_east_west();
+    // A maintenance passage: the modules past the middle of the roof moved 50 cm east.
+    for m in &mut p.modules {
+        if m.u > 12.0 {
+            m.u += 0.5;
+        }
+    }
+    let sheet = ballast_plan(&p, &[], &[], &PlanTitle::default());
+    let gaps = passage_texts(&sheet.items);
+    // One passage of 50 cm plus the gap it opened (ridge 8 cm or gutter 13 cm); the
+    // gutters between the other pairs stay undimensioned.
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!((57.0..=64.0).contains(&gaps[0]), "{gaps:?}");
 }
