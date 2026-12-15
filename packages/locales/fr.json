@@ -2046,8 +2046,13 @@
         "ev": "Borne de recharge",
         "evPowerKw": "Puissance de la borne",
         "evCableM": "Longueur du câble de la borne",
-        "evPhases": "Raccordement de la borne"
-      }
+        "evPhases": "Raccordement de la borne",
+        "inverterRcd": "DDR des circuits d'onduleurs",
+        "batteryRcd": "DDR de la batterie",
+        "meterNumber": "Numéro de compteur"
+      },
+      "rcdAuto": "Selon la fiche technique",
+      "rcdChoice": "Type {type}, {ma} mA"
     }
   },
   "stringPlan": {

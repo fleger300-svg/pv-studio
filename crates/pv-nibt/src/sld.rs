@@ -394,10 +394,9 @@ pub fn draw(inputs: &Inputs, ev: &Evaluation, title: &TitleBlock) -> Sld {
         for (i, n) in notes.into_iter().enumerate() {
             #[allow(clippy::cast_precision_loss)]
             let dy = 18.0 + 2.6 * i as f64;
-            p.small([190.0, y + dy], Anchor::Middle, Label::Msg(n));
+            p.small([189.0, y + dy], Anchor::Middle, Label::Msg(n));
         }
-        // Inverter PE.
-        p.line(Layer::Pe, [200.0, y + 15.0], [200.0, y + 17.0]);
+        // Inverter PE (from its corner, clear of the notes under it).
         p.dashed(Layer::Pe, [208.0, y + 15.0], [208.0, pe_y]);
         p.line(Layer::Pe, [200.0, y + 15.0], [208.0, y + 15.0]);
         if let Some(sec) = pe_of(ev, &format!("inverter:{ki}")) {
@@ -615,8 +614,9 @@ pub fn draw(inputs: &Inputs, ev: &Evaluation, title: &TitleBlock) -> Sld {
 
     // PE / equipotential line, main earthing bar, foundation earth.
     p.line(Layer::Pe, [15.0, pe_y], [410.0, pe_y]);
+    // Under the line: above it, the PE sections of the drops would run into it.
     p.small(
-        [15.0, pe_y - 2.0],
+        [15.0, pe_y + 3.0],
         Anchor::Start,
         Label::Msg(Msg::new("sld.pe")),
     );
@@ -632,7 +632,7 @@ pub fn draw(inputs: &Inputs, ev: &Evaluation, title: &TitleBlock) -> Sld {
     );
     if ev.earthing.lps_bond_drawn {
         p.small(
-            [15.0, pe_y + 6.0],
+            [15.0, pe_y + 6.5],
             Anchor::Start,
             Label::Msg(Msg::new("sld.lpsBond")),
         );

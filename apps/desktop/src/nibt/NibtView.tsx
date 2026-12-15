@@ -10,11 +10,12 @@ import type {
   LightningProtection,
   NibtReport,
   NibtSettings_Serialize,
+  RcdType,
   SpdType,
   Status,
 } from '../bindings';
 import { runCommand, toCommandError } from '../commands/runCommand';
-import { NumberField } from '../forms/fields';
+import { NumberField, TextField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
 import { normalizeWiring } from '../panels/wiringModel';
 import { useProjectStore } from '../store/project';
@@ -363,6 +364,13 @@ function BoardFacts({ n }: { n: NibtSettings_Serialize }) {
         checked={n.rcdUpstreamOfSpd}
         onChange={(v) => void setNibt({ rcdUpstreamOfSpd: v })}
       />
+      <RcdSelect n={n} field="inverterRcd" />
+      <TextField
+        label={t('nibt.ui.fields.meterNumber')}
+        value={n.meterNumber}
+        allowEmpty
+        onCommit={(v) => setNibt({ meterNumber: v })}
+      />
     </Panel>
   );
 }
@@ -373,6 +381,56 @@ async function runSet(nibt: NibtSettings_Serialize): Promise<boolean> {
   if (!summary) return false;
   const wiring = { ...normalizeWiring(summary.wiring), nibt };
   return (await runCommand('apply', { type: 'SetWiring', wiring })) !== null;
+}
+
+/** RCD choices: the datasheet's, or a type and sensitivity chosen by hand. */
+const RCD_CHOICES: readonly [RcdType, number][] = [
+  ['A', 30],
+  ['A', 100],
+  ['A', 300],
+  ['F', 30],
+  ['F', 300],
+  ['B', 30],
+  ['B', 300],
+];
+
+function RcdSelect({
+  n,
+  field,
+}: {
+  n: NibtSettings_Serialize;
+  field: 'inverterRcd' | 'batteryRcd';
+}) {
+  const { t } = useTranslation();
+  const auto = '__auto__';
+  const value = n[field];
+  return (
+    <Select<string>
+      label={t(`nibt.ui.fields.${field}`)}
+      value={value ? `${value[0]}:${String(value[1])}` : auto}
+      options={[
+        { value: auto, label: t('nibt.ui.rcdAuto') },
+        ...RCD_CHOICES.map(([type, ma]) => ({
+          value: `${type}:${String(ma)}`,
+          label: t('nibt.ui.rcdChoice', { type, ma }),
+        })),
+      ]}
+      onChange={(v) => {
+        const { inverterRcd, batteryRcd, ...rest } = n;
+        const rcds = { inverterRcd, batteryRcd };
+        if (v === auto) rcds[field] = undefined;
+        else {
+          const [type, ma] = v.split(':');
+          rcds[field] = [type as RcdType, Number(ma)];
+        }
+        void runSet({
+          ...rest,
+          ...(rcds.inverterRcd ? { inverterRcd: rcds.inverterRcd } : {}),
+          ...(rcds.batteryRcd ? { batteryRcd: rcds.batteryRcd } : {}),
+        });
+      }}
+    />
+  );
 }
 
 function StorageFacts({ n }: { n: NibtSettings_Serialize }) {
@@ -390,7 +448,10 @@ function StorageFacts({ n }: { n: NibtSettings_Serialize }) {
         onChange={(v) => void setNibt({ batteryCoupling: v })}
       />
       {n.batteryCoupling === 'ac' && (
-        <div className="form-grid">{num(t, n, 'batteryAcKw', 'kW', 0, 1000, 1)}</div>
+        <>
+          <div className="form-grid">{num(t, n, 'batteryAcKw', 'kW', 0, 1000, 1)}</div>
+          <RcdSelect n={n} field="batteryRcd" />
+        </>
       )}
       <Toggle
         label={t('nibt.ui.fields.ev')}

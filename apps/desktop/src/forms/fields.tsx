@@ -119,10 +119,18 @@ export interface TextFieldProps {
   label: string;
   value: string;
   disabled?: boolean;
+  /** An empty text is a value (else « required »). */
+  allowEmpty?: boolean;
   onCommit: (value: string) => Promise<boolean>;
 }
 
-export function TextField({ label, value, disabled = false, onCommit }: TextFieldProps) {
+export function TextField({
+  label,
+  value,
+  disabled = false,
+  allowEmpty = false,
+  onCommit,
+}: TextFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const [state, setState] = useCommit();
@@ -130,7 +138,7 @@ export function TextField({ label, value, disabled = false, onCommit }: TextFiel
   const commit = async () => {
     const text = state.draft?.trim();
     if (text === undefined) return;
-    if (text === '') {
+    if (text === '' && !allowEmpty) {
       setState({
         draft: state.draft,
         error: { key: 'forms.required', params: {} },

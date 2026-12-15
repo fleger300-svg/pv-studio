@@ -2046,8 +2046,13 @@
         "ev": "EV charger",
         "evPowerKw": "Charger power",
         "evCableM": "Charger cable length",
-        "evPhases": "Charger connection"
-      }
+        "evPhases": "Charger connection",
+        "inverterRcd": "RCD of the inverter circuits",
+        "batteryRcd": "RCD of the battery",
+        "meterNumber": "Meter number"
+      },
+      "rcdAuto": "As the datasheet says",
+      "rcdChoice": "Type {type}, {ma} mA"
     }
   },
   "stringPlan": {

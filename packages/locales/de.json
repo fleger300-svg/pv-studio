@@ -2046,8 +2046,13 @@
         "ev": "Ladestation",
         "evPowerKw": "Leistung der Ladestation",
         "evCableM": "Kabellänge der Ladestation",
-        "evPhases": "Anschluss der Ladestation"
-      }
+        "evPhases": "Anschluss der Ladestation",
+        "inverterRcd": "FI der Wechselrichterkreise",
+        "batteryRcd": "FI der Batterie",
+        "meterNumber": "Zählernummer"
+      },
+      "rcdAuto": "Gemäss Datenblatt",
+      "rcdChoice": "Typ {type}, {ma} mA"
     }
   },
   "stringPlan": {

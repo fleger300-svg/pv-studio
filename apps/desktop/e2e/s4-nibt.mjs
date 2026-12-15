@@ -105,6 +105,37 @@ await waitFor(page, async () => ((await summary(page)).wiring.nibt?.ev ? true : 
 await page.waitForTimeout(800);
 await page.screenshot({ path: path.join(out, 's4-nibt-2-lps-ev.png') });
 
+// RCD of the inverter circuits chosen by hand, meter number in the title of the origin.
+await page.getByLabel("DDR des circuits d'onduleurs").selectOption('B:300');
+await waitFor(
+  page,
+  async () => ((await summary(page)).wiring.nibt?.inverterRcd?.[0] === 'B' ? true : null),
+  'rcd saved',
+);
+const meter = page.getByLabel('Numéro de compteur');
+await meter.fill('12345678');
+await meter.press('Enter');
+await waitFor(
+  page,
+  async () => ((await summary(page)).wiring.nibt?.meterNumber === '12345678' ? true : null),
+  'meter saved',
+);
+await page.waitForTimeout(800);
+check(
+  (await page.locator('.nibt__drawing').innerHTML()).includes('12345678'),
+  'meter number on the diagram',
+);
+check(
+  (await page.locator('.nibt__drawing').innerHTML()).includes('DDR B 300 mA'),
+  'inverter RCD type B 300 mA on the diagram',
+);
+await page.getByLabel("DDR des circuits d'onduleurs").selectOption('__auto__');
+await waitFor(
+  page,
+  async () => ((await summary(page)).wiring.nibt?.inverterRcd == null ? true : null),
+  'rcd back to the datasheet',
+);
+
 // Another wiring change keeps the NIBT facts.
 await page.getByRole('button', { name: 'Fermer' }).click();
 await page.getByRole('button', { name: 'Répartition automatique' }).click();
