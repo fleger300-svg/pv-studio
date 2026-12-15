@@ -121,4 +121,22 @@ fn string_plan_of_project_a() {
     assert!(has_key("stringPlan.inverter"));
     assert!(has_key("stringPlan.kwp"));
     assert!(has_key("stringPlan.scale"));
+    assert_eq!(polys(layer::OPTIMIZER), 0, "no optimizer, no marker");
+
+    // Optimizers on the first three modules of the first string: one square each, plus the
+    // legend's.
+    // (The plan only reads the strings: any component id stands for the optimizer.)
+    p.wiring.strings[0].optimizer = Some(id);
+    p.wiring.strings[0].optimized = vec![0, 1, 2];
+    let plan = string_plan(&p, &PlanTitle::default());
+    let squares = plan
+        .items
+        .iter()
+        .filter(|i| matches!(i, PlanItem::Poly { layer, .. } if layer == layer::OPTIMIZER))
+        .count();
+    assert_eq!(squares, 3 + 1);
+    assert!(plan.items.iter().any(|i| matches!(
+        i,
+        PlanItem::Text { text: PlanText::Plain { value }, .. } if value.ends_with("· 3 opt.")
+    )));
 }

@@ -2141,7 +2141,8 @@
       "PV-SECTION": "Module sections",
       "PV-DC-CABLES": "DC cables",
       "PV-INVERTER": "Inverters",
-      "PV-DIMENSIONS": "Dimensions (cm)"
+      "PV-DIMENSIONS": "Dimensions (cm)",
+      "PV-OPTIMIZER": "Optimizers"
     },
     "cardinal": {
       "N": "N",
@@ -2152,7 +2153,8 @@
       "SW": "SW",
       "W": "W",
       "NW": "NW"
-    }
+    },
+    "optimizer": "{count, plural, one {# module with optimizer} other {# modules with optimizer}}"
   },
   "variants": {
     "openButton": "Variants",

@@ -7,6 +7,7 @@
 //!   for odd inverters, side B for even ones); modules on no string stay white;
 //! - the string's wire through the module centres in string order, a red Â« + Â» terminal at
 //!   its first module and a blue Â« âˆ’ Â» one at its last, both labelled `inverter.mppt.string`;
+//! - a dark square on each module that carries an optimizer;
 //! - a north arrow, one table per inverter (MPPT, colour, `strings x modules`) and a legend;
 //! - the title block (cartouche) at the bottom: project, address, revision row, project
 //!   number, plan type, installation type, modules, DC power, building, altitude, page,
@@ -44,6 +45,8 @@ pub const MINUS: &str = "#143CD2";
 pub(crate) const INK: &str = "#000000";
 pub(crate) const GREY: &str = "#8A8F98";
 pub(crate) const WHITE: &str = "#FFFFFF";
+/// Optimizer marker.
+const OPTIMIZER_FILL: &str = "#2B2B2B";
 
 /// Â« distinct Â» palette of stringforge: one colour per MPPT.
 pub const SIDE_A: [&str; 8] = [
@@ -69,6 +72,8 @@ pub mod layer {
     pub const FRAME: &str = "PV-FRAME";
     pub const TEXT: &str = "PV-TEXT";
     pub const LOGO: &str = "PV-LOGO";
+    /// Module optimizers (a dark square on each optimised module).
+    pub const OPTIMIZER: &str = "PV-OPTIMIZER";
     pub const ALL: [&str; 12] = [
         ROOF,
         MODULES,
@@ -602,6 +607,18 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             *k += 1;
         }
     }
+    let optimised: std::collections::HashSet<ModuleRef> = project
+        .wiring
+        .strings
+        .iter()
+        .flat_map(|s| {
+            s.modules
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| s.is_optimized(*i))
+                .map(|(_, m)| *m)
+        })
+        .collect();
     let colour_of: HashMap<ModuleRef, usize> = drawn
         .iter()
         .enumerate()
@@ -661,6 +678,23 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
                     false,
                     PlanText::plain(n.to_string()),
                 );
+                if optimised.contains(r) {
+                    // Under the wire, which runs through the centre.
+                    let q = (h * 0.8).min(half * 0.45);
+                    pen.poly(
+                        layer::OPTIMIZER,
+                        vec![
+                            [c[0] - q / 2.0, c[1] + 0.3 * half],
+                            [c[0] + q / 2.0, c[1] + 0.3 * half],
+                            [c[0] + q / 2.0, c[1] + 0.3 * half + q],
+                            [c[0] - q / 2.0, c[1] + 0.3 * half + q],
+                        ],
+                        true,
+                        Some(INK),
+                        Some(OPTIMIZER_FILL),
+                        0.15,
+                    );
+                }
             }
             None => {
                 unstrung += 1;
@@ -803,7 +837,14 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
                 PlanAnchor::Start,
                 INK,
                 false,
-                PlanText::plain(format!("1 x {}", d.modules.len())),
+                PlanText::plain({
+                    let opt = d.modules.iter().filter(|m| optimised.contains(m)).count();
+                    if opt > 0 {
+                        format!("1 x {} · {opt} opt.", d.modules.len())
+                    } else {
+                        format!("1 x {}", d.modules.len())
+                    }
+                }),
             );
             y += row_h;
         }
@@ -834,6 +875,28 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
             2.6,
             PlanAnchor::Start,
             PlanText::key(key),
+        );
+        ly += 6.0;
+    }
+    if !optimised.is_empty() {
+        pen.poly(
+            layer::OPTIMIZER,
+            vec![
+                [SIDE_X + 1.5, ly - 1.5],
+                [SIDE_X + 4.5, ly - 1.5],
+                [SIDE_X + 4.5, ly + 1.5],
+                [SIDE_X + 1.5, ly + 1.5],
+            ],
+            true,
+            Some(INK),
+            Some(OPTIMIZER_FILL),
+            0.15,
+        );
+        pen.text(
+            [SIDE_X + 8.0, ly + 1.0],
+            2.6,
+            PlanAnchor::Start,
+            PlanText::key("optimizer").with("count", ErrorParam::Number(optimised.len() as f64)),
         );
         ly += 6.0;
     }

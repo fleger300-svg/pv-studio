@@ -2141,7 +2141,8 @@
       "PV-SECTION": "Modulschnitte",
       "PV-DC-CABLES": "DC-Kabel",
       "PV-INVERTER": "Wechselrichter",
-      "PV-DIMENSIONS": "Masse (cm)"
+      "PV-DIMENSIONS": "Masse (cm)",
+      "PV-OPTIMIZER": "Optimierer"
     },
     "cardinal": {
       "N": "N",
@@ -2152,7 +2153,8 @@
       "SW": "SW",
       "W": "W",
       "NW": "NW"
-    }
+    },
+    "optimizer": "{count, plural, one {# Modul mit Optimierer} other {# Module mit Optimierer}}"
   },
   "variants": {
     "openButton": "Varianten",

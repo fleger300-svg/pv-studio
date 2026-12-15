@@ -2141,7 +2141,8 @@
       "PV-SECTION": "Coupes des panneaux",
       "PV-DC-CABLES": "Câbles DC",
       "PV-INVERTER": "Onduleurs",
-      "PV-DIMENSIONS": "Cotes (cm)"
+      "PV-DIMENSIONS": "Cotes (cm)",
+      "PV-OPTIMIZER": "Optimiseurs"
     },
     "cardinal": {
       "N": "N",
@@ -2152,7 +2153,8 @@
       "SW": "SO",
       "W": "O",
       "NW": "NO"
-    }
+    },
+    "optimizer": "{count, plural, one {# module avec optimiseur} other {# modules avec optimiseur}}"
   },
   "variants": {
     "openButton": "Variantes",

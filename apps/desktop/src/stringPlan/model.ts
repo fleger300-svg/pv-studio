@@ -376,6 +376,7 @@ export const PLAN_LAYERS = [
   'PV-FRAME',
   'PV-TEXT',
   'PV-LOGO',
+  'PV-OPTIMIZER',
   'PV-BALLAST',
   'PV-EDGE-ZONE',
   'PV-SECTION',
