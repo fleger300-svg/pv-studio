@@ -7,7 +7,10 @@
 //!   edges, in centimetres (Plan2);
 //! - `PV-SECTION`: on flat roofs, the section of a module on its structure at the end of each
 //!   line of modules (base rail, legs, tilted module, ballast block on ballasted systems) with
-//!   the side it faces; heights ×2 for legibility.
+//!   the side it faces; heights ×2 for legibility;
+//! - `PV-OBSTACLES`: what stands on the roofs drawn — the obstacles of the roof outlines
+//!   (chimneys, windows, keep-out zones) and the roof fixtures and dormers of the shading
+//!   objects — grey, with their name.
 
 use pv_model::{ArrayId, ModuleState, Project};
 
@@ -19,7 +22,10 @@ pub mod layer {
     pub const INVERTER: &str = "PV-INVERTER";
     pub const DIMENSIONS: &str = "PV-DIMENSIONS";
     pub const SECTION: &str = "PV-SECTION";
+    pub const OBSTACLES: &str = "PV-OBSTACLES";
 }
+
+const OBSTACLE_FILL: &str = "#D3D6DB";
 
 const DIM_INK: &str = "#404040";
 const SECTION_MODULE: &str = "#7FA7E0";
@@ -38,6 +44,75 @@ fn scale(a: [f64; 2], k: f64) -> [f64; 2] {
 
 fn dot(a: [f64; 2], b: [f64; 2]) -> f64 {
     a[0] * b[0] + a[1] * b[1]
+}
+
+/// Obstacles on the roofs drawn; the number drawn.
+pub(crate) fn obstacles(pen: &mut Pen, base: &Base, project: &Project) -> usize {
+    use pv_model::ShadingObjectKind;
+    let mut shapes: Vec<(Vec<[f64; 2]>, &str)> = Vec::new();
+    for f in &project.roof_faces {
+        if !base.faces.iter().any(|(id, _)| *id == f.id) {
+            continue;
+        }
+        for o in f.outline.iter().flat_map(|o| o.obstacles.iter()) {
+            let pts: Vec<[f64; 2]> = o
+                .footprint_uv
+                .iter()
+                .map(|p| crate::plan(f, p[0], p[1]))
+                .collect();
+            if pts.len() >= 3 {
+                shapes.push((pts, o.name.as_str()));
+            }
+        }
+    }
+    for o in &project.site.objects {
+        if !matches!(
+            o.kind,
+            ShadingObjectKind::RoofFixture | ShadingObjectKind::Dormer
+        ) || o.outline.len() < 3
+        {
+            continue;
+        }
+        let pts: Vec<[f64; 2]> = o.outline.iter().map(|p| [p[0], p[1]]).collect();
+        #[allow(clippy::cast_precision_loss)]
+        let n = pts.len() as f64;
+        let c = [
+            pts.iter().map(|p| p[0]).sum::<f64>() / n,
+            pts.iter().map(|p| p[1]).sum::<f64>() / n,
+        ];
+        if base.faces.iter().any(|(_, face)| inside(face, c)) {
+            shapes.push((pts, o.name.as_str()));
+        }
+    }
+    for (pts, name) in &shapes {
+        let sheet: Vec<[f64; 2]> = pts.iter().map(|p| base.sheet(*p)).collect();
+        #[allow(clippy::cast_precision_loss)]
+        let n = sheet.len() as f64;
+        let c = [
+            sheet.iter().map(|p| p[0]).sum::<f64>() / n,
+            sheet.iter().map(|p| p[1]).sum::<f64>() / n,
+        ];
+        pen.poly(
+            layer::OBSTACLES,
+            sheet,
+            true,
+            Some(INK),
+            Some(OBSTACLE_FILL),
+            0.25,
+        );
+        if !name.trim().is_empty() {
+            pen.text_full(
+                layer::OBSTACLES,
+                [c[0], c[1] + 0.6],
+                1.6,
+                PlanAnchor::Middle,
+                INK,
+                false,
+                PlanText::plain(name.trim()),
+            );
+        }
+    }
+    shapes.len()
 }
 
 /// DC runs of every string whose inverter is placed; the number of strings drawn.

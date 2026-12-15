@@ -2142,7 +2142,8 @@
       "PV-DC-CABLES": "DC cables",
       "PV-INVERTER": "Inverters",
       "PV-DIMENSIONS": "Dimensions (cm)",
-      "PV-OPTIMIZER": "Optimizers"
+      "PV-OPTIMIZER": "Optimizers",
+      "PV-OBSTACLES": "Roof obstacles"
     },
     "cardinal": {
       "N": "N",

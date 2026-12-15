@@ -122,6 +122,54 @@ fn string_plan_of_project_a() {
     assert!(has_key("stringPlan.kwp"));
     assert!(has_key("stringPlan.scale"));
     assert_eq!(polys(layer::OPTIMIZER), 0, "no optimizer, no marker");
+    assert_eq!(polys(pv_cad::annot::layer::OBSTACLES), 0, "no obstacle yet");
+
+    // A chimney on the roof drawn (a roof fixture in the middle of the first face), and a
+    // tree beside the building: the chimney only.
+    let face = p
+        .roof_faces
+        .iter()
+        .find(|f| p.arrays.iter().any(|a| a.roof_face_id == f.id))
+        .unwrap();
+    let fr = face.frame();
+    let at = |u: f64, v: f64| {
+        [
+            fr.origin[0] + u * fr.axis_u[0] + v * fr.axis_v[0],
+            fr.origin[1] + u * fr.axis_u[1] + v * fr.axis_v[1],
+            fr.origin[2] + u * fr.axis_u[2] + v * fr.axis_v[2],
+        ]
+    };
+    let (cu, cv) = (face.width_m / 2.0, face.height_m / 2.0);
+    let square = |u: f64, v: f64, r: f64| {
+        vec![
+            at(u - r, v - r),
+            at(u + r, v - r),
+            at(u + r, v + r),
+            at(u - r, v + r),
+        ]
+    };
+    let mut with = p.clone();
+    with.site.objects.push(pv_model::ShadingObject {
+        name: "Cheminée".into(),
+        kind: pv_model::ShadingObjectKind::RoofFixture,
+        outline: square(cu, cv, 0.3),
+        height_m: 1.0,
+        opacity_by_month: Vec::new(),
+    });
+    with.site.objects.push(pv_model::ShadingObject {
+        name: "Arbre".into(),
+        kind: pv_model::ShadingObjectKind::Tree,
+        outline: square(cu, cv + 50.0, 2.0),
+        height_m: 8.0,
+        opacity_by_month: Vec::new(),
+    });
+    let plan2 = string_plan(&with, &PlanTitle::default());
+    let obstacles = plan2
+        .items
+        .iter()
+        .filter(|i| matches!(i, PlanItem::Poly { layer, .. } if layer == pv_cad::annot::layer::OBSTACLES))
+        .count();
+    assert_eq!(obstacles, 1);
 
     // Optimizers on the first three modules of the first string: one square each, plus the
     // legend's.

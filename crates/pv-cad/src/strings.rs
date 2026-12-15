@@ -631,6 +631,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     let sheet = |p: [f64; 2]| base.sheet(p);
     let mut pen = Pen { items: Vec::new() };
     base.draw_frame(&mut pen, "planType");
+    crate::annot::obstacles(&mut pen, &base, project);
 
     // Text height: 0.11 Ã— module width on paper (stringforge), kept legible.
     let h = if module_short_m.is_finite() {

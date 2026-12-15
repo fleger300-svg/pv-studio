@@ -186,6 +186,7 @@ pub fn ballast_plan(
     let base = Base::of(project);
     let mut pen = Pen { items: Vec::new() };
     base.draw_frame(&mut pen, "ballastPlan");
+    crate::annot::obstacles(&mut pen, &base, project);
 
     // Modules: ballasted fields in blue, the others white.
     let ballasted: Vec<ArrayId> = fields

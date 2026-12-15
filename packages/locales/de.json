@@ -2142,7 +2142,8 @@
       "PV-DC-CABLES": "DC-Kabel",
       "PV-INVERTER": "Wechselrichter",
       "PV-DIMENSIONS": "Masse (cm)",
-      "PV-OPTIMIZER": "Optimierer"
+      "PV-OPTIMIZER": "Optimierer",
+      "PV-OBSTACLES": "Dachhindernisse"
     },
     "cardinal": {
       "N": "N",
