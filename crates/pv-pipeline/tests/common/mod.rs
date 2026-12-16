@@ -241,6 +241,7 @@ pub fn ref_a_roof1() -> Project {
         quick: pv_model::QuickDesign::default(),
         assumptions: pv_model::Assumptions::default(),
         goal: pv_model::Goal::default(),
+        plans: pv_model::PlanRetouches::default(),
     }
 }
 
@@ -390,6 +391,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
         quick: pv_model::QuickDesign::default(),
         assumptions: pv_model::Assumptions::default(),
         goal: pv_model::Goal::default(),
+        plans: pv_model::PlanRetouches::default(),
     };
     for i in 0..2 {
         adopt_legacy_mounting(&mut p, i, &mounting).unwrap();

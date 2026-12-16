@@ -229,6 +229,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE project ADD COLUMN goal_json TEXT NOT NULL DEFAULT '{}';
     "#,
+    // v19: hand retouches of the house plans (notes, moved or hidden items), replaced as a
+    // whole by `SetPlanRetouches`.
+    r#"
+    ALTER TABLE project ADD COLUMN plans_json TEXT NOT NULL DEFAULT '{}';
+    "#,
 ];
 
 /// Latest schema version known to this build.

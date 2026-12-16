@@ -288,7 +288,8 @@ pub(crate) fn finish(
             || changes.quote
             || changes.quick
             || changes.assumptions
-            || changes.goal,
+            || changes.goal
+            || changes.plans,
         can_undo,
         can_redo,
     };

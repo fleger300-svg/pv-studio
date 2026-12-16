@@ -1649,6 +1649,8 @@ export type ChangeSet_Deserialize = {
 	assumptions?: boolean,
 	/**  What the project is for changed. */
 	goal?: boolean,
+	/**  The hand retouches of the plans changed. */
+	plans?: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1684,6 +1686,8 @@ export type ChangeSet_Serialize = {
 	assumptions: boolean,
 	/**  What the project is for changed. */
 	goal: boolean,
+	/**  The hand retouches of the plans changed. */
+	plans: boolean,
 	/**  Buildings added, changed or removed. Sorted, unique. */
 	buildings: BuildingId[],
 	/**  Roof faces added, changed or removed. Sorted, unique. */
@@ -1814,6 +1818,8 @@ export type Command_Deserialize =
 { type: "SetAssumptions"; assumptions: Assumptions_Deserialize } | 
 /**  Replaces what the project is for. */
 { type: "SetGoal"; goal: Goal_Deserialize } | 
+/**  Replaces the hand retouches of the plans. */
+{ type: "SetPlanRetouches"; retouches: PlanRetouches_Deserialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Deserialize[] };
 
@@ -1885,6 +1891,8 @@ export type Command_Serialize =
 { type: "SetAssumptions"; assumptions: Assumptions_Serialize } | 
 /**  Replaces what the project is for. */
 { type: "SetGoal"; goal: Goal_Serialize } | 
+/**  Replaces the hand retouches of the plans. */
+{ type: "SetPlanRetouches"; retouches: PlanRetouches_Serialize } | 
 /**  Several commands applied as one, all or nothing. */
 { type: "Batch"; commands: Command_Serialize[] };
 
@@ -4474,6 +4482,13 @@ export type NibtSettings_Serialize = {
 	meterNumber: string,
 };
 
+/**  What a note is. */
+export type NoteKind = "text" | 
+/**  Open polyline. */
+"line" | 
+/**  Rectangle from two corners. */
+"rect";
+
 /**  Kind of an obstacle on the roof. */
 export type ObstacleKind = "chimney" | "skylight" | "vent" | "dormer" | 
 /**  Area kept free on purpose (access path, maintenance zone…). */
@@ -4804,6 +4819,46 @@ export type PlanItem_Serialize = { type: "poly"; layer: string; points: ([number
 /**  Degrees, counter-clockwise as seen on the sheet (0: horizontal). */
 angle: number };
 
+/**  A note drawn by hand on a sheet (sheet millimetres, y down). */
+export type PlanNote = PlanNote_Serialize | PlanNote_Deserialize;
+
+/**  A note drawn by hand on a sheet (sheet millimetres, y down). */
+export type PlanNote_Deserialize = {
+	id: string,
+	kind: NoteKind,
+	points: ([number, number])[],
+	text?: string | null,
+	/**  Text height, mm. */
+	size?: number | null,
+	/**  `#RRGGBB`. */
+	color: string,
+};
+
+/**  A note drawn by hand on a sheet (sheet millimetres, y down). */
+export type PlanNote_Serialize = {
+	id: string,
+	kind: NoteKind,
+	points: ([number, number])[],
+	text?: string,
+	/**  Text height, mm. */
+	size?: number,
+	/**  `#RRGGBB`. */
+	color: string,
+};
+
+/**  Retouches of the project's plans, by sheet: `strings.0`, `strings.1`, `ballast.0`… */
+export type PlanRetouches = PlanRetouches_Serialize | PlanRetouches_Deserialize;
+
+/**  Retouches of the project's plans, by sheet: `strings.0`, `strings.1`, `ballast.0`… */
+export type PlanRetouches_Deserialize = {
+	sheets?: { [key in string]: SheetRetouch_Deserialize },
+};
+
+/**  Retouches of the project's plans, by sheet: `strings.0`, `strings.1`, `ballast.0`… */
+export type PlanRetouches_Serialize = {
+	sheets: { [key in string]: SheetRetouch_Serialize },
+};
+
 /**  One string of the plan (for the view's list). */
 export type PlanString = {
 	/**  `inverter.mppt.string`, 1-based. */
@@ -5132,6 +5187,8 @@ export type ProjectSummary_Deserialize = {
 	assumptions: Assumptions_Deserialize,
 	/**  What the project is for (sent back with `SetGoal`). */
 	goal: Goal_Deserialize,
+	/**  Hand retouches of the plans (sent back with `SetPlanRetouches`). */
+	plans: PlanRetouches_Deserialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -5177,6 +5234,8 @@ export type ProjectSummary_Serialize = {
 	assumptions: Assumptions_Serialize,
 	/**  What the project is for (sent back with `SetGoal`). */
 	goal: Goal_Serialize,
+	/**  Hand retouches of the plans (sent back with `SetPlanRetouches`). */
+	plans: PlanRetouches_Serialize,
 	canUndo: boolean,
 	canRedo: boolean,
 };
@@ -6452,6 +6511,27 @@ export type ShadingObject_Serialize = {
 export type Sheet = {
 	name: string,
 	rows: Cell[][],
+};
+
+/**  Retouches of one sheet. */
+export type SheetRetouch = SheetRetouch_Serialize | SheetRetouch_Deserialize;
+
+/**  Retouches of one sheet. */
+export type SheetRetouch_Deserialize = {
+	notes?: PlanNote_Deserialize[],
+	/**  Generated items moved (key → offset, mm). */
+	moved?: { [key in string]: [number, number] },
+	/**  Generated items hidden (keys). */
+	hidden?: string[],
+};
+
+/**  Retouches of one sheet. */
+export type SheetRetouch_Serialize = {
+	notes: PlanNote_Serialize[],
+	/**  Generated items moved (key → offset, mm). */
+	moved: { [key in string]: [number, number] },
+	/**  Generated items hidden (keys). */
+	hidden: string[],
 };
 
 /**  Suggested SIA 261 site values for the project location (see `pv_statics::suggest`). */

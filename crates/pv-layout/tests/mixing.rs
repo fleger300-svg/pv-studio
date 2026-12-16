@@ -164,6 +164,7 @@ fn project(b: Building, f: RoofFace, arrays: Vec<PanelArray>, layouts: &[ArrayLa
         quick: pv_model::QuickDesign::default(),
         assumptions: pv_model::Assumptions::default(),
         goal: pv_model::Goal::default(),
+        plans: pv_model::PlanRetouches::default(),
     }
 }
 

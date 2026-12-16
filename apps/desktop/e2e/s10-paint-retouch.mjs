@@ -174,6 +174,13 @@ await hook((p) => window.__pvStringPlanSave('svg', p), svg);
 check(fs.readFileSync(svg, 'utf8').includes('Passage chéneau'), 'SVG has the note');
 const dxfText = fs.readFileSync(dxf, 'utf8');
 check(dxfText.includes('PV-NOTES') && dxfText.includes('Passage'), 'DXF has the note layer');
+// The retouches are in the project (they travel with the file and undo like any edit).
+const kept = (await summary(page)).plans.sheets['strings.0'];
+check(
+  kept?.notes.some((n) => n.text === 'Passage chéneau'),
+  'note kept in the project',
+);
+check(Object.keys(kept?.moved ?? {}).length === 1, 'move kept in the project');
 await page.getByRole('button', { name: 'Terminer les retouches' }).click();
 await page.getByText('Fermer', { exact: true }).click();
 await browser.close();

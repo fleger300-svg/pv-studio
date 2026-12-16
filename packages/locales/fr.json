@@ -2259,7 +2259,7 @@
       "resetMove": "Remettre à sa place",
       "showHidden": "Réafficher les éléments masqués ({count})",
       "clear": "Effacer toutes les retouches",
-      "summary": "{notes, plural, =0 {Aucune note} one {# note} other {# notes}}, {moved, plural, =0 {aucun élément déplacé} one {# élément déplacé} other {# éléments déplacés}}, {hidden, plural, =0 {aucun masqué} one {# masqué} other {# masqués}}. Gardé sur cet ordinateur, repris dans les exports et le rapport.",
+      "summary": "{notes, plural, =0 {Aucune note} one {# note} other {# notes}}, {moved, plural, =0 {aucun élément déplacé} one {# élément déplacé} other {# éléments déplacés}}, {hidden, plural, =0 {aucun masqué} one {# masqué} other {# masqués}}. Gardé dans le projet, repris dans les exports et le rapport ; Ctrl+Z annule.",
       "stale": "{count, plural, one {# retouche ne s’applique plus} other {# retouches ne s’appliquent plus}} (le plan a changé)."
     }
   },

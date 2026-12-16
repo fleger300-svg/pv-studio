@@ -554,6 +554,12 @@ fn persist(tx: &Transaction<'_>, project: &Project, changes: &ChangeSet) -> Resu
             params![serde_json::to_string(&project.assumptions)?],
         )?;
     }
+    if changes.plans {
+        tx.execute(
+            "UPDATE project SET plans_json = ?1",
+            params![serde_json::to_string(&project.plans)?],
+        )?;
+    }
     if changes.goal {
         tx.execute(
             "UPDATE project SET goal_json = ?1",
@@ -759,8 +765,8 @@ fn insert_modules(tx: &Transaction<'_>, modules: &[ModuleInstance]) -> Result<()
 
 pub(crate) fn insert_project(tx: &Transaction<'_>, p: &Project) -> Result<(), StoreError> {
     tx.execute(
-        "INSERT INTO project (id, name, pricing_json, wiring_json, site_json, consumption_json, quote_json, quick_json, assumptions_json, goal_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO project (id, name, pricing_json, wiring_json, site_json, consumption_json, quote_json, quick_json, assumptions_json, goal_json, plans_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             p.id.0.to_string(),
             p.name,
@@ -771,7 +777,8 @@ pub(crate) fn insert_project(tx: &Transaction<'_>, p: &Project) -> Result<(), St
             serde_json::to_string(&p.quote)?,
             serde_json::to_string(&p.quick)?,
             serde_json::to_string(&p.assumptions)?,
-            serde_json::to_string(&p.goal)?
+            serde_json::to_string(&p.goal)?,
+            serde_json::to_string(&p.plans)?
         ],
     )?;
     for (ord, b) in p.buildings.iter().enumerate() {
@@ -791,7 +798,7 @@ pub(crate) fn insert_project(tx: &Transaction<'_>, p: &Project) -> Result<(), St
 /// before schema v8).
 fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem>>), StoreError> {
     #[allow(clippy::type_complexity)]
-    let (id, name, pricing, wiring, site, consumption, quote, quick, assumptions, goal): (
+    let (id, name, pricing, wiring, site, consumption, quote, quick, assumptions, goal, plans): (
         Uuid,
         String,
         Pricing,
@@ -802,9 +809,10 @@ fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem
         pv_model::QuickDesign,
         pv_model::Assumptions,
         pv_model::Goal,
+        pv_model::PlanRetouches,
     ) = conn
         .query_row(
-            "SELECT id, name, pricing_json, wiring_json, site_json, consumption_json, quote_json, quick_json, assumptions_json, goal_json FROM project LIMIT 1",
+            "SELECT id, name, pricing_json, wiring_json, site_json, consumption_json, quote_json, quick_json, assumptions_json, goal_json, plans_json FROM project LIMIT 1",
             [],
             |r| {
                 Ok((
@@ -818,6 +826,7 @@ fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem
                     json_with_defaults::<pv_model::QuickDesign>(r, 7)?,
                     json_with_defaults::<pv_model::Assumptions>(r, 8)?,
                     json_with_defaults::<pv_model::Goal>(r, 9)?,
+                    json_with_defaults::<pv_model::PlanRetouches>(r, 10)?,
                 ))
             },
         )
@@ -971,6 +980,7 @@ fn load_project(conn: &Connection) -> Result<(Project, Vec<Option<MountingSystem
             quick,
             assumptions,
             goal,
+            plans,
         },
         legacy,
     ))
@@ -1137,6 +1147,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quick_json;
                ALTER TABLE project DROP COLUMN assumptions_json;
                ALTER TABLE project DROP COLUMN goal_json;
+               ALTER TABLE project DROP COLUMN plans_json;
                DROP TABLE variant;
                DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
@@ -1191,6 +1202,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quick_json;
                ALTER TABLE project DROP COLUMN assumptions_json;
                ALTER TABLE project DROP COLUMN goal_json;
+               ALTER TABLE project DROP COLUMN plans_json;
                DROP TABLE variant;
                DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
@@ -1290,6 +1302,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quick_json;
                ALTER TABLE project DROP COLUMN assumptions_json;
                ALTER TABLE project DROP COLUMN goal_json;
+               ALTER TABLE project DROP COLUMN plans_json;
                DROP TABLE variant;
                DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;
@@ -1412,6 +1425,7 @@ mod tests {
                ALTER TABLE project DROP COLUMN quick_json;
                ALTER TABLE project DROP COLUMN assumptions_json;
                ALTER TABLE project DROP COLUMN goal_json;
+               ALTER TABLE project DROP COLUMN plans_json;
                DROP TABLE variant;
                DROP TABLE variant_settings;
                ALTER TABLE roof_face DROP COLUMN covering_json;

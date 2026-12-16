@@ -71,6 +71,7 @@ impl Builder {
                 quick: crate::quick::QuickDesign::default(),
                 assumptions: crate::assumptions::Assumptions::default(),
                 goal: crate::goal::Goal::default(),
+                plans: crate::plans::PlanRetouches::default(),
             },
         }
     }

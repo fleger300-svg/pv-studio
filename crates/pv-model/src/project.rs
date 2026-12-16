@@ -355,6 +355,9 @@ pub struct Project {
     /// What the project is for (the health asks only for the data of that part).
     #[serde(default)]
     pub goal: crate::goal::Goal,
+    /// Hand retouches of the house plans.
+    #[serde(default)]
+    pub plans: crate::plans::PlanRetouches,
 }
 
 /// Error raised when a project violates a structural invariant.
@@ -402,6 +405,7 @@ impl Project {
             quick: crate::quick::QuickDesign::default(),
             assumptions: crate::assumptions::Assumptions::default(),
             goal: crate::goal::Goal::default(),
+            plans: crate::plans::PlanRetouches::default(),
         }
     }
 
@@ -690,6 +694,7 @@ pub(crate) mod fixtures {
             quick: crate::quick::QuickDesign::default(),
             assumptions: crate::assumptions::Assumptions::default(),
             goal: crate::goal::Goal::default(),
+            plans: crate::plans::PlanRetouches::default(),
         }
     }
 }

@@ -20,6 +20,7 @@ pub mod ids;
 pub mod layout;
 pub mod mounting;
 pub mod nibt;
+pub mod plans;
 pub mod pricing;
 pub mod project;
 pub mod quick;
@@ -61,6 +62,7 @@ pub use nibt::{
     AlpsSide, BatteryCoupling, BuildingCategory, Earthing, EvCharger, InstallMethod,
     LightningProtection, NibtSettings, RcdType, SpdType,
 };
+pub use plans::{NoteKind, PlanNote, PlanRetouches, SheetRetouch};
 pub use pricing::{ManufacturerDiscount, Pricing};
 pub use project::{
     ArrayGrid, Building, ModuleInstance, ModuleState, Orientation, PanelArray, Project,

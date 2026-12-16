@@ -144,5 +144,6 @@ pub fn fixture_project() -> Project {
         quick: pv_model::QuickDesign::default(),
         assumptions: pv_model::Assumptions::default(),
         goal: pv_model::Goal::default(),
+        plans: pv_model::PlanRetouches::default(),
     }
 }

@@ -351,6 +351,10 @@ pub enum Command {
     },
     /// Replaces what the project is for.
     SetGoal { goal: crate::goal::Goal },
+    /// Replaces the hand retouches of the plans.
+    SetPlanRetouches {
+        retouches: Box<crate::plans::PlanRetouches>,
+    },
     /// Several commands applied as one, all or nothing.
     Batch { commands: Vec<Command> },
 }
@@ -387,6 +391,9 @@ pub struct ChangeSet {
     /// What the project is for changed.
     #[serde(default)]
     pub goal: bool,
+    /// The hand retouches of the plans changed.
+    #[serde(default)]
+    pub plans: bool,
     /// Buildings added, changed or removed. Sorted, unique.
     pub buildings: Vec<BuildingId>,
     /// Roof faces added, changed or removed. Sorted, unique.
@@ -446,6 +453,7 @@ impl ChangeSet {
         self.quick |= other.quick;
         self.assumptions |= other.assumptions;
         self.goal |= other.goal;
+        self.plans |= other.plans;
         self.structure |= other.structure;
         union(&mut self.buildings, &other.buildings);
         union(&mut self.faces, &other.faces);
@@ -470,6 +478,7 @@ impl ChangeSet {
             && !self.quick
             && !self.assumptions
             && !self.goal
+            && !self.plans
             && self.modules_only()
     }
 }
@@ -578,6 +587,9 @@ impl Command {
                 assumptions: Box::new(project.assumptions),
             },
             Command::SetGoal { .. } => Command::SetGoal { goal: project.goal },
+            Command::SetPlanRetouches { .. } => Command::SetPlanRetouches {
+                retouches: Box::new(project.plans.clone()),
+            },
             Command::Batch { commands } => batch::inverse_batch(project, commands),
         }
     }
@@ -661,6 +673,17 @@ impl Command {
                     &mut project.consumption.feed_in_curve,
                     next,
                 ))
+            }
+            Command::SetPlanRetouches { retouches } => {
+                crate::plans::validate_retouches(retouches)?;
+                let changed = project.plans != **retouches;
+                if changed {
+                    project.plans = (**retouches).clone();
+                }
+                Ok(ChangeSet {
+                    plans: changed,
+                    ..ChangeSet::default()
+                })
             }
             Command::SetGoal { goal } => {
                 let changed = project.goal != *goal;

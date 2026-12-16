@@ -5,19 +5,24 @@ import { Button, Panel } from '@pv/ui';
 import type { PlanItem } from '../bindings';
 import {
   applyEdits,
+  copyRetouches,
   hasEdits,
   itemBox,
   itemKey,
-  loadEdits,
+  editsOf,
   moveItem,
   noteItems,
   NO_EDITS,
   pick,
-  storeEdits,
+  takeLocalEdits,
+  withEdits,
   type Note,
   type Picked,
   type PlanEdits,
 } from './edits';
+import { runCommand, toCommandError } from '../commands/runCommand';
+import { useProjectStore } from '../store/project';
+import { useToastStore } from '../store/toast';
 import { planText, toSvg, type Sheet } from './model';
 import type { PlanKind } from './prefs';
 
@@ -51,36 +56,65 @@ const COLORS = ['#000000', '#d32f2f', '#1565c0', '#2e7d32'];
 const SIZES = [2.5, 3.5, 5, 7];
 const HIGHLIGHT = '#0a84ff';
 
-/** Retouches of the sheet shown, with their undo history; stored as they change. */
-export function usePlanEdits(projectId: string, kind: PlanKind, page: number) {
-  const id = `${projectId}|${kind}|${String(page)}`;
-  const [state, setState] = useState<{ id: string; edits: PlanEdits; past: PlanEdits[] }>(() => ({
-    id,
-    edits: loadEdits(projectId, kind, page),
-    past: [],
-  }));
-  const current =
-    state.id === id ? state : { id, edits: loadEdits(projectId, kind, page), past: [] };
+/**
+ * Retouches of the sheet shown, kept in the project (one undoable command per change, so
+ * Ctrl+Z undoes them like any other edit). The change is shown at once, before the project
+ * comes back.
+ */
+export function usePlanEdits(kind: PlanKind, page: number) {
+  const plans = useProjectStore((s) => s.summary?.plans);
+  const canUndoProject = useProjectStore((s) => s.summary?.canUndo ?? false);
+  const key = `${kind}.${String(page)}`;
+  const saved = useMemo(() => editsOf(plans, kind, page), [plans, kind, page]);
+  const [pending, setPending] = useState<{ key: string; edits: PlanEdits } | null>(null);
+  // Retouches made here since the sheet was shown (what « Annuler la retouche » undoes).
+  const [made, setMade] = useState<{ key: string; n: number }>({ key, n: 0 });
+  const madeHere = made.key === key ? made.n : 0;
   const commit = useCallback(
     (next: PlanEdits) => {
-      storeEdits(projectId, kind, page, next);
-      setState((s) => {
-        const base = s.id === id ? s : { id, edits: loadEdits(projectId, kind, page), past: [] };
-        return { id, edits: next, past: [...base.past.slice(-49), base.edits] };
-      });
+      const current = useProjectStore.getState().summary?.plans;
+      setPending({ key, edits: next });
+      runCommand('apply', {
+        type: 'SetPlanRetouches',
+        retouches: withEdits(current, kind, page, next),
+      })
+        .then((r) => {
+          if (r) setMade((m) => ({ key, n: (m.key === key ? m.n : 0) + 1 }));
+        })
+        .catch((e: unknown) => {
+          useToastStore.getState().push(toCommandError(e));
+        })
+        .finally(() => {
+          setPending(null);
+        });
     },
-    [id, projectId, kind, page],
+    [key, kind, page],
   );
   const undo = useCallback(() => {
-    setState((s) => {
-      if (s.id !== id) return s;
-      const prev = s.past[s.past.length - 1];
-      if (!prev) return s;
-      storeEdits(projectId, kind, page, prev);
-      return { id, edits: prev, past: s.past.slice(0, -1) };
+    void runCommand('undo').then((r) => {
+      if (r) setMade((m) => ({ key, n: Math.max((m.key === key ? m.n : 0) - 1, 0) }));
     });
-  }, [id, projectId, kind, page]);
-  return { edits: current.edits, canUndo: current.past.length > 0, commit, undo };
+  }, [key]);
+  return {
+    edits: pending?.key === key ? pending.edits : saved,
+    canUndo: madeHere > 0 && canUndoProject,
+    commit,
+    undo,
+  };
+}
+
+/** Moves the retouches the first version kept on this computer into the project, once. */
+export function useLocalEditsMigration() {
+  const projectId = useProjectStore((s) => s.summary?.projectId);
+  useEffect(() => {
+    if (!projectId) return;
+    const local = takeLocalEdits(projectId);
+    if (local.length === 0) return;
+    let plans = copyRetouches(useProjectStore.getState().summary?.plans);
+    for (const { kind, page, edits } of local)
+      if (!hasEdits(editsOf(plans, kind, page))) plans = withEdits(plans, kind, page, edits);
+    void runCommand('apply', { type: 'SetPlanRetouches', retouches: plans });
+  }, [projectId]);
 }
 
 type Drag =
@@ -96,13 +130,11 @@ export function PlanDrawing({
   sheet,
   edits,
   commit,
-  undo,
   hidden,
 }: {
   sheet: Sheet;
   edits: PlanEdits;
   commit: (e: PlanEdits) => void;
-  undo: () => void;
   hidden: ReadonlySet<string>;
 }) {
   const { t, i18n } = useTranslation();
@@ -178,20 +210,23 @@ export function PlanDrawing({
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selected) remove();
-      else if (e.key === 'Enter' && drag?.kind === 'line') finishLine();
+      // Delete and Escape belong to the plan here: the application's own (removing the
+      // modules or the building selected behind this view) must not run.
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selected) remove();
+      } else if (e.key === 'Enter' && drag?.kind === 'line') finishLine();
       else if (e.key === 'Escape') {
         setDrag(null);
         set({ selected: null });
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') undo();
-      else return;
+      } else return;
       e.preventDefault();
+      e.stopImmediatePropagation();
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, { capture: true });
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, { capture: true });
     };
-  }, [editing, selected, drag, remove, finishLine, undo, set]);
+  }, [editing, selected, drag, remove, finishLine, set]);
 
   const onDown = (e: React.PointerEvent) => {
     if (!editing || e.button !== 0) return;
@@ -313,11 +348,20 @@ export function PlanEditPanel({
             <span className="pv-field__label">{t('stringPlan.edit.text')}</span>
             <input
               className="form-input"
-              value={note?.kind === 'text' ? (note.text ?? '') : text}
+              key={note?.id ?? 'next'}
+              defaultValue={note?.kind === 'text' ? (note.text ?? '') : text}
               placeholder={t('stringPlan.edit.defaultText')}
               onChange={(e) => {
-                if (note?.kind === 'text') style({ text: e.target.value });
-                else set({ text: e.target.value });
+                if (note?.kind !== 'text') set({ text: e.target.value });
+              }}
+              // A selected note's text is saved once typed (one undo step).
+              onBlur={(e) => {
+                if (note?.kind === 'text' && e.target.value !== note.text)
+                  style({ text: e.target.value });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && note?.kind === 'text')
+                  style({ text: e.currentTarget.value });
               }}
             />
           </label>

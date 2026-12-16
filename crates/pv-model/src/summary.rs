@@ -118,6 +118,8 @@ pub struct ProjectSummary {
     pub assumptions: crate::assumptions::Assumptions,
     /// What the project is for (sent back with `SetGoal`).
     pub goal: crate::goal::Goal,
+    /// Hand retouches of the plans (sent back with `SetPlanRetouches`).
+    pub plans: crate::plans::PlanRetouches,
     pub can_undo: bool,
     pub can_redo: bool,
 }
@@ -210,6 +212,7 @@ impl ProjectSummary {
             quick: project.quick.clone(),
             assumptions: project.assumptions,
             goal: project.goal,
+            plans: project.plans.clone(),
             can_undo,
             can_redo,
         }

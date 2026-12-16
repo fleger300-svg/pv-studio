@@ -1,4 +1,4 @@
-import type { PlanItem, PlanText } from '../bindings';
+import type { PlanItem, PlanRetouches, PlanRetouches_Serialize, PlanText } from '../bindings';
 import type { Sheet } from './model';
 import type { PlanKind } from './prefs';
 
@@ -246,28 +246,81 @@ export function pick(
   return null;
 }
 
-const editsKey = (projectId: string, kind: PlanKind, page: number) =>
-  `pv.plans.edits.${projectId}.${kind}.${String(page)}`;
+/** Key of a sheet in the project's retouches: `strings.0`, `ballast.0`… */
+export const sheetKey = (kind: PlanKind, page: number) => `${kind}.${String(page)}`;
 
-/** Retouches of one sheet of a project's plan (kept on this computer). */
-export function loadEdits(projectId: string, kind: PlanKind, page: number): PlanEdits {
-  try {
-    const raw = JSON.parse(
-      localStorage.getItem(editsKey(projectId, kind, page)) ?? 'null',
-    ) as Partial<PlanEdits> | null;
-    if (!raw) return NO_EDITS;
-    return {
-      notes: Array.isArray(raw.notes) ? raw.notes : [],
-      moved: raw.moved && typeof raw.moved === 'object' ? raw.moved : {},
-      hidden: Array.isArray(raw.hidden) ? raw.hidden : [],
-    };
-  } catch {
-    return NO_EDITS;
-  }
+/** Retouches of one sheet, as kept in the project. */
+export function editsOf(plans: PlanRetouches | undefined, kind: PlanKind, page: number): PlanEdits {
+  const s = plans?.sheets?.[sheetKey(kind, page)];
+  if (!s) return NO_EDITS;
+  return {
+    notes: (s.notes ?? []).map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      points: n.points,
+      color: n.color,
+      ...(n.text != null ? { text: n.text } : {}),
+      ...(n.size != null ? { size: n.size } : {}),
+    })),
+    moved: s.moved ?? {},
+    hidden: s.hidden ?? [],
+  };
 }
 
-export function storeEdits(projectId: string, kind: PlanKind, page: number, e: PlanEdits) {
-  const key = editsKey(projectId, kind, page);
-  if (hasEdits(e)) localStorage.setItem(key, JSON.stringify(e));
-  else localStorage.removeItem(key);
+/** The project's retouches with one sheet replaced (an empty sheet is dropped). */
+export function withEdits(
+  plans: PlanRetouches | undefined,
+  kind: PlanKind,
+  page: number,
+  e: PlanEdits,
+): PlanRetouches_Serialize {
+  const key = sheetKey(kind, page);
+  const others = Object.entries(copyRetouches(plans).sheets).filter(([k]) => k !== key);
+  if (hasEdits(e)) others.push([key, { notes: e.notes, moved: e.moved, hidden: e.hidden }]);
+  return { sheets: Object.fromEntries(others) };
+}
+
+/** The project's retouches as they are sent back. */
+export function copyRetouches(plans: PlanRetouches | undefined): PlanRetouches_Serialize {
+  const sheets: PlanRetouches_Serialize['sheets'] = {};
+  for (const k of Object.keys(plans?.sheets ?? {})) {
+    const [kind, page] = k.split('.');
+    const e = editsOf(plans, kind as PlanKind, Number(page));
+    sheets[k] = { notes: e.notes, moved: e.moved, hidden: e.hidden };
+  }
+  return { sheets };
+}
+
+/**
+ * Retouches kept on this computer by the first version (before they went into the project
+ * file): read once to move them into the project, then removed.
+ */
+export function takeLocalEdits(
+  projectId: string,
+): { kind: PlanKind; page: number; edits: PlanEdits }[] {
+  const prefix = `pv.plans.edits.${projectId}.`;
+  const out: { kind: PlanKind; page: number; edits: PlanEdits }[] = [];
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k !== null) keys.push(k);
+    }
+    for (const key of keys) {
+      if (!key.startsWith(prefix)) continue;
+      const [kind, page] = key.slice(prefix.length).split('.');
+      const raw = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<PlanEdits> | null;
+      localStorage.removeItem(key);
+      if ((kind !== 'strings' && kind !== 'ballast') || !raw) continue;
+      const edits: PlanEdits = {
+        notes: Array.isArray(raw.notes) ? raw.notes : [],
+        moved: raw.moved && typeof raw.moved === 'object' ? raw.moved : {},
+        hidden: Array.isArray(raw.hidden) ? raw.hidden : [],
+      };
+      if (hasEdits(edits)) out.push({ kind, page: Number(page) || 0, edits });
+    }
+  } catch {
+    // No storage: nothing to move.
+  }
+  return out;
 }

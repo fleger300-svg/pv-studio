@@ -198,3 +198,39 @@ fn a_rejected_layout_leaves_file_and_model_untouched() {
     assert_eq!(bits(store.project()), bits(&base));
     assert_eq!(store.history_state().expect("history"), (false, false));
 }
+
+#[test]
+fn plan_retouches_are_kept_in_the_file_and_undone() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let path = dir.path().join("p.pvproj");
+    let base = StressPreset::Residential1k.build();
+    let mut store = ProjectStore::create(&path, base.clone()).expect("create");
+    let mut r = pv_model::PlanRetouches::default();
+    let sheet = r.sheets.entry("strings.0".into()).or_default();
+    sheet.notes.push(pv_model::PlanNote {
+        id: "n1".into(),
+        kind: pv_model::NoteKind::Text,
+        points: vec![[40.0, 40.0]],
+        text: Some("Passage chéneau".into()),
+        size: Some(3.5),
+        color: "#000000".into(),
+    });
+    sheet.hidden.push("text|PV-TEXT|1.0,2.0|x".into());
+    let changes = store
+        .apply(
+            &Command::SetPlanRetouches {
+                retouches: Box::new(r.clone()),
+            },
+            Author::User,
+        )
+        .expect("retouch");
+    assert!(changes.plans);
+    drop(store);
+    let mut store = ProjectStore::open(&path).expect("reopen");
+    assert_eq!(store.project().plans, r);
+    store.undo().expect("undo");
+    assert!(store.project().plans.sheets.is_empty());
+    drop(store);
+    let store = ProjectStore::open(&path).expect("reopen after undo");
+    assert!(store.project().plans.sheets.is_empty());
+}

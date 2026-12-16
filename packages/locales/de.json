@@ -2259,7 +2259,7 @@
       "resetMove": "Zurück an seinen Platz",
       "showHidden": "Ausgeblendete Elemente zeigen ({count})",
       "clear": "Alle Bearbeitungen löschen",
-      "summary": "{notes, plural, =0 {Keine Notiz} one {# Notiz} other {# Notizen}}, {moved, plural, =0 {kein Element verschoben} one {# Element verschoben} other {# Elemente verschoben}}, {hidden, plural, =0 {keines ausgeblendet} one {# ausgeblendet} other {# ausgeblendet}}. Auf diesem Computer gespeichert, in Exporten und Bericht übernommen.",
+      "summary": "{notes, plural, =0 {Keine Notiz} one {# Notiz} other {# Notizen}}, {moved, plural, =0 {kein Element verschoben} one {# Element verschoben} other {# Elemente verschoben}}, {hidden, plural, =0 {keines ausgeblendet} one {# ausgeblendet} other {# ausgeblendet}}. Im Projekt gespeichert, in Exporten und Bericht übernommen; Strg+Z macht rückgängig.",
       "stale": "{count, plural, one {# Bearbeitung gilt nicht mehr} other {# Bearbeitungen gelten nicht mehr}} (der Plan hat sich geändert)."
     }
   },

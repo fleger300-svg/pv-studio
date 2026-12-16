@@ -21,7 +21,7 @@ import { toCommandError } from '../commands/runCommand';
 import { toSvg as nibtSvg } from '../nibt/model';
 import { planPages, toSvg } from '../stringPlan/model';
 import { loadHidden, loadTitle } from '../stringPlan/prefs';
-import { applyEdits, loadEdits } from '../stringPlan/edits';
+import { applyEdits, editsOf } from '../stringPlan/edits';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { VARIANT_ROWS, variantCell } from '../variants/rows';
@@ -634,7 +634,7 @@ export function ReportView() {
                   : t('report.stringPlan')
               }
               svg={toSvg(
-                applyEdits(page, loadEdits(summary.projectId, 'strings', k)),
+                applyEdits(page, editsOf(summary.plans, 'strings', k)),
                 t,
                 loadHidden('strings'),
               )}
@@ -645,7 +645,7 @@ export function ReportView() {
           <PlanPage
             title={t('report.ballastPlan')}
             svg={toSvg(
-              applyEdits(ballast, loadEdits(summary.projectId, 'ballast', 0)),
+              applyEdits(ballast, editsOf(summary.plans, 'ballast', 0)),
               t,
               loadHidden('ballast'),
             )}

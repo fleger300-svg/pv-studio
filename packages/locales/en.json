@@ -2259,7 +2259,7 @@
       "resetMove": "Put it back",
       "showHidden": "Show hidden items ({count})",
       "clear": "Clear all retouches",
-      "summary": "{notes, plural, =0 {No note} one {# note} other {# notes}}, {moved, plural, =0 {no item moved} one {# item moved} other {# items moved}}, {hidden, plural, =0 {none hidden} one {# hidden} other {# hidden}}. Kept on this computer, used in the exports and the report.",
+      "summary": "{notes, plural, =0 {No note} one {# note} other {# notes}}, {moved, plural, =0 {no item moved} one {# item moved} other {# items moved}}, {hidden, plural, =0 {none hidden} one {# hidden} other {# hidden}}. Kept in the project, used in the exports and the report; Ctrl+Z undoes.",
       "stale": "{count, plural, one {# retouch no longer applies} other {# retouches no longer apply}} (the plan changed)."
     }
   },

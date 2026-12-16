@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlanItem } from '../bindings';
 import {
   applyEdits,
   itemKey,
-  loadEdits,
+  editsOf,
   NO_EDITS,
   NOTE_LAYER,
   pick,
-  storeEdits,
+  takeLocalEdits,
+  withEdits,
   touches,
   type PlanEdits,
 } from './edits';
@@ -103,25 +104,37 @@ describe('plan retouches', () => {
   });
 });
 
-describe('stored retouches', () => {
-  beforeEach(() => {
-    const data = new Map<string, string>();
+describe('retouches in the project', () => {
+  it('are kept per plan and sheet, and an empty sheet is dropped', () => {
+    const e: PlanEdits = { ...NO_EDITS, hidden: ['x'] };
+    const plans = withEdits(undefined, 'strings', 1, e);
+    expect(Object.keys(plans.sheets)).toEqual(['strings.1']);
+    expect(editsOf(plans, 'strings', 1)).toEqual(e);
+    expect(editsOf(plans, 'strings', 0)).toEqual(NO_EDITS);
+    expect(editsOf(plans, 'ballast', 1)).toEqual(NO_EDITS);
+    expect(withEdits(plans, 'strings', 1, NO_EDITS).sheets).toEqual({});
+  });
+
+  it('moves what the first version kept on this computer, once', () => {
+    const data = new Map<string, string>([
+      [
+        'pv.plans.edits.p.ballast.0',
+        JSON.stringify({ notes: [], moved: { k: [1, 2] }, hidden: [] }),
+      ],
+      ['pv.other', '1'],
+    ]);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => data.set(k, v),
       removeItem: (k: string) => data.delete(k),
       get length() {
         return data.size;
       },
+      key: (i: number) => [...data.keys()][i] ?? null,
     });
-  });
-  it('are kept per project, plan and sheet, and dropped when empty', () => {
-    const e: PlanEdits = { ...NO_EDITS, hidden: ['x'] };
-    storeEdits('p', 'strings', 1, e);
-    expect(loadEdits('p', 'strings', 1)).toEqual(e);
-    expect(loadEdits('p', 'strings', 0)).toEqual(NO_EDITS);
-    expect(loadEdits('p', 'ballast', 1)).toEqual(NO_EDITS);
-    storeEdits('p', 'strings', 1, NO_EDITS);
-    expect(localStorage.length).toBe(0);
+    const taken = takeLocalEdits('p');
+    expect(taken).toEqual([
+      { kind: 'ballast', page: 0, edits: { notes: [], moved: { k: [1, 2] }, hidden: [] } },
+    ]);
+    expect([...data.keys()]).toEqual(['pv.other']);
   });
 });
