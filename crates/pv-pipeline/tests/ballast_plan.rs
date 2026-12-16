@@ -48,6 +48,7 @@ fn ballast_plan_of_reference_b() {
         zones.push(EdgeZone {
             face: a.roof_face_id,
             strip_m: zg.strip(),
+            corner_m: zg.corner_length(),
         });
     }
     assert_eq!(fields.len(), 1, "one computed half");

@@ -56,11 +56,14 @@ pub struct BallastField {
     pub positions: Vec<BallastPosition>,
 }
 
-/// Wind edge strip of a roof face (e/10), in metres.
+/// Wind edge zones of a roof face, in metres: the strip along the edges (e/10) and the
+/// corners (within the strip of one edge and `corner_m` = e/4 of the next, SN EN 1991-1-4
+/// §7.2.3, as the statics classifies the modules).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EdgeZone {
     pub face: RoofFaceId,
     pub strip_m: f64,
+    pub corner_m: f64,
 }
 
 /// Summary of one field (for the view).
@@ -135,6 +138,58 @@ pub fn inset(ring: &[[f64; 2]], d: f64) -> Vec<[f64; 2]> {
             }
         })
         .collect()
+}
+
+/// Corner zones of a roof outline: at each convex corner, a rectangle `strip` wide and
+/// `corner` long inside the outline along each of its two edges (shortened to the edge).
+#[must_use]
+pub fn corner_zones(ring: &[[f64; 2]], strip: f64, corner: f64) -> Vec<[[f64; 2]; 4]> {
+    let n = ring.len();
+    if n < 3 || strip <= 0.0 || corner <= 0.0 {
+        return Vec::new();
+    }
+    let area: f64 = (0..n)
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum();
+    let sign = if area >= 0.0 { 1.0 } else { -1.0 };
+    let mut out = Vec::new();
+    for i in 0..n {
+        let (prev, v, next) = (ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]);
+        let d_in = [v[0] - prev[0], v[1] - prev[1]];
+        let d_out = [next[0] - v[0], next[1] - v[1]];
+        // Convex when the turn has the outline's orientation.
+        if (d_in[0] * d_out[1] - d_in[1] * d_out[0]) * sign <= 0.0 {
+            continue;
+        }
+        // Along the outgoing edge (towards `next`) and back along the incoming one.
+        for (to, edge) in [(next, d_out), (prev, [-d_in[0], -d_in[1]])] {
+            let l = edge[0].hypot(edge[1]);
+            if l < 1e-9 {
+                continue;
+            }
+            let u = [edge[0] / l, edge[1] / l];
+            // Inward normal of the edge (same side for both, the outline's inside).
+            let along_out = to == next;
+            let nrm = if along_out {
+                [-u[1] * sign, u[0] * sign]
+            } else {
+                [u[1] * sign, -u[0] * sign]
+            };
+            let len = corner.min(l);
+            let a = v;
+            let b = [v[0] + u[0] * len, v[1] + u[1] * len];
+            out.push([
+                a,
+                b,
+                [b[0] + nrm[0] * strip, b[1] + nrm[1] * strip],
+                [a[0] + nrm[0] * strip, a[1] + nrm[1] * strip],
+            ]);
+        }
+    }
+    out
 }
 
 /// Even-odd hatch of `rings` (sheet mm) with 45° lines `spacing` apart.
@@ -225,6 +280,7 @@ pub fn ballast_plan(
 
     // Edge zones, hatched over the modules.
     let mut strips: Vec<f64> = Vec::new();
+    let mut corners = false;
     for (face, outline) in &base.faces {
         let Some(z) = zones.iter().find(|z| z.face == *face) else {
             continue;
@@ -249,6 +305,22 @@ pub fn ballast_plan(
             );
         }
         pen.poly(layer::EDGE_ZONE, inner, true, Some(GREY), None, 0.25);
+        // Corners: denser hatch.
+        for rect in corner_zones(outline, z.strip_m, z.corner_m) {
+            let r: Vec<[f64; 2]> = rect.iter().map(|p| base.sheet(*p)).collect();
+            for seg in hatch(std::slice::from_ref(&r), 0.8) {
+                pen.poly(
+                    layer::EDGE_ZONE,
+                    seg.to_vec(),
+                    false,
+                    Some(GREY),
+                    None,
+                    0.15,
+                );
+            }
+            pen.poly(layer::EDGE_ZONE, r, true, Some(GREY), None, 0.25);
+            corners = true;
+        }
     }
 
     // Markers.
@@ -448,6 +520,32 @@ pub fn ballast_plan(
             PlanAnchor::Start,
             PlanText::key("edgeZone").with("m", number(strip)),
         );
+        if corners {
+            ly += 6.0;
+            let sample = vec![
+                [SIDE_X + 0.5, ly - 2.0],
+                [SIDE_X + 5.5, ly - 2.0],
+                [SIDE_X + 5.5, ly + 2.0],
+                [SIDE_X + 0.5, ly + 2.0],
+            ];
+            for seg in hatch(std::slice::from_ref(&sample), 0.6) {
+                pen.poly(
+                    layer::EDGE_ZONE,
+                    seg.to_vec(),
+                    false,
+                    Some(GREY),
+                    None,
+                    0.15,
+                );
+            }
+            pen.poly(layer::EDGE_ZONE, sample, true, Some(GREY), None, 0.2);
+            pen.text(
+                [SIDE_X + 8.0, ly + 1.0],
+                2.6,
+                PlanAnchor::Start,
+                PlanText::key("cornerZone"),
+            );
+        }
     }
 
     cartouche(
@@ -496,6 +594,37 @@ mod tests {
         assert!(j
             .iter()
             .all(|p| p[0] > 0.5 && p[0] < 9.5 && p[1] > 0.5 && p[1] < 5.5));
+    }
+
+    #[test]
+    fn corner_zones_of_a_rectangle() {
+        // 10 × 6, strip 1, corner 2.5: two rectangles per corner, inside the outline.
+        for r in [
+            vec![[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]],
+            vec![[0.0, 6.0], [10.0, 6.0], [10.0, 0.0], [0.0, 0.0]],
+        ] {
+            let z = corner_zones(&r, 1.0, 2.5);
+            assert_eq!(z.len(), 8);
+            for rect in &z {
+                for p in rect {
+                    assert!((-1e-9..=10.0 + 1e-9).contains(&p[0]), "{rect:?}");
+                    assert!((-1e-9..=6.0 + 1e-9).contains(&p[1]), "{rect:?}");
+                }
+                let w = (rect[1][0] - rect[0][0]).hypot(rect[1][1] - rect[0][1]);
+                let h = (rect[3][0] - rect[0][0]).hypot(rect[3][1] - rect[0][1]);
+                assert!((w - 2.5).abs() < 1e-9 && (h - 1.0).abs() < 1e-9);
+            }
+        }
+        // A concave corner (L shape) gets none.
+        let l = vec![
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 4.0],
+            [4.0, 4.0],
+            [4.0, 10.0],
+            [0.0, 10.0],
+        ];
+        assert_eq!(corner_zones(&l, 1.0, 2.5).len(), 10);
     }
 
     #[test]

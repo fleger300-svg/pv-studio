@@ -160,6 +160,7 @@ pub async fn ballast_plan(
                     zones.push(EdgeZone {
                         face: a.roof_face_id,
                         strip_m: g.strip(),
+                        corner_m: g.corner_length(),
                     });
                 }
             }
