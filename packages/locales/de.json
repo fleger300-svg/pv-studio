@@ -2206,7 +2206,8 @@
       "PV-OBSTACLES": "Dachhindernisse",
       "PV-GUARDRAIL": "Geländer",
       "PV-CABLE-ROUTES": "Kabelwege",
-      "PV-LIFELINE": "Seilsicherung"
+      "PV-LIFELINE": "Seilsicherung",
+      "PV-NOTES": "Notizen (Bearbeitung)"
     },
     "cardinal": {
       "N": "N",
@@ -2224,7 +2225,43 @@
     "acRoute": "AC-Leitung zum Verteiler",
     "boardShort": "HV",
     "lifeline": "Seilsicherung (Stützen ■)",
-    "lifelineLabel": "SEILSICHERUNG"
+    "lifelineLabel": "SEILSICHERUNG",
+    "edit": {
+      "title": "Planbearbeitung",
+      "start": "Plan bearbeiten",
+      "stop": "Bearbeitung beenden",
+      "undo": "Bearbeitung rückgängig",
+      "tools": "Werkzeuge",
+      "tool": {
+        "select": "Auswahl",
+        "text": "Text",
+        "line": "Linie",
+        "rect": "Rechteck"
+      },
+      "hint": {
+        "select": "Element anklicken zum Auswählen, ziehen zum Verschieben; Entf blendet ein Planelement aus oder löscht eine Notiz. Strg+Z macht rückgängig.",
+        "text": "Auf den Plan klicken, um den unten eingegebenen Text zu setzen.",
+        "line": "Punkte der Linie anklicken; Doppelklick oder Enter beendet, Esc bricht ab.",
+        "rect": "Von einer Ecke zur anderen ziehen."
+      },
+      "text": "Text",
+      "defaultText": "Notiz",
+      "size": "Texthöhe",
+      "color": "Farbe",
+      "colors": {
+        "000000": "Schwarz",
+        "d32f2f": "Rot",
+        "1565c0": "Blau",
+        "2e7d32": "Grün"
+      },
+      "hide": "Element ausblenden",
+      "delete": "Notiz löschen",
+      "resetMove": "Zurück an seinen Platz",
+      "showHidden": "Ausgeblendete Elemente zeigen ({count})",
+      "clear": "Alle Bearbeitungen löschen",
+      "summary": "{notes, plural, =0 {Keine Notiz} one {# Notiz} other {# Notizen}}, {moved, plural, =0 {kein Element verschoben} one {# Element verschoben} other {# Elemente verschoben}}, {hidden, plural, =0 {keines ausgeblendet} one {# ausgeblendet} other {# ausgeblendet}}. Auf diesem Computer gespeichert, in Exporten und Bericht übernommen.",
+      "stale": "{count, plural, one {# Bearbeitung gilt nicht mehr} other {# Bearbeitungen gelten nicht mehr}} (der Plan hat sich geändert)."
+    }
   },
   "variants": {
     "openButton": "Varianten",

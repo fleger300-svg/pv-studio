@@ -420,4 +420,5 @@ export const PLAN_LAYERS = [
   'PV-OBSTACLES',
   'PV-GUARDRAIL',
   'PV-LIFELINE',
+  'PV-NOTES',
 ];

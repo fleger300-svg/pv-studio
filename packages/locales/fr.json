@@ -2206,7 +2206,8 @@
       "PV-OBSTACLES": "Obstacles de toiture",
       "PV-GUARDRAIL": "Garde-corps",
       "PV-CABLE-ROUTES": "Chemins de câbles",
-      "PV-LIFELINE": "Ligne de vie"
+      "PV-LIFELINE": "Ligne de vie",
+      "PV-NOTES": "Notes (retouches)"
     },
     "cardinal": {
       "N": "N",
@@ -2224,7 +2225,43 @@
     "acRoute": "Ligne AC jusqu’au tableau",
     "boardShort": "TP",
     "lifeline": "Ligne de vie (potelets ■)",
-    "lifelineLabel": "LIGNE DE VIE"
+    "lifelineLabel": "LIGNE DE VIE",
+    "edit": {
+      "title": "Retouches du plan",
+      "start": "Retoucher le plan",
+      "stop": "Terminer les retouches",
+      "undo": "Annuler la retouche",
+      "tools": "Outils",
+      "tool": {
+        "select": "Sélection",
+        "text": "Texte",
+        "line": "Trait",
+        "rect": "Rectangle"
+      },
+      "hint": {
+        "select": "Cliquez un élément pour le choisir, glissez pour le déplacer ; Suppr masque un élément du plan ou efface une note. Ctrl+Z annule.",
+        "text": "Cliquez sur le plan pour poser le texte saisi ci-dessous.",
+        "line": "Cliquez les points du trait ; double-clic ou Entrée pour finir, Échap pour abandonner.",
+        "rect": "Glissez d’un coin à l’autre."
+      },
+      "text": "Texte",
+      "defaultText": "Note",
+      "size": "Hauteur du texte",
+      "color": "Couleur",
+      "colors": {
+        "000000": "Noir",
+        "d32f2f": "Rouge",
+        "1565c0": "Bleu",
+        "2e7d32": "Vert"
+      },
+      "hide": "Masquer l’élément",
+      "delete": "Effacer la note",
+      "resetMove": "Remettre à sa place",
+      "showHidden": "Réafficher les éléments masqués ({count})",
+      "clear": "Effacer toutes les retouches",
+      "summary": "{notes, plural, =0 {Aucune note} one {# note} other {# notes}}, {moved, plural, =0 {aucun élément déplacé} one {# élément déplacé} other {# éléments déplacés}}, {hidden, plural, =0 {aucun masqué} one {# masqué} other {# masqués}}. Gardé sur cet ordinateur, repris dans les exports et le rapport.",
+      "stale": "{count, plural, one {# retouche ne s’applique plus} other {# retouches ne s’appliquent plus}} (le plan a changé)."
+    }
   },
   "variants": {
     "openButton": "Variantes",

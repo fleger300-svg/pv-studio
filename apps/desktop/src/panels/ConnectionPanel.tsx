@@ -257,6 +257,7 @@ function StringTools({ inverter, trackers }: { inverter: string; trackers: numbe
       <label>
         {t('connection.tracker')}{' '}
         <select
+          aria-label={t('connection.tracker')}
           value={tracker}
           onChange={(e) => {
             setTracker(Number(e.target.value));

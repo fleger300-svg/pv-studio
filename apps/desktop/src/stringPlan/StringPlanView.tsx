@@ -7,6 +7,8 @@ import { toCommandError } from '../commands/runCommand';
 import { api, unwrap } from '../ipc';
 import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
+import { applyEdits, loadEdits } from './edits';
+import { PlanDrawing, PlanEditPanel, usePlanEdits, usePlanEditStore } from './PlanEditor';
 import { planPages, sheetLayers, sideBySide, toDxf, toSvg } from './model';
 import {
   hiddenKey,
@@ -89,7 +91,14 @@ export function StringPlanView() {
   const pages = useMemo(() => (full ? planPages(full) : []), [full]);
   const [pageNo, setPageNo] = useState(0);
   const page = Math.min(pageNo, Math.max(pages.length - 1, 0));
-  const sheet = full ? (pages[page] ?? null) : null;
+  const raw = full ? (pages[page] ?? null) : null;
+  // Hand retouches of the sheet shown (notes, moved or hidden items).
+  const { edits, canUndo, commit: commitEdits, undo } = usePlanEdits(projectId, kind, page);
+  const sheet = useMemo(() => (raw ? applyEdits(raw, edits) : null), [raw, edits]);
+  // Leaving the view, another plan or sheet ends the retouching.
+  useEffect(() => {
+    usePlanEditStore.getState().set({ editing: false, selected: null });
+  }, [open, kind, page, projectId]);
   const [hiddenByKind, setHiddenByKind] = useState<Record<PlanKind, Set<string>>>(() => ({
     strings: loadHidden('strings'),
     ballast: loadHidden('ballast'),
@@ -112,7 +121,7 @@ export function StringPlanView() {
   const save = async (format: 'dxf' | 'svg', path: string | null = null) => {
     if (!sheet || !summary) return;
     // The DXF holds every sheet side by side; the SVG is the sheet shown.
-    const all = sideBySide(pages);
+    const all = sideBySide(pages.map((p, k) => applyEdits(p, loadEdits(projectId, kind, k))));
     const text = format === 'dxf' ? toDxf(all, t, sheetLayers(all), hidden) : svg;
     const name = t(kind === 'strings' ? 'stringPlan.ui.fileName' : 'stringPlan.ui.ballastFileName');
     try {
@@ -234,6 +243,15 @@ export function StringPlanView() {
             </Panel>
           )}
           {kind === 'ballast' && ballast && <BallastFields sheet={ballast} />}
+          {raw && (
+            <PlanEditPanel
+              sheet={raw}
+              edits={edits}
+              commit={commitEdits}
+              undo={undo}
+              canUndo={canUndo}
+            />
+          )}
           {sheet && (
             <Panel title={t('stringPlan.ui.layers')}>
               {sheetLayers(sheet).map((l) => (
@@ -253,12 +271,13 @@ export function StringPlanView() {
           )}
         </div>
         <div className="quote__main">
-          {sheet && (
-            <div
-              className="nibt__drawing"
-              role="img"
-              aria-label={t('stringPlan.ui.drawing')}
-              dangerouslySetInnerHTML={{ __html: svg }}
+          {raw && (
+            <PlanDrawing
+              sheet={raw}
+              edits={edits}
+              commit={commitEdits}
+              undo={undo}
+              hidden={hidden}
             />
           )}
         </div>

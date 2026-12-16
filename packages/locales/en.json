@@ -2206,7 +2206,8 @@
       "PV-OBSTACLES": "Roof obstacles",
       "PV-GUARDRAIL": "Guardrail",
       "PV-CABLE-ROUTES": "Cable routes",
-      "PV-LIFELINE": "Lifeline"
+      "PV-LIFELINE": "Lifeline",
+      "PV-NOTES": "Notes (retouches)"
     },
     "cardinal": {
       "N": "N",
@@ -2224,7 +2225,43 @@
     "acRoute": "AC line to the board",
     "boardShort": "MDB",
     "lifeline": "Lifeline (posts ■)",
-    "lifelineLabel": "LIFELINE"
+    "lifelineLabel": "LIFELINE",
+    "edit": {
+      "title": "Plan retouches",
+      "start": "Retouch the plan",
+      "stop": "Finish retouching",
+      "undo": "Undo the retouch",
+      "tools": "Tools",
+      "tool": {
+        "select": "Select",
+        "text": "Text",
+        "line": "Line",
+        "rect": "Rectangle"
+      },
+      "hint": {
+        "select": "Click an item to select it, drag to move it; Delete hides a plan item or erases a note. Ctrl+Z undoes.",
+        "text": "Click on the plan to place the text typed below.",
+        "line": "Click the points of the line; double-click or Enter to finish, Esc to drop it.",
+        "rect": "Drag from one corner to the other."
+      },
+      "text": "Text",
+      "defaultText": "Note",
+      "size": "Text height",
+      "color": "Colour",
+      "colors": {
+        "000000": "Black",
+        "d32f2f": "Red",
+        "1565c0": "Blue",
+        "2e7d32": "Green"
+      },
+      "hide": "Hide the item",
+      "delete": "Erase the note",
+      "resetMove": "Put it back",
+      "showHidden": "Show hidden items ({count})",
+      "clear": "Clear all retouches",
+      "summary": "{notes, plural, =0 {No note} one {# note} other {# notes}}, {moved, plural, =0 {no item moved} one {# item moved} other {# items moved}}, {hidden, plural, =0 {none hidden} one {# hidden} other {# hidden}}. Kept on this computer, used in the exports and the report.",
+      "stale": "{count, plural, one {# retouch no longer applies} other {# retouches no longer apply}} (the plan changed)."
+    }
   },
   "variants": {
     "openButton": "Variants",

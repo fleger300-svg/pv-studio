@@ -1983,6 +1983,26 @@ body,
   height: auto;
 }
 
+/* Plan retouching: the sheet takes the clicks; the colour swatches of the notes. */
+.plan-edit {
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+}
+.plan-edit[data-tool='text'],
+.plan-edit[data-tool='line'],
+.plan-edit[data-tool='rect'] {
+  cursor: crosshair;
+}
+.plan-edit__color {
+  cursor: pointer;
+  padding: 0;
+}
+.plan-edit__color[aria-pressed='true'] {
+  outline: 2px solid var(--color-accent, #0a84ff);
+  outline-offset: 2px;
+}
+
 /* String plan: colour chip and module count of each string. */
 .string-plan__list .obstacle-list__item {
   display: flex;
