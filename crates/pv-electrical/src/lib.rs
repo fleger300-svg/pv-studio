@@ -82,6 +82,16 @@ pub struct Orientation {
     pub tilt_deg: i32,
 }
 
+/// Rear irradiance of the bifacial nameplate (BNPI, IEC TS 60904-1-2) as a share of the
+/// 1000 W/m² front: a bifacial module's currents grow by `bifaciality × 0.135`.
+pub const BNPI_REAR_SHARE: f64 = 0.135;
+/// Faces up to this tilt count as flat roofs, where the rear of a bifacial module sees the
+/// roof [°]. Only there is the rear gain added to the currents checked.
+pub const FLAT_ROOF_MAX_TILT_DEG: f64 = 5.0;
+/// Safety factor on the short-circuit current (NIBT / IEC 60364-7-712): a current within
+/// the inverter's or optimizer's limit but not with this margin is flagged as a warning.
+pub const ISC_MARGIN: f64 = 1.25;
+
 /// What the checks need to know of one module position.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModuleSite {
@@ -93,6 +103,9 @@ pub struct ModuleSite {
     /// Roof position, for the stringing order.
     pub u: f64,
     pub v: f64,
+    /// Factor on the module's currents: `1 + bifaciality × 0.135` for a bifacial module on
+    /// a flat roof ([`BNPI_REAR_SHARE`]), else 1.
+    pub current_gain: f64,
 }
 
 /// Every module position of the project.
@@ -122,6 +135,11 @@ pub fn module_sites(project: &Project) -> HashMap<ModuleRef, ModuleSite> {
                     ComponentSpec::Module(m) => m.electrical,
                     _ => None,
                 });
+        let flat = face.is_some_and(|f| f.tilt_deg.abs() <= FLAT_ROOF_MAX_TILT_DEG);
+        let current_gain = electrical
+            .and_then(|e| e.bifaciality)
+            .filter(|_| flat)
+            .map_or(1.0, |b| 1.0 + b.clamp(0.0, 1.0) * BNPI_REAR_SHARE);
         for m in project.modules.iter().filter(|m| m.array_id == a.id) {
             out.insert(
                 ModuleRef {
@@ -136,6 +154,7 @@ pub fn module_sites(project: &Project) -> HashMap<ModuleRef, ModuleSite> {
                     electrical,
                     u: m.u,
                     v: m.v,
+                    current_gain,
                 },
             );
         }
@@ -388,6 +407,12 @@ fn optimizer_issues(
     else {
         return Vec::new();
     };
+    let current_gain = st
+        .modules
+        .iter()
+        .filter_map(|r| sites.get(r))
+        .map(|m| m.current_gain)
+        .fold(1.0, f64::max);
     let optimized = (0..st.modules.len())
         .filter(|&i| st.is_optimized(i))
         .count();
@@ -397,6 +422,7 @@ fn optimizer_issues(
             module_voc_cold_v: module_voltages(module, s).voc_cold,
             modules: st.modules.len(),
             optimized,
+            current_gain,
         },
         &snap.component.label,
         opt,
@@ -459,8 +485,10 @@ fn check_string(
             r.voc_cold_v = n * v.voc_cold;
             r.vmpp_hot_v = n * v.vmpp_hot;
             r.vmpp_cold_v = n * v.vmpp_cold;
-            r.isc_a = e.isc_a;
-            r.impp_a = e.impp_a;
+            // Bifacial modules on a flat roof: the rear adds current.
+            let gain = present.iter().map(|m| m.current_gain).fold(1.0, f64::max);
+            r.isc_a = e.isc_a * gain;
+            r.impp_a = e.impp_a * gain;
         }
         None if !present.is_empty() => {
             r.issues.push(Issue::new(Severity::Warning, "noModuleData"));
@@ -540,6 +568,10 @@ fn check_tracker(
         if isc > max + 1e-9 {
             issues.push(tag(Issue::new(Severity::Error, "trackerIsc")
                 .num("current", isc)
+                .num("max", max)));
+        } else if ISC_MARGIN * isc > max + 1e-9 {
+            issues.push(tag(Issue::new(Severity::Warning, "trackerIscMargin")
+                .num("current", ISC_MARGIN * isc)
                 .num("max", max)));
         }
     }

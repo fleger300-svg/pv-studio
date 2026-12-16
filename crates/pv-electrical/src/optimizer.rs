@@ -106,6 +106,8 @@ pub struct OptimizedString<'a> {
     pub modules: usize,
     /// Positions carrying an optimizer.
     pub optimized: usize,
+    /// Factor on the module's currents (bifacial module on a flat roof, else 1).
+    pub current_gain: f64,
 }
 
 /// Findings of one optimised string. `model` is the inverter's model name.
@@ -138,11 +140,19 @@ pub fn check(
         );
     }
     if let Some(max) = opt.max_input_short_circuit_current_a {
-        if s.module.isc_a > max + 1e-9 {
+        let isc = s.module.isc_a * s.current_gain;
+        if isc > max + 1e-9 {
             issues.push(
                 Issue::new(Severity::Error, "optimizerIsc")
                     .text("optimizer", opt_label)
-                    .num("current", s.module.isc_a)
+                    .num("current", isc)
+                    .num("max", max),
+            );
+        } else if crate::ISC_MARGIN * isc > max + 1e-9 {
+            issues.push(
+                Issue::new(Severity::Warning, "optimizerIscMargin")
+                    .text("optimizer", opt_label)
+                    .num("current", crate::ISC_MARGIN * isc)
                     .num("max", max),
             );
         }

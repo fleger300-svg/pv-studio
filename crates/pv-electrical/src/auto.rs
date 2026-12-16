@@ -91,6 +91,13 @@ pub fn auto_string(project: &Project) -> Wiring {
         let Some(e) = modules.first().and_then(|(_, m)| m.electrical) else {
             continue;
         };
+        // Short-circuit current of a string, with the rear gain of bifacial modules on flat
+        // roofs (as the checks count it).
+        let isc = e.isc_a
+            * modules
+                .iter()
+                .map(|(_, m)| m.current_gain)
+                .fold(1.0, f64::max);
         let Some(first) = slots.get(next_slot) else {
             break;
         };
@@ -123,7 +130,7 @@ pub fn auto_string(project: &Project) -> Wiring {
             let tracker = &spec.dc.trackers[slot.tracker as usize];
             let by_current = tracker
                 .max_short_circuit_current_a
-                .map_or(u32::MAX, |max| ((max + 1e-9) / e.isc_a).floor() as u32);
+                .map_or(u32::MAX, |max| ((max + 1e-9) / isc).floor() as u32);
             let per_tracker = slot.capacity.min(by_current).max(1) as usize;
             // Strings of one length on this tracker, up to its capacity.
             let mut placed = 0usize;

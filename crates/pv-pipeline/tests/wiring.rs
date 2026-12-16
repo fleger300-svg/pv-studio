@@ -377,3 +377,78 @@ fn proposed_inverters_pass_their_own_checks() {
         }
     }
 }
+
+/// Two strings of `n` modules on tracker 0 of the SUN2000-30KTL-M3 (Isc 40 A per tracker), the
+/// module made bifacial (`bifaciality`) and its face tilted `tilt_deg`: the tracker's
+/// short-circuit current and its short-circuit issue keys.
+fn tracker_with(bifaciality: Option<f64>, tilt_deg: f64, n: usize) -> (f64, Vec<String>) {
+    let (mut p, _) = with_inverter();
+    let module = p.arrays[0].module.expect("module");
+    for s in &mut p.components {
+        if s.component.id == module {
+            if let ComponentSpec::Module(m) = &mut s.component.spec {
+                m.electrical.as_mut().expect("electrical").bifaciality = bifaciality;
+            }
+        }
+    }
+    p.roof_faces[0].tilt_deg = tilt_deg;
+    let inverter = p.wiring.inverters[0].id;
+    let refs: Vec<pv_model::ModuleRef> = p
+        .modules
+        .iter()
+        .filter(|m| m.state == pv_model::ModuleState::Active && m.array_id == p.arrays[0].id)
+        .take(2 * n)
+        .map(|m| pv_model::ModuleRef {
+            array: m.array_id,
+            row: m.row,
+            col: m.col,
+        })
+        .collect();
+    assert_eq!(refs.len(), 2 * n);
+    let mut w = p.wiring.clone();
+    w.strings = refs
+        .chunks(n)
+        .map(|c| PvString {
+            id: StringId::new(),
+            inverter,
+            tracker: 0,
+            modules: c.to_vec(),
+            locked: false,
+            optimizer: None,
+            optimized: Vec::new(),
+            optimizer_parallel: None,
+        })
+        .collect();
+    Command::SetWiring {
+        wiring: Box::new(w),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let t = check(&p).inverters[0].trackers[0].clone();
+    let keys = t
+        .issues
+        .iter()
+        .map(|i| i.key.trim_start_matches("wiring.issues.").to_owned())
+        // The short-circuit checks only (the MPP current may clip already).
+        .filter(|k| k.contains("Isc"))
+        .collect();
+    (t.isc_a, keys)
+}
+
+#[test]
+fn bifacial_gain_counts_on_flat_roofs_only() {
+    let isc = lr7().isc_a;
+    // Monofacial, or bifacial on a pitched roof: STC currents; 2 × 15.33 A × 1.25 = 38.3 A
+    // stays under the 40 A of the tracker.
+    let (mono, keys) = tracker_with(None, 0.0, 8);
+    assert!((mono - 2.0 * isc).abs() < 1e-9);
+    assert!(keys.is_empty(), "{keys:?}");
+    let (pitched, keys) = tracker_with(Some(0.8), 20.0, 8);
+    assert!((pitched - 2.0 * isc).abs() < 1e-9);
+    assert!(keys.is_empty(), "{keys:?}");
+    // Bifacial (80 %) on a flat roof: × (1 + 0.8 × 0.135) = 1.108 → 33.97 A, within 40 A but
+    // not with the 1.25 margin (42.5 A): an orange warning, not an error.
+    let (flat, keys) = tracker_with(Some(0.8), 0.0, 8);
+    assert!((flat - 2.0 * isc * 1.108).abs() < 1e-9, "{flat}");
+    assert_eq!(keys, vec!["trackerIscMargin"]);
+}
