@@ -17,6 +17,7 @@ pub mod auto;
 pub mod cabling;
 pub mod containment;
 pub mod optimizer;
+pub mod paint;
 pub mod routes;
 
 use std::collections::{BTreeMap, HashMap};

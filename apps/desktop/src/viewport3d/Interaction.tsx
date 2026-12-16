@@ -15,6 +15,7 @@ import { useSelectionStore } from '../store/selection';
 import { useToastStore } from '../store/toast';
 import { toCommandError } from '../commands/runCommand';
 import { useShadingStore } from '../store/shading';
+import { finishPaint, useStringPaintStore } from '../store/stringPaint';
 import { useViewStore } from '../store/view';
 import type { Editor } from './editor';
 import { hitRoofs, planeUV, type V3 } from './roofHit';
@@ -25,7 +26,8 @@ const CLICK_TOLERANCE_PX = 4;
 type Gesture =
   | { kind: 'click'; x: number; y: number }
   | { kind: 'box'; x: number; y: number; additive: boolean }
-  | { kind: 'drag'; faceIndex: number };
+  | { kind: 'drag'; faceIndex: number }
+  | { kind: 'paint' };
 
 /**
  * Pointer handling on the canvas. Listens in the capture phase so it can claim a gesture
@@ -65,8 +67,26 @@ export function Interaction({ editor }: { editor: Editor }) {
       el.setPointerCapture(e.pointerId);
     };
 
+    /** Module under the pointer, or `null`. */
+    const moduleAt = (e: PointerEvent): number | null => {
+      const { origin, dir } = ray(e);
+      const hit = hitRoofs(editor.summary.roofFaces, origin, dir);
+      return hit ? editor.pick(hit.faceIndex, hit.u, hit.v) : null;
+    };
+
     const onDown = (e: PointerEvent) => {
       const tool = useViewStore.getState().tool;
+      // A string being painted: a press on a module adds it, a drag adds every module
+      // crossed; a press beside the modules orbits the camera as usual.
+      if (useStringPaintStore.getState().paint && e.button === 0) {
+        const id = moduleAt(e);
+        if (id !== null) {
+          useStringPaintStore.getState().add(id);
+          gesture = { kind: 'paint' };
+          claim(e);
+          return;
+        }
+      }
       if ((e.button === 2 && e.shiftKey) || (tool === 'box' && e.button === 0)) {
         gesture = { kind: 'box', x: e.clientX, y: e.clientY, additive: e.shiftKey };
         claim(e);
@@ -131,7 +151,10 @@ export function Interaction({ editor }: { editor: Editor }) {
         hover(e);
         return;
       }
-      if (gesture.kind === 'box') {
+      if (gesture.kind === 'paint') {
+        const id = moduleAt(e);
+        if (id !== null) useStringPaintStore.getState().add(id);
+      } else if (gesture.kind === 'box') {
         const r = el.getBoundingClientRect();
         overlay.hidden = false;
         overlay.style.left = `${Math.min(gesture.x, e.clientX) - r.left}px`;
@@ -149,7 +172,7 @@ export function Interaction({ editor }: { editor: Editor }) {
     const onUp = (e: PointerEvent) => {
       const g = gesture;
       gesture = null;
-      if (!g) return;
+      if (!g || g.kind === 'paint') return;
       if (g.kind === 'drag') {
         void editor.endDrag();
         return;
@@ -252,6 +275,16 @@ export function Interaction({ editor }: { editor: Editor }) {
       });
     };
     const onKey = (e: KeyboardEvent) => {
+      const paint = useStringPaintStore.getState();
+      if (paint.paint) {
+        if (e.key === 'Escape') paint.cancel();
+        else if (e.key === 'Enter') void finishPaint();
+        else if (e.key === 'Backspace') paint.removeLast();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const c = useCablingStore.getState();
       if (c.draft) {
         if (e.key === 'Escape') c.cancelDraft();
@@ -266,7 +299,8 @@ export function Interaction({ editor }: { editor: Editor }) {
       if (e.key === 'Escape' && c.placingBoard) c.setPlacingBoard(false);
     };
     const onDoubleClick = () => {
-      if (useCablingStore.getState().draft) finishDraft();
+      if (useStringPaintStore.getState().paint) void finishPaint();
+      else if (useCablingStore.getState().draft) finishDraft();
     };
     const onContextMenu = (e: MouseEvent) => {
       e.preventDefault();

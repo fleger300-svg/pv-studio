@@ -419,6 +419,12 @@ export const commands = {
 	lifelines: () => typedError<LifelineReport_Serialize[], CommandError>(__TAURI_INVOKE("lifelines")),
 	/**  Rebuilds every unlocked string of the open project automatically. One undo step. */
 	wiringAuto: () => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_auto")),
+	/**
+	 *  Makes the modules `module_ids` one locked string of `tracker` of `inverter` (taken out
+	 *  of the strings that held them): in that order when `in_pick_order`, else in a snake row
+	 *  by row. One undo step.
+	 */
+	wiringPaintString: (inverter: InverterId, tracker: number, moduleIds: number[], inPickOrder: boolean) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_paint_string", { inverter, tracker, moduleIds, inPickOrder })),
 	/**  Latest statics results of the open project (no computation: read from the cache). */
 	getStaticsSnapshot: () => typedError<StaticsSnapshot_Serialize, CommandError>(__TAURI_INVOKE("get_statics_snapshot")),
 	/**  Traced statics of every field of the open project. */

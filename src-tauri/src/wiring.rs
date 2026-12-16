@@ -57,3 +57,37 @@ pub async fn wiring_auto(
         finish(&app, &state, store, changes, started)
     })
 }
+
+/// Makes the modules `module_ids` one locked string of `tracker` of `inverter` (taken out
+/// of the strings that held them): in that order when `in_pick_order`, else in a snake row
+/// by row. One undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn wiring_paint_string(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    inverter: pv_model::InverterId,
+    tracker: u32,
+    module_ids: Vec<u32>,
+    in_pick_order: bool,
+) -> Result<ApplyResult, CommandError> {
+    state.with(|store| {
+        let started = Instant::now();
+        let wiring = pv_electrical::paint::paint_string(
+            store.project(),
+            inverter,
+            tracker,
+            &module_ids,
+            in_pick_order,
+        )?;
+        let changes = store
+            .apply(
+                &Command::SetWiring {
+                    wiring: Box::new(wiring),
+                },
+                Author::User,
+            )
+            .map_err(CommandError::from)?;
+        finish(&app, &state, store, changes, started)
+    })
+}

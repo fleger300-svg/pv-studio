@@ -289,3 +289,50 @@ fn optimised_strings_follow_the_optimizer_data_sheet() {
     let issues = optimized_string(&mut p, 18, "SUN2000-450W-P");
     assert!(issues.contains(&"optimizerPower".to_owned()), "{issues:?}");
 }
+
+#[test]
+fn a_painted_string_takes_its_modules_from_the_others() {
+    let (mut p, _) = with_inverter();
+    let wiring = auto_string(&p);
+    Command::SetWiring {
+        wiring: Box::new(wiring),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let inverter = p.wiring.inverters[0].id;
+    // The last 9 active modules, picked backwards, on tracker 3.
+    let ids: Vec<u32> = p
+        .modules
+        .iter()
+        .filter(|m| m.state == pv_model::ModuleState::Active)
+        .map(|m| m.id.0)
+        .collect();
+    let picked: Vec<u32> = ids
+        .iter()
+        .rev()
+        .take(9)
+        .copied()
+        .chain([ids[ids.len() - 1]])
+        .collect();
+    let wiring = pv_electrical::paint::paint_string(&p, inverter, 2, &picked, true).unwrap();
+    Command::SetWiring {
+        wiring: Box::new(wiring),
+    }
+    .apply(&mut p)
+    .unwrap();
+    let painted = p.wiring.strings.last().unwrap();
+    assert!(painted.locked);
+    assert_eq!(painted.tracker, 2);
+    assert_eq!(painted.modules.len(), 9, "the repeat is skipped");
+    let first = p.modules.iter().find(|m| m.id.0 == picked[0]).unwrap();
+    assert_eq!(
+        (painted.modules[0].row, painted.modules[0].col),
+        (first.row, first.col)
+    );
+    let r = check(&p);
+    assert_eq!(
+        r.unassigned_modules, 0,
+        "every module is still in exactly one string"
+    );
+    assert!(pv_electrical::paint::paint_string(&p, inverter, 0, &[u32::MAX], false).is_err());
+}

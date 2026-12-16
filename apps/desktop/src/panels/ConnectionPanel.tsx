@@ -17,6 +17,7 @@ import { useProjectStore } from '../store/project';
 import { useToastStore } from '../store/toast';
 import { useViewStore } from '../store/view';
 import { useWiringStore } from '../store/wiring';
+import { finishPaint, makeString, useStringPaintStore } from '../store/stringPaint';
 
 function report(e: unknown) {
   useToastStore.getState().push(toCommandError(e));
@@ -41,6 +42,13 @@ export function ConnectionPanel() {
   useEffect(() => {
     setColorMode('string');
   }, [setColorMode]);
+  // Leaving the step ends a string being painted.
+  useEffect(
+    () => () => {
+      if (useStringPaintStore.getState().paint) useStringPaintStore.getState().cancel();
+    },
+    [],
+  );
   useEffect(() => {
     if (summary) refresh().catch(report);
   }, [summary, refresh]);
@@ -199,10 +207,85 @@ function InverterCard({
       {inv.trackers.map((tr) => (
         <IssueList key={tr.index} issues={tr.issues.concat(tr.strings.flatMap((s) => s.issues))} />
       ))}
+      <StringTools inverter={inv.id} trackers={inv.trackers.map((tr) => tr.index)} />
       <Button variant="secondary" onClick={() => void remove()}>
         {t('connection.removeInverter')}
       </Button>
     </Panel>
+  );
+}
+
+/**
+ * Strings drawn by hand on one MPPT: painted module by module in the 3D view, or made of
+ * the current 3D selection. Both are locked and take their modules from other strings.
+ */
+function StringTools({ inverter, trackers }: { inverter: string; trackers: number[] }) {
+  const { t } = useTranslation();
+  const paint = useStringPaintStore((s) => s.paint);
+  const start = useStringPaintStore((s) => s.start);
+  const cancel = useStringPaintStore((s) => s.cancel);
+  const selectionCount = useViewStore((s) => s.selectionCount);
+  const [tracker, setTracker] = useState(trackers[0] ?? 0);
+  const mine = paint?.inverter === inverter ? paint : null;
+  if (trackers.length === 0) return null;
+  if (mine) {
+    return (
+      <div className="string-paint" role="status">
+        <p>{t('connection.painting', { tracker: mine.tracker + 1, count: mine.ids.length })}</p>
+        <p className="panel-hint">{t('connection.paintKeys')}</p>
+        <div className="library__actions">
+          <Button disabled={mine.ids.length === 0} onClick={() => void finishPaint()}>
+            {t('connection.paintDone')}
+          </Button>
+          <Button variant="secondary" onClick={cancel}>
+            {t('connection.paintCancel')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  const fromSelection = () => {
+    const editor = useViewStore.getState().editor;
+    if (!editor) return;
+    const ids = Array.from(editor.selection);
+    void makeString(inverter, tracker, ids, false).then(() => {
+      editor.clearSelection();
+    });
+  };
+  return (
+    <div className="library__actions">
+      <label>
+        {t('connection.tracker')}{' '}
+        <select
+          value={tracker}
+          onChange={(e) => {
+            setTracker(Number(e.target.value));
+          }}
+        >
+          {trackers.map((i) => (
+            <option key={i} value={i}>
+              {i + 1}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          start(inverter, tracker);
+        }}
+      >
+        {t('connection.paint')}
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={selectionCount === 0}
+        title={t('connection.fromSelectionHint')}
+        onClick={fromSelection}
+      >
+        {t('connection.fromSelection')}
+      </Button>
+    </div>
   );
 }
 
