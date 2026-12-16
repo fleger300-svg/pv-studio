@@ -1,0 +1,69 @@
+[
+  {
+    "maker": "Weidmüller",
+    "model": "PVC DC 2IN SPD1R EVO",
+    "orderNo": "2862050000",
+    "mppt": 1,
+    "inputsPerMppt": 2,
+    "outputsPerMppt": 1,
+    "ratedVoltageV": 1100,
+    "inputCurrentA": 15,
+    "fuses": false,
+    "protection": "IP65",
+    "source": "Weidmüller data sheet PVC DC 2IN SPD1R EVO Rev 1.1, 25.01.2022: 1100 V DC, 15 A per input at 35 °C, inputs 1x2, outputs 1x1, SPD 1000 V type I+II, no fuse"
+  },
+  {
+    "maker": "Weidmüller",
+    "model": "PVN DC 2IN/1OUTX2 2MPPT SPD1R EVO 1.1KV",
+    "orderNo": "2866360000",
+    "mppt": 2,
+    "inputsPerMppt": 2,
+    "outputsPerMppt": 1,
+    "ratedVoltageV": 1000,
+    "inputCurrentA": 30,
+    "mpptCurrentA": 30,
+    "fuses": false,
+    "protection": "IP65",
+    "source": "Weidmüller data sheet 2866360000, 28.10.2022: rated 1000 V DC, 30 A per string and per MPPT, 2 inputs in parallel / 1 output per MPPT, SPD type I/II, neither fuse cartridge nor holder"
+  },
+  {
+    "maker": "Weidmüller",
+    "model": "PVN DC 3IN/3OUTx3 3MPPT SPD1R EVO",
+    "orderNo": "2882770000",
+    "mppt": 3,
+    "inputsPerMppt": 3,
+    "outputsPerMppt": 3,
+    "ratedVoltageV": 1100,
+    "inputCurrentA": 15,
+    "fuses": false,
+    "protection": "IP65",
+    "source": "Weidmüller data sheet PVN DC 3IN/3OUTx3 3MPPT SPD1R EVO Rev 1.1, 21.03.2022: 1100 V DC, 15 A per input at 35 °C, inputs 3x3, outputs 3x3, SPD 1000 V type I+II, no fuse"
+  },
+  {
+    "maker": "Weidmüller",
+    "model": "PVC DC 2I 1O 4MPP SPD1R EVO 11",
+    "orderNo": "8000109091",
+    "mppt": 4,
+    "inputsPerMppt": 2,
+    "outputsPerMppt": 1,
+    "ratedVoltageV": 1100,
+    "inputCurrentA": 30,
+    "mpptCurrentA": 30,
+    "fuses": false,
+    "protection": "IP65",
+    "source": "Weidmüller data sheet 8000109091, 21.04.2023: 1100 V DC, 30 A per string and per MPP, 2 inputs in parallel / 1 output per MPP, SPD type I/II, neither fuse cartridge nor holder"
+  },
+  {
+    "maker": "TARU",
+    "model": "GAK 1INFHx12 12MPPT 12ÜS MC4",
+    "orderNo": "94043",
+    "mppt": 12,
+    "inputsPerMppt": 1,
+    "outputsPerMppt": 1,
+    "ratedVoltageV": 1000,
+    "inputCurrentA": 22,
+    "fuses": true,
+    "protection": "IP44",
+    "source": "TARU data sheet GAK 1INFHx12 12MPPT 12ÜS MC4, 24.11.2021: 1000 V DC, 22 A per input / 264 A in all, 1 input and 1 output per MPPT, with fuse, SPD 1000 V type I+II"
+  }
+]

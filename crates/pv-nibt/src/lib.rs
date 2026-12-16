@@ -5,6 +5,7 @@
 //!   NIBT reference and reason; checks of the supply, the battery and the earthing.
 //! - [`cables`]: AC / DC / PE sections.
 //! - [`facts`]: the inverter facts the rules need.
+//! - [`gak`]: the combiner boxes Younergy buys and the choice of one.
 //! - [`project`]: the engine's inputs read from a project.
 //! - [`sld`]: the single-line diagram as drawing primitives (SVG in the app, DXF export).
 //!
@@ -14,6 +15,7 @@
 pub mod cables;
 pub mod engine;
 pub mod facts;
+pub mod gak;
 mod msg;
 pub mod project;
 pub mod sld;

@@ -1965,7 +1965,9 @@
       "rcdNone": "Sans DDR.",
       "rotary": "Sectionnement AC assuré par le LS du circuit onduleur (apte au sectionnement) : minimum NIBT, pas d’interrupteur rotatif supplémentaire.",
       "evTypeA": "DDR 30 mA par point de charge ; Type A suffit : RDC-DD 6 mA intégré.",
-      "evTypeB": "DDR 30 mA par point de charge ; Type B : pas de RDC-DD intégré confirmé."
+      "evTypeB": "DDR 30 mA par point de charge ; Type B : pas de RDC-DD intégré confirmé.",
+      "gakModel": "Modèle : {model} (n° {order}), {qty} pièce(s).",
+      "gakParallel": "Le boîtier met {n} strings en parallèle : un seul câble par MPPT vers l’onduleur, pour {i} A."
     },
     "warn": {
       "betaUnknown": "{inv} : β(U_OC) du module inconnu, −0,30 %/K utilisé pour le calcul à froid.",
@@ -1981,7 +1983,9 @@
       "batteryUnknown": "Compatibilité de la batterie {model} non indiquée dans la fiche technique de l’onduleur : à vérifier.",
       "evRdcDdUnknown": "RDC-DD (détection DC 6 mA) de la borne non confirmée : DDR Type B retenu.",
       "evTypeBNotNeeded": "Borne avec RDC-DD intégré : DDR Type B autorisé mais pas nécessaire (Type A suffit).",
-      "sectionAboveOrder": "{inv} : le schéma retient un câble {which, select, dc {DC} other {AC}} de {drawn} mm² (règles NIBT Younergy), la commande du câblage {ordered} mm² : à harmoniser."
+      "sectionAboveOrder": "{inv} : le schéma retient un câble {which, select, dc {DC} other {AC}} de {drawn} mm² (règles NIBT Younergy), la commande du câblage {ordered} mm² : à harmoniser.",
+      "gakMargin": "{inv} : le GAK {model} ne tient le courant de court-circuit ({isc} A) que sans la marge de 25 % ({max} A par entrée).",
+      "gakNoModel": "{inv} : aucun GAK de la liste ne convient (I_SC {isc} A, U_OC froid {u} V) : à choisir à la main."
     },
     "err": {
       "vocCold": "{inv} : U_OC à {t} °C = {u} V > U_DC,max onduleur {max} V (7.12.5.1) : réduire le nombre de modules par chaîne.",

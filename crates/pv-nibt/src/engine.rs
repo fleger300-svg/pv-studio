@@ -934,6 +934,51 @@ fn evaluate_generator(
     };
     gak.spd = Some(SpdType::T12);
     let gak_drawn = gak.drawn();
+    // The model: from the boxes Younergy buys (data sheets, `data/gak.json`).
+    if gak_drawn {
+        let need = crate::gak::GakNeed {
+            n_strings: inv.n_strings,
+            strings_per_mppt: inv.strings_per_mppt,
+            isc_a: m.isc_a,
+            u_oc_cold_v: u_oc_cold,
+            fuses: fuses_mandatory,
+        };
+        match crate::gak::choose(&need) {
+            Some(c) => {
+                gak.reason.push(
+                    Msg::new("reason.gakModel")
+                        .text("model", c.model.name())
+                        .text("order", c.model.order_no.clone())
+                        .num("qty", f64::from(c.quantity)),
+                );
+                if c.parallel > 1 {
+                    gak.reason.push(
+                        Msg::new("reason.gakParallel")
+                            .num("n", f64::from(c.parallel))
+                            .num(
+                                "i",
+                                (1.25 * m.isc_a * f64::from(c.parallel) * 10.0).round() / 10.0,
+                            ),
+                    );
+                }
+                if c.without_margin {
+                    ev.warnings.push(
+                        Msg::new("warn.gakMargin")
+                            .text("inv", name.clone())
+                            .text("model", c.model.name())
+                            .num("isc", m.isc_a)
+                            .num("max", c.model.input_current_a),
+                    );
+                }
+            }
+            None => ev.warnings.push(
+                Msg::new("warn.gakNoModel")
+                    .text("inv", name.clone())
+                    .num("isc", m.isc_a)
+                    .num("u", u_oc_cold.round()),
+            ),
+        }
+    }
     ev.devices.push(gak);
     if ev.device(DeviceId::DcSpdEntry, Some(k)).is_some() && !gak_drawn {
         ev.errors

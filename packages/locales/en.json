@@ -1965,7 +1965,9 @@
       "rcdNone": "No RCD.",
       "rotary": "AC isolation by the inverter circuit's breaker (suitable for isolation): NIBT minimum, no extra rotary switch.",
       "evTypeA": "30 mA RCD per charging point; type A is enough: built-in 6 mA RDC-DD.",
-      "evTypeB": "30 mA RCD per charging point; type B: no built-in RDC-DD confirmed."
+      "evTypeB": "30 mA RCD per charging point; type B: no built-in RDC-DD confirmed.",
+      "gakModel": "Model: {model} (no. {order}), {qty} piece(s).",
+      "gakParallel": "The box puts {n} strings in parallel: one cable per MPPT to the inverter, for {i} A."
     },
     "warn": {
       "betaUnknown": "{inv}: module β(U_OC) unknown, −0.30 %/K used for the cold voltage.",
@@ -1981,7 +1983,9 @@
       "batteryUnknown": "Compatibility of battery {model} not given by the inverter datasheet: to check.",
       "evRdcDdUnknown": "Charger RDC-DD (6 mA DC detection) not confirmed: type B RCD used.",
       "evTypeBNotNeeded": "Charger with built-in RDC-DD: type B RCD allowed but not needed (type A is enough).",
-      "sectionAboveOrder": "{inv}: the diagram keeps a {which, select, dc {DC} other {AC}} cable of {drawn} mm² (Younergy NIBT rules), the cabling orders {ordered} mm²: to align."
+      "sectionAboveOrder": "{inv}: the diagram keeps a {which, select, dc {DC} other {AC}} cable of {drawn} mm² (Younergy NIBT rules), the cabling orders {ordered} mm²: to align.",
+      "gakMargin": "{inv}: the combiner box {model} holds the short-circuit current ({isc} A) only without the 25 % margin ({max} A per input).",
+      "gakNoModel": "{inv}: no combiner box of the list fits (I_SC {isc} A, cold U_OC {u} V): choose one by hand."
     },
     "err": {
       "vocCold": "{inv}: U_OC at {t} °C = {u} V > inverter U_DC,max {max} V (7.12.5.1): fewer modules per string.",

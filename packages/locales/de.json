@@ -1965,7 +1965,9 @@
       "rcdNone": "Ohne FI.",
       "rotary": "AC-Trennung durch den LS des Wechselrichterkreises (trennfähig): NIN-Minimum, kein zusätzlicher Drehschalter.",
       "evTypeA": "FI 30 mA pro Ladepunkt; Typ A genügt: RDC-DD 6 mA integriert.",
-      "evTypeB": "FI 30 mA pro Ladepunkt; Typ B: kein integrierter RDC-DD bestätigt."
+      "evTypeB": "FI 30 mA pro Ladepunkt; Typ B: kein integrierter RDC-DD bestätigt.",
+      "gakModel": "Modell: {model} (Nr. {order}), {qty} Stück.",
+      "gakParallel": "Der Kasten schaltet {n} Strings parallel: ein Kabel pro MPPT zum Wechselrichter, für {i} A."
     },
     "warn": {
       "betaUnknown": "{inv}: β(U_OC) des Moduls unbekannt, −0,30 %/K für die Kaltspannung verwendet.",
@@ -1981,7 +1983,9 @@
       "batteryUnknown": "Kompatibilität der Batterie {model} im Datenblatt des Wechselrichters nicht angegeben: zu prüfen.",
       "evRdcDdUnknown": "RDC-DD (6 mA DC-Erkennung) der Ladestation nicht bestätigt: FI Typ B gewählt.",
       "evTypeBNotNeeded": "Ladestation mit integriertem RDC-DD: FI Typ B erlaubt, aber nicht nötig (Typ A genügt).",
-      "sectionAboveOrder": "{inv}: Das Schema verlangt ein {which, select, dc {DC} other {AC}}-Kabel von {drawn} mm² (Younergy-NIN-Regeln), die Verkabelung bestellt {ordered} mm²: abzustimmen."
+      "sectionAboveOrder": "{inv}: Das Schema verlangt ein {which, select, dc {DC} other {AC}}-Kabel von {drawn} mm² (Younergy-NIN-Regeln), die Verkabelung bestellt {ordered} mm²: abzustimmen.",
+      "gakMargin": "{inv}: der GAK {model} hält den Kurzschlussstrom ({isc} A) nur ohne 25 % Reserve ({max} A pro Eingang).",
+      "gakNoModel": "{inv}: kein GAK der Liste passt (I_SC {isc} A, U_OC kalt {u} V): von Hand wählen."
     },
     "err": {
       "vocCold": "{inv}: U_OC bei {t} °C = {u} V > U_DC,max Wechselrichter {max} V (7.12.5.1): weniger Module pro Strang.",

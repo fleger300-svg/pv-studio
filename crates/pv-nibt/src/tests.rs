@@ -461,3 +461,28 @@ fn the_diagram_stays_on_the_sheet() {
         "{texts:?}"
     );
 }
+
+/// The combiner box of the base case (4 strings of LR7-54 at 15.43 A, one per MPPT): 1.25 ×
+/// 15.43 = 19.3 A needs the 30 A inputs; the 4-MPPT Weidmüller box takes the four strings.
+#[test]
+fn the_combiner_box_model_is_chosen_from_the_list() {
+    let ev = evaluate(&base(site()));
+    let gak = ev.device(DeviceId::CombinerBox, Some(0)).unwrap();
+    let model = gak
+        .reason
+        .iter()
+        .find(|m| m.name() == "reason.gakModel")
+        .expect("model");
+    let json = serde_json::to_string(model).unwrap();
+    assert!(json.contains("8000109091"), "{json}");
+    assert!(!names(&ev.warnings).contains(&"warn.gakMargin"));
+    // Mandatory fuses: only the TARU box has fuse holders.
+    let mut inp = base(site());
+    inp.inverters[0].strings_per_mppt = 2;
+    inp.inverters[0].n_strings = 8;
+    inp.inverters[0].module.max_series_fuse_a = Some(15.0);
+    let ev = evaluate(&inp);
+    let gak = ev.device(DeviceId::CombinerBox, Some(0)).unwrap();
+    let json = serde_json::to_string(&gak.reason).unwrap();
+    assert!(json.contains("94043"), "{json}");
+}
