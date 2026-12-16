@@ -169,8 +169,8 @@ pub fn trace(
     let mask = morph(&morph(mask, cols, rows, k, true), cols, rows, k, false);
     // Boundary edges, counter-clockwise around the filled cells, between grid corners.
     let corner = |c: usize, r: usize| (c, r);
-    let mut next: std::collections::HashMap<(usize, usize), Vec<(usize, usize)>> =
-        std::collections::HashMap::new();
+    let mut next: std::collections::BTreeMap<(usize, usize), Vec<(usize, usize)>> =
+        std::collections::BTreeMap::new();
     let filled = |c: isize, r: isize| {
         c >= 0
             && r >= 0

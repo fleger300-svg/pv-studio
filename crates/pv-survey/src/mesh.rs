@@ -7,7 +7,7 @@
 //! colours ([`raster`], so chimneys, vents and roof windows are found as on the drone's) and
 //! the exact planes of its faces ([`faces`], one per flat piece of the model).
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::drone::Surface;
 use crate::roofs::{SurveyFace, MIN_FACE_M2};
@@ -321,7 +321,7 @@ pub fn faces(m: &Model, pl: &Placement, top: &Grid) -> Vec<SurveyFace> {
             (p[2] * 1000.0).round() as i64,
         ]
     };
-    let mut ids: HashMap<[i64; 3], usize> = HashMap::new();
+    let mut ids: BTreeMap<[i64; 3], usize> = BTreeMap::new();
     let corner: Vec<usize> = placed
         .iter()
         .map(|p| {
@@ -346,7 +346,7 @@ pub fn faces(m: &Model, pl: &Placement, top: &Grid) -> Vec<SurveyFace> {
         .collect();
     // Neighbours across an edge on the same plane are one face.
     let mut parent: Vec<usize> = (0..tris.len()).collect();
-    let mut by_edge: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+    let mut by_edge: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
     for (k, (c, _, _)) in tris.iter().enumerate() {
         for i in 0..3 {
             let (a, b) = (corner[c[i]], corner[c[(i + 1) % 3]]);
@@ -375,7 +375,7 @@ pub fn faces(m: &Model, pl: &Placement, top: &Grid) -> Vec<SurveyFace> {
             }
         }
     }
-    let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for k in 0..tris.len() {
         let r = find(&mut parent, k);
         groups.entry(r).or_default().push(k);
@@ -411,7 +411,7 @@ pub fn faces(m: &Model, pl: &Placement, top: &Grid) -> Vec<SurveyFace> {
             continue;
         }
         // Outline: the edges that belong to one triangle of the face, chained.
-        let mut count: HashMap<(usize, usize), (usize, usize, u32)> = HashMap::new();
+        let mut count: BTreeMap<(usize, usize), (usize, usize, u32)> = BTreeMap::new();
         for &k in members {
             let c = tris[k].0;
             for i in 0..3 {
@@ -421,7 +421,7 @@ pub fn faces(m: &Model, pl: &Placement, top: &Grid) -> Vec<SurveyFace> {
                 e.2 += 1;
             }
         }
-        let mut next: HashMap<usize, (usize, usize)> = HashMap::new();
+        let mut next: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
         for &(a, b, k) in count.values() {
             if k == 1 {
                 next.insert(corner[a], (corner[b], b));

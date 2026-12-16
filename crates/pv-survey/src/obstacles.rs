@@ -120,8 +120,8 @@ struct Cell {
 }
 
 /// Groups of the cells (grid indices) marked in `mask`, 8-connected.
-fn groups(mask: &std::collections::HashSet<usize>, cols: usize) -> Vec<Vec<usize>> {
-    let mut seen = std::collections::HashSet::new();
+fn groups(mask: &std::collections::BTreeSet<usize>, cols: usize) -> Vec<Vec<usize>> {
+    let mut seen = std::collections::BTreeSet::new();
     let mut out = Vec::new();
     for &start in mask {
         if !seen.insert(start) {
@@ -199,7 +199,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
     let row = |y: f64| ((grid.north - y) / grid.cell).floor().max(0.0) as usize;
     let (c0, c1) = (col(w), (col(e) + 1).min(grid.cols));
     let (r0, r1) = (row(n), (row(s) + 1).min(grid.rows));
-    let mut cells: std::collections::HashMap<usize, Cell> = std::collections::HashMap::new();
+    let mut cells: std::collections::BTreeMap<usize, Cell> = std::collections::BTreeMap::new();
     for r in r0..r1 {
         for c in c0..c1 {
             let i = r * grid.cols + c;
@@ -235,7 +235,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
     let mut out = Vec::new();
 
     // Standing out of the face.
-    let raised: std::collections::HashSet<usize> = cells
+    let raised: std::collections::BTreeSet<usize> = cells
         .iter()
         .filter(|(_, c)| c.w > RAISED_M)
         .map(|(&i, _)| i)
@@ -278,7 +278,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
     }
 
     // Cut into the face (roof terraces, loggias): kept free.
-    let sunken: std::collections::HashSet<usize> = cells
+    let sunken: std::collections::BTreeSet<usize> = cells
         .iter()
         .filter(|(_, c)| c.w < -SUNKEN_M)
         .map(|(&i, _)| i)
@@ -321,7 +321,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
     let covering: [f64; 3] =
         std::array::from_fn(|k| median(flush.iter().map(|c| f64::from(c.rgb[k])).collect()));
     let tiled = red_ref >= RED_COVERING;
-    let raw: std::collections::HashSet<usize> = cells
+    let raw: std::collections::BTreeSet<usize> = cells
         .iter()
         .filter(|(_, c)| {
             c.w.abs() < RAISED_M
@@ -340,7 +340,7 @@ pub fn detect(face: &RoofFace, surface: &Surface, loc: &GeoLocation) -> Vec<Roof
     // Speckle of the photogrammetry: a cell is kept when most of its 3 × 3 block is marked
     // (a median filter: straight window sides stay where they are).
     let cols = grid.cols as i64;
-    let odd: std::collections::HashSet<usize> = cells
+    let odd: std::collections::BTreeSet<usize> = cells
         .keys()
         .copied()
         .filter(|&i| {
