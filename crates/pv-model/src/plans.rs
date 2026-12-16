@@ -22,6 +22,8 @@ pub enum NoteKind {
     Line,
     /// Rectangle from two corners.
     Rect,
+    /// Dimension between two points, its text the length measured at the plan's scale.
+    Dim,
 }
 
 /// A note drawn by hand on a sheet (sheet millimetres, y down).
@@ -89,7 +91,7 @@ pub fn validate_retouches(r: &PlanRetouches) -> Result<(), CommandError> {
         for n in &s.notes {
             let points_ok = match n.kind {
                 NoteKind::Text => n.points.len() == 1,
-                NoteKind::Rect => n.points.len() == 2,
+                NoteKind::Rect | NoteKind::Dim => n.points.len() == 2,
                 NoteKind::Line => (2..=MAX_ITEMS).contains(&n.points.len()),
             };
             let color_ok = n.color.len() == 7
@@ -142,6 +144,7 @@ mod tests {
         );
         for bad in [
             note(NoteKind::Rect, vec![[0.0, 0.0]]),
+            note(NoteKind::Dim, vec![[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]),
             note(NoteKind::Line, vec![[0.0, f64::NAN], [1.0, 1.0]]),
             PlanNote {
                 color: "red".into(),

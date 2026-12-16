@@ -20,6 +20,7 @@ const t = ((key: string, p?: Record<string, unknown>) =>
 const plan: StringPlan_Serialize = {
   width: 420,
   height: 297,
+  scale: 10,
   unstrung: 0,
   morePages: [],
   strings: [{ label: '1.1.1', color: '#D7263D', modules: 2 }],
@@ -135,6 +136,11 @@ describe('string plan drawing', () => {
     expect(all.items).toHaveLength(plan.items.length + 1);
     const moved = all.items.at(-1);
     expect(moved?.type === 'circle' && moved.c).toEqual([5 + 420 + SHEET_GAP, 5]);
-    expect(sideBySide(planPages(plan))).toEqual({ width: 420, height: 297, items: plan.items });
+    expect(sideBySide(planPages(plan))).toEqual({
+      width: 420,
+      height: 297,
+      scale: 10,
+      items: plan.items,
+    });
   });
 });

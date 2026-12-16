@@ -190,6 +190,8 @@ pub struct PlanString {
 pub struct StringPlan {
     pub width: f64,
     pub height: f64,
+    /// Sheet millimetres per plan metre (hand dimensions measure with it).
+    pub scale: f64,
     pub items: Vec<PlanItem>,
     pub strings: Vec<PlanString>,
     /// Active modules on no string.
@@ -1186,6 +1188,7 @@ pub fn string_plan(project: &Project, title: &PlanTitle) -> StringPlan {
     StringPlan {
         width: SHEET[0],
         height: SHEET[1],
+        scale,
         items: pen.items,
         strings: drawn
             .iter()

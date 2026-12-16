@@ -85,6 +85,8 @@ pub struct BallastFieldSummary {
 pub struct BallastSheet {
     pub width: f64,
     pub height: f64,
+    /// Sheet millimetres per plan metre (hand dimensions measure with it).
+    pub scale: f64,
     pub items: Vec<PlanItem>,
     pub fields: Vec<BallastFieldSummary>,
     pub total_blocks: u32,
@@ -562,6 +564,7 @@ pub fn ballast_plan(
     BallastSheet {
         width: SHEET[0],
         height: SHEET[1],
+        scale: base.scale,
         items: pen.items,
         fields: summaries,
         total_blocks,

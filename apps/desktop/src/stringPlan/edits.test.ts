@@ -8,7 +8,9 @@ import {
   NOTE_LAYER,
   pick,
   takeLocalEdits,
+  vertexAt,
   withEdits,
+  withPoint,
   touches,
   type PlanEdits,
 } from './edits';
@@ -101,6 +103,49 @@ describe('plan retouches', () => {
     // Turned a quarter anticlockwise: the text runs up the sheet from its anchor.
     expect(touches(turned, [99, 45], '1.1.1', 0)).toBe(true);
     expect(touches(turned, [104, 49], '1.1.1', 0)).toBe(false);
+  });
+
+  it('writes a hand dimension in cm at the plan scale, readable', () => {
+    // 10 mm on the sheet per metre: a 25 mm line is 250 cm.
+    const dim = {
+      id: 'd',
+      kind: 'dim' as const,
+      points: [
+        [10, 50],
+        [10, 25],
+      ] as [number, number][],
+      color: '#000000',
+    };
+    const shown = applyEdits({ ...sheet, scale: 10 }, { ...NO_EDITS, notes: [dim] });
+    const t = shown.items.find((it) => it.layer === NOTE_LAYER && it.type === 'text');
+    expect(t && text(t)).toBe('250');
+    // A vertical dimension reads from below, never upside down.
+    expect(t?.type === 'text' && t.angle).toBe(90);
+    expect(pick({ ...sheet, scale: 10 }, { ...NO_EDITS, notes: [dim] }, [10, 40], text)).toEqual({
+      kind: 'note',
+      id: 'd',
+    });
+  });
+
+  it('drags one point of a note alone', () => {
+    const line = {
+      id: 'l',
+      kind: 'line' as const,
+      points: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+      ] as [number, number][],
+      color: '#000000',
+    };
+    expect(vertexAt(line, [10.5, 0.4])).toBe(1);
+    expect(vertexAt(line, [5, 5])).toBeNull();
+    expect(vertexAt({ ...line, kind: 'text' }, [0, 0])).toBeNull();
+    expect(withPoint(line, 1, [12, 1]).points).toEqual([
+      [0, 0],
+      [12, 1],
+      [10, 10],
+    ]);
   });
 });
 

@@ -2256,13 +2256,15 @@
         "select": "Auswahl",
         "text": "Text",
         "line": "Linie",
-        "rect": "Rechteck"
+        "rect": "Rechteck",
+        "dim": "Bemaßung"
       },
       "hint": {
-        "select": "Element anklicken zum Auswählen, ziehen zum Verschieben; Entf blendet ein Planelement aus oder löscht eine Notiz. Strg+Z macht rückgängig.",
+        "select": "Element anklicken zum Auswählen, ziehen zum Verschieben; bei einer gewählten Linie, einem Rechteck oder einer Bemaßung einen Griff ziehen, um nur diesen Punkt zu verschieben. Entf blendet ein Planelement aus oder löscht eine Notiz. Strg+Z macht rückgängig.",
         "text": "Auf den Plan klicken, um den unten eingegebenen Text zu setzen.",
         "line": "Punkte der Linie anklicken; Doppelklick oder Enter beendet, Esc bricht ab.",
-        "rect": "Von einer Ecke zur anderen ziehen."
+        "rect": "Von einer Ecke zur anderen ziehen.",
+        "dim": "Von einem Punkt zum anderen ziehen: die echte Länge wird in cm geschrieben, im Maßstab des Plans."
       },
       "text": "Text",
       "defaultText": "Notiz",

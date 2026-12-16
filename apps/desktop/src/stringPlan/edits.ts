@@ -7,10 +7,13 @@ type P = [number, number];
 /** Layer of the notes drawn by hand on a plan. */
 export const NOTE_LAYER = 'PV-NOTES';
 
-/** A note drawn by hand: a text, a line (open polyline) or a rectangle (two corners). */
+/**
+ * A note drawn by hand: a text, a line (open polyline), a rectangle (two corners) or a
+ * dimension (two points, measured at the plan's scale).
+ */
 export interface Note {
   id: string;
-  kind: 'text' | 'line' | 'rect';
+  kind: 'text' | 'line' | 'rect' | 'dim';
   points: P[];
   text?: string;
   /** Text height, mm. */
@@ -69,11 +72,63 @@ export function moveItem(it: PlanItem, d: P): PlanItem {
   }
 }
 
-/** A note as drawing items. */
-export function noteItems(n: Note): PlanItem[] {
+/** Length of a hand dimension as written on the plan: centimetres, like the plan's own. */
+export function dimText(a: P, b: P, scale: number | undefined): string {
+  if (!scale || !(scale > 0)) return '?';
+  return ((Math.hypot(b[0] - a[0], b[1] - a[1]) / scale) * 100).toFixed(0);
+}
+
+/** Size of the ticks and gap of a hand dimension, mm. */
+const DIM_TICK = 1.2;
+
+function dimItems(a: P, b: P, color: string, scale: number | undefined): PlanItem[] {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len < 1e-6) return [];
+  const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  // Normal pointing up on the sheet (y down): the text sits on that side.
+  let [nx, ny] = [uy, -ux];
+  if (ny > 0 || (ny === 0 && nx < 0)) [nx, ny] = [-nx, -ny];
+  const tick = (p: P): PlanItem => ({
+    type: 'poly',
+    layer: NOTE_LAYER,
+    points: [
+      [p[0] - DIM_TICK * (ux + nx) * 0.7, p[1] - DIM_TICK * (uy + ny) * 0.7],
+      [p[0] + DIM_TICK * (ux + nx) * 0.7, p[1] + DIM_TICK * (uy + ny) * 0.7],
+    ],
+    closed: false,
+    stroke: color,
+    width: 0.35,
+  });
+  // Readable angle (texts turn counter-clockwise, the sheet's y points down).
+  let angle = (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  if (angle <= -90) angle += 180;
+  const mid: P = [(a[0] + b[0]) / 2 + nx * DIM_TICK, (a[1] + b[1]) / 2 + ny * DIM_TICK];
+  return [
+    { type: 'poly', layer: NOTE_LAYER, points: [a, b], closed: false, stroke: color, width: 0.25 },
+    tick(a),
+    tick(b),
+    {
+      type: 'text',
+      layer: NOTE_LAYER,
+      at: mid,
+      size: 2.5,
+      anchor: 'middle',
+      color,
+      bold: false,
+      text: { kind: 'plain', value: dimText(a, b, scale) },
+      angle,
+    },
+  ];
+}
+
+/** A note as drawing items (`scale`: sheet mm per plan metre, for dimensions). */
+export function noteItems(n: Note, scale?: number): PlanItem[] {
   const [a, b] = n.points;
   if (!a) return [];
   switch (n.kind) {
+    case 'dim':
+      return b ? dimItems(a, b, n.color, scale) : [];
     case 'text':
       return [
         {
@@ -128,7 +183,7 @@ export function applyEdits(sheet: Sheet, e: PlanEdits): Sheet {
     const d = e.moved[key];
     items.push(d ? moveItem(it, d) : it);
   }
-  return { ...sheet, items: [...items, ...e.notes.flatMap(noteItems)] };
+  return { ...sheet, items: [...items, ...e.notes.flatMap((n) => noteItems(n, sheet.scale))] };
 }
 
 /** Bounding box `[x0, y0, x1, y1]` of an item (texts: estimated from their size). */
@@ -227,7 +282,7 @@ export function pick(
   if (!hiddenLayers.has(NOTE_LAYER))
     for (let i = e.notes.length - 1; i >= 0; i--) {
       const n = e.notes[i];
-      if (n && noteItems(n).some((it) => touches(it, p, label(it))))
+      if (n && noteItems(n, sheet.scale).some((it) => touches(it, p, label(it))))
         return { kind: 'note', id: n.id };
     }
   const hidden = new Set(e.hidden);
@@ -244,6 +299,26 @@ export function pick(
     if (touches(shown, p, label(shown))) return { kind: 'item', key };
   }
   return null;
+}
+
+/** The note with its point `index` at `to` (vertex editing). */
+export function withPoint(n: Note, index: number, to: P): Note {
+  return { ...n, points: n.points.map((p, i) => (i === index ? to : p)) };
+}
+
+/** Index of the point of `n` within `tol` mm of `p` (lines, rectangles, dimensions). */
+export function vertexAt(n: Note, p: P, tol = PICK_MM): number | null {
+  if (n.kind === 'text') return null;
+  let best: number | null = null;
+  let bestD = tol;
+  n.points.forEach((q, i) => {
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d <= bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
 }
 
 /** Key of a sheet in the project's retouches: `strings.0`, `ballast.0`… */

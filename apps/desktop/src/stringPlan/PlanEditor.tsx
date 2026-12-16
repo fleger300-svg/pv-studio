@@ -15,7 +15,9 @@ import {
   NO_EDITS,
   pick,
   takeLocalEdits,
+  vertexAt,
   withEdits,
+  withPoint,
   type Note,
   type Picked,
   type PlanEdits,
@@ -27,7 +29,7 @@ import { planText, toSvg, type Sheet } from './model';
 import type { PlanKind } from './prefs';
 
 type P = [number, number];
-export type EditTool = 'select' | 'text' | 'line' | 'rect';
+export type EditTool = 'select' | 'text' | 'line' | 'rect' | 'dim';
 
 /** Tools of the plan retouching (UI only). */
 interface PlanEditState {
@@ -120,6 +122,8 @@ export function useLocalEditsMigration() {
 type Drag =
   | { kind: 'move'; picked: Picked; from: P; to: P }
   | { kind: 'rect'; from: P; to: P }
+  | { kind: 'dim'; from: P; to: P }
+  | { kind: 'vertex'; id: string; index: number; from: P; to: P }
   | { kind: 'line'; points: P[]; to: P };
 
 /**
@@ -149,6 +153,7 @@ export function PlanDrawing({
 
   // What is shown: the retouches, the move under way, the selection and the draft.
   const preview = useMemo(() => {
+    if (drag?.kind === 'vertex') return movedVertex(edits, drag.id, drag.index, drag.to);
     if (drag?.kind !== 'move') return edits;
     return moved(sheet, edits, drag.picked, [drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]]);
   }, [sheet, edits, drag]);
@@ -161,8 +166,16 @@ export function PlanDrawing({
         const [x0, y0, x1, y1] = itemBox(it, label(it));
         extra.push(box([x0 - 0.8, y0 - 0.8], [x1 + 0.8, y1 + 0.8], HIGHLIGHT));
       }
+      // Handles on the points of a selected line, rectangle or dimension.
+      const note =
+        selected.kind === 'note' ? preview.notes.find((n) => n.id === selected.id) : undefined;
+      if (note && note.kind !== 'text')
+        for (const q of note.points)
+          extra.push(box([q[0] - 0.7, q[1] - 0.7], [q[0] + 0.7, q[1] + 0.7], HIGHLIGHT));
     }
     if (drag?.kind === 'rect') extra.push(box(drag.from, drag.to, color));
+    if (drag?.kind === 'dim')
+      extra.push(...noteItems(newNote('dim', [drag.from, drag.to], color), sheet.scale));
     if (drag?.kind === 'line')
       extra.push({
         type: 'poly',
@@ -233,6 +246,15 @@ export function PlanDrawing({
     const p = toSheet(e);
     if (!p) return;
     if (tool === 'select') {
+      // A handle of the selected note first: its point is dragged alone.
+      const note =
+        selected?.kind === 'note' ? edits.notes.find((n) => n.id === selected.id) : undefined;
+      const index = note ? vertexAt(note, p) : null;
+      if (note && index !== null) {
+        setDrag({ kind: 'vertex', id: note.id, index, from: p, to: p });
+        ref.current?.setPointerCapture(e.pointerId);
+        return;
+      }
       const hit = pick(sheet, edits, p, label, hidden);
       set({ selected: hit });
       if (hit) {
@@ -244,8 +266,8 @@ export function PlanDrawing({
       const note = { ...newNote('text', [p], color), text: value, size };
       commit({ ...edits, notes: [...edits.notes, note] });
       set({ selected: { kind: 'note', id: note.id } });
-    } else if (tool === 'rect') {
-      setDrag({ kind: 'rect', from: p, to: p });
+    } else if (tool === 'rect' || tool === 'dim') {
+      setDrag({ kind: tool, from: p, to: p });
       ref.current?.setPointerCapture(e.pointerId);
     } else if (drag?.kind === 'line') {
       setDrag({ ...drag, points: [...drag.points, p], to: p });
@@ -262,6 +284,18 @@ export function PlanDrawing({
     if (drag?.kind === 'move') {
       const d: P = [drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]];
       if (Math.hypot(d[0], d[1]) > 0.2) commit(moved(sheet, edits, drag.picked, d));
+      setDrag(null);
+    } else if (drag?.kind === 'vertex') {
+      if (Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > 0.2)
+        commit(movedVertex(edits, drag.id, drag.index, drag.to));
+      setDrag(null);
+    } else if (drag?.kind === 'dim') {
+      const { from, to } = drag;
+      if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 2) {
+        const note = newNote('dim', [from, to], color);
+        commit({ ...edits, notes: [...edits.notes, note] });
+        set({ selected: { kind: 'note', id: note.id } });
+      }
       setDrag(null);
     } else if (drag?.kind === 'rect') {
       const { from, to } = drag;
@@ -330,7 +364,7 @@ export function PlanEditPanel({
       {editing && (
         <>
           <div className="library__actions" role="group" aria-label={t('stringPlan.edit.tools')}>
-            {(['select', 'text', 'line', 'rect'] as const).map((k) => (
+            {(['select', 'text', 'line', 'rect', 'dim'] as const).map((k) => (
               <Button
                 key={k}
                 variant={tool === k ? 'primary' : 'secondary'}
@@ -508,11 +542,16 @@ function moved(sheet: Sheet, e: PlanEdits, picked: Picked, d: P): PlanEdits {
   return { ...e, moved: { ...e.moved, [picked.key]: [was[0] + d[0], was[1] + d[1]] } };
 }
 
+/** The retouches with point `index` of note `id` at `to`. */
+function movedVertex(e: PlanEdits, id: string, index: number, to: P): PlanEdits {
+  return { ...e, notes: e.notes.map((n) => (n.id === id ? withPoint(n, index, to) : n)) };
+}
+
 /** The drawn items of the selection (moved where they are shown). */
 function selectedItems(sheet: Sheet, e: PlanEdits, s: Picked): PlanItem[] {
   if (s.kind === 'note') {
     const n = e.notes.find((x) => x.id === s.id);
-    return n ? noteItems(n) : [];
+    return n ? noteItems(n, sheet.scale) : [];
   }
   const it = sheet.items.find((x) => itemKey(x) === s.key);
   if (!it) return [];

@@ -2256,13 +2256,15 @@
         "select": "Select",
         "text": "Text",
         "line": "Line",
-        "rect": "Rectangle"
+        "rect": "Rectangle",
+        "dim": "Dimension"
       },
       "hint": {
-        "select": "Click an item to select it, drag to move it; Delete hides a plan item or erases a note. Ctrl+Z undoes.",
+        "select": "Click an item to select it, drag to move it; on a selected line, rectangle or dimension, drag a handle to move that point alone. Delete hides a plan item or erases a note. Ctrl+Z undoes.",
         "text": "Click on the plan to place the text typed below.",
         "line": "Click the points of the line; double-click or Enter to finish, Esc to drop it.",
-        "rect": "Drag from one corner to the other."
+        "rect": "Drag from one corner to the other.",
+        "dim": "Drag from one point to the other: the real length is written in cm, at the plan's scale."
       },
       "text": "Text",
       "defaultText": "Note",

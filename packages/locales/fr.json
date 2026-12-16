@@ -2256,13 +2256,15 @@
         "select": "Sélection",
         "text": "Texte",
         "line": "Trait",
-        "rect": "Rectangle"
+        "rect": "Rectangle",
+        "dim": "Cote"
       },
       "hint": {
-        "select": "Cliquez un élément pour le choisir, glissez pour le déplacer ; Suppr masque un élément du plan ou efface une note. Ctrl+Z annule.",
+        "select": "Cliquez un élément pour le choisir, glissez pour le déplacer ; sur un trait, un rectangle ou une cote choisi, glissez une poignée pour déplacer ce sommet seul. Suppr masque un élément du plan ou efface une note. Ctrl+Z annule.",
         "text": "Cliquez sur le plan pour poser le texte saisi ci-dessous.",
         "line": "Cliquez les points du trait ; double-clic ou Entrée pour finir, Échap pour abandonner.",
-        "rect": "Glissez d’un coin à l’autre."
+        "rect": "Glissez d’un coin à l’autre.",
+        "dim": "Glissez d’un point à l’autre : la longueur réelle s’écrit en cm, à l’échelle du plan."
       },
       "text": "Texte",
       "defaultText": "Note",

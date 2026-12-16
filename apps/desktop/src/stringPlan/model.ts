@@ -2,7 +2,10 @@ import type { TFunction } from 'i18next';
 import type { PlanItem, PlanText, StringPlan_Serialize } from '../bindings';
 
 /** What every house sheet has (string plan, ballast plan). */
-export type Sheet = Pick<StringPlan_Serialize, 'width' | 'height' | 'items'>;
+export type Sheet = Pick<StringPlan_Serialize, 'width' | 'height' | 'items'> & {
+  /** Sheet mm per plan metre (hand dimensions). */
+  scale?: number;
+};
 
 /** Translates a plan text (plain, or an i18n key with parameters). */
 export function planText(t: TFunction, x: PlanText): string {
@@ -174,7 +177,12 @@ function dxfText(s: string): string {
 /** Layers of a sheet: the known ones in their order, then any other the sheet uses. */
 /** Every sheet of a plan: the plan, then its continuation sheets (string plan tables). */
 export function planPages(d: Sheet & { morePages?: PlanItem[][] }): Sheet[] {
-  const first: Sheet = { width: d.width, height: d.height, items: d.items };
+  const first: Sheet = {
+    width: d.width,
+    height: d.height,
+    items: d.items,
+    ...(d.scale !== undefined ? { scale: d.scale } : {}),
+  };
   return [first, ...(d.morePages ?? []).map((items) => ({ ...first, items }))];
 }
 
@@ -202,7 +210,7 @@ export function sideBySide(pages: Sheet[]): Sheet {
       }
     }),
   );
-  return { width: step * pages.length - SHEET_GAP, height: first.height, items };
+  return { ...first, width: step * pages.length - SHEET_GAP, items };
 }
 
 export function sheetLayers(d: Sheet): string[] {

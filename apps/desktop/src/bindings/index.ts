@@ -879,6 +879,8 @@ export type BallastSheet = BallastSheet_Serialize | BallastSheet_Deserialize;
 export type BallastSheet_Deserialize = {
 	width: number,
 	height: number,
+	/**  Sheet millimetres per plan metre (hand dimensions measure with it). */
+	scale: number,
 	items: PlanItem_Deserialize[],
 	fields: BallastFieldSummary[],
 	totalBlocks: number,
@@ -889,6 +891,8 @@ export type BallastSheet_Deserialize = {
 export type BallastSheet_Serialize = {
 	width: number,
 	height: number,
+	/**  Sheet millimetres per plan metre (hand dimensions measure with it). */
+	scale: number,
 	items: PlanItem_Serialize[],
 	fields: BallastFieldSummary[],
 	totalBlocks: number,
@@ -4553,7 +4557,9 @@ export type NoteKind = "text" |
 /**  Open polyline. */
 "line" | 
 /**  Rectangle from two corners. */
-"rect";
+"rect" | 
+/**  Dimension between two points, its text the length measured at the plan's scale. */
+"dim";
 
 /**  Kind of an obstacle on the roof. */
 export type ObstacleKind = "chimney" | "skylight" | "vent" | "dormer" | 
@@ -6817,6 +6823,8 @@ export type StringPlan = StringPlan_Serialize | StringPlan_Deserialize;
 export type StringPlan_Deserialize = {
 	width: number,
 	height: number,
+	/**  Sheet millimetres per plan metre (hand dimensions measure with it). */
+	scale: number,
 	items: PlanItem_Deserialize[],
 	strings: PlanString[],
 	/**  Active modules on no string. */
@@ -6829,6 +6837,8 @@ export type StringPlan_Deserialize = {
 export type StringPlan_Serialize = {
 	width: number,
 	height: number,
+	/**  Sheet millimetres per plan metre (hand dimensions measure with it). */
+	scale: number,
 	items: PlanItem_Serialize[],
 	strings: PlanString[],
 	/**  Active modules on no string. */

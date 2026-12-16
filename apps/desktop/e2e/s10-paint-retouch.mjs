@@ -166,6 +166,35 @@ await page.getByRole('button', { name: 'Masquer l’élément' }).click();
 check((await labels()) === shown - 1, 'label hidden');
 await page.getByRole('button', { name: 'Annuler la retouche' }).click();
 check((await labels()) === shown, 'undo shows it again');
+// A hand dimension: drag 40 mm across the sheet; then drag its end point 20 mm further.
+await page.getByRole('group', { name: 'Outils' }).getByRole('button', { name: 'Cote' }).click();
+await drawing.locator('svg').scrollIntoViewIfNeeded();
+const box2 = await drawing.locator('svg').boundingBox();
+const at2 = (x, y) => [box2.x + (box2.width * x) / 420, box2.y + (box2.height * y) / 297];
+await page.mouse.move(...at2(30, 270));
+await page.mouse.down();
+await page.mouse.move(...at2(70, 270), { steps: 5 });
+await page.mouse.up();
+const dimLen = async () => {
+  const s = (await summary(page)).plans.sheets['strings.0'];
+  const d = s?.notes.find((n) => n.kind === 'dim');
+  return d ? Math.hypot(d.points[1][0] - d.points[0][0], d.points[1][1] - d.points[0][1]) : null;
+};
+await waitFor(page, dimLen, 'dimension kept');
+const len1 = await dimLen();
+check(Math.abs(len1 - 40) < 1.5, `dimension ${len1.toFixed(1)} mm`);
+// The dimension is selected after drawing: its handle moves the end point alone.
+await page
+  .getByRole('group', { name: 'Outils' })
+  .getByRole('button', { name: 'Sélection' })
+  .click();
+await page.mouse.move(...at2(70, 270));
+await page.mouse.down();
+await page.mouse.move(...at2(90, 270), { steps: 5 });
+await page.mouse.up();
+await waitFor(page, async () => ((await dimLen()) > 55 ? 1 : null), 'vertex moved');
+check(Math.abs((await dimLen()) - 60) < 2, 'dimension end point dragged');
+await page.screenshot({ path: path.join(out, 's10-4-dimension.png') });
 // Exports carry the retouches.
 const dxf = path.join(out, 's10.dxf');
 const svg = path.join(out, 's10.svg');
