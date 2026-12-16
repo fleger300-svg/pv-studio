@@ -433,6 +433,33 @@ export function CablingPanel({
         </Panel>
       )}
 
+      {cabling && cabling.acContainments.length > 0 && (
+        <Panel title={t('cabling.acContainmentTitle')}>
+          {cabling.acContainments.map((x) => (
+            <div key={x.inverter} className="containment">
+              <ul className="obstacle-list">
+                {[
+                  [t('cabling.inverter'), inverterName(x.inverter)],
+                  [t(`cabling.containments.${x.fit.kind}`), sizeLabel(x.fit, fmt)],
+                  [
+                    t('cabling.fill'),
+                    `${fmt(x.fit.fillPct, 0)} % / ${fmt(x.fit.fillLimitPct, 0)} %`,
+                  ],
+                  [t('cabling.routeLength'), `${fmt(x.lengthM)} m`],
+                ].map(([label, value]) => (
+                  <li key={label} className="obstacle-list__item">
+                    <span>{label}</span>
+                    <span>{value}</span>
+                  </li>
+                ))}
+              </ul>
+              <CrossSection fit={x.fit} />
+            </div>
+          ))}
+          <p className="panel-hint">{t('cabling.acContainmentHint')}</p>
+        </Panel>
+      )}
+
       {cabling && cabling.totals.length > 0 && (
         <Panel title={t('cabling.totalsTitle')}>
           <ul className="obstacle-list">
@@ -469,7 +496,12 @@ function sizeLabel(f: ContainmentFit, fmt: (v: number, d?: number) => string): s
     : `${fmt(f.size.outerMm, 0)} × ${fmt(f.size.innerMm, 0)} mm`;
 }
 
-const CABLE_COLORS: Record<string, string> = { 'dc+': '#c62828', 'dc-': '#1565c0', pe: '#2e7d32' };
+const CABLE_COLORS: Record<string, string> = {
+  'dc+': '#c62828',
+  'dc-': '#1565c0',
+  pe: '#2e7d32',
+  ac: '#6d4c41',
+};
 
 /** Section of the containment: its outline and the cables laid in it (millimetres). */
 function CrossSection({ fit }: { fit: ContainmentFit }) {

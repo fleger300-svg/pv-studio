@@ -164,6 +164,8 @@ pub struct CablingReport {
     pub ac: Vec<AcLine>,
     /// Per inverter, what carries its DC cables.
     pub containments: Vec<InverterContainment>,
+    /// Per inverter, what carries its AC line (same kind as the DC one, never shared).
+    pub ac_containments: Vec<InverterContainment>,
     /// Cable routes, drawn or proposed (DC then AC per inverter).
     pub routes: Vec<RouteReport>,
     pub totals: Vec<CableTotal>,
@@ -579,6 +581,13 @@ pub fn cabling(project: &Project) -> CablingReport {
         ac_losses.insert(l.inverter, (loss, power));
         let cores = if l.three { 5 } else { 3 };
         *lengths.entry(("ac", cores, key(l.section))).or_default() += l.length;
+        if let Some(fit) = containment::fit_ac(c.containment, l.section) {
+            report.ac_containments.push(InverterContainment {
+                inverter: l.inverter,
+                length_m: round(l.length, 1),
+                fit,
+            });
+        }
         report.ac.push(AcLine {
             inverter: l.inverter,
             length_m: round(l.length, 1),
@@ -611,7 +620,23 @@ pub fn cabling(project: &Project) -> CablingReport {
             .or_default() += x.length_m * runs;
         *lengths.entry(("earth", 1, key(16.0))).or_default() += x.length_m * runs;
     }
-    if report.containments.iter().any(|x| !x.fit.fits) {
+    // The AC line's containment (its PE conductor is in the cable: no earth cable).
+    for x in &report.ac_containments {
+        let kind = match x.fit.kind {
+            pv_model::Containment::Tube | pv_model::Containment::TubeInGround => "tube",
+            pv_model::Containment::MeshTray => "meshTray",
+            pv_model::Containment::Duct => "duct",
+        };
+        *lengths
+            .entry((kind, 0, key(x.fit.size.outer_mm)))
+            .or_default() += x.length_m;
+    }
+    if report
+        .containments
+        .iter()
+        .chain(&report.ac_containments)
+        .any(|x| !x.fit.fits)
+    {
         report
             .issues
             .push(Issue::new(Severity::Warning, "containmentFull"));

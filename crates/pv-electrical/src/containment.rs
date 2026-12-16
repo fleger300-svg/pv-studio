@@ -393,6 +393,56 @@ pub fn fit(kind: Containment, sections: &[f64], i_b: f64, t: f64) -> Option<Cont
     })
 }
 
+/// The containment of an inverter's AC line: one multi-core cable of `section` (its own
+/// containment, AC and DC never share one), the smallest size within the fill limit. The
+/// line's current capacity is the AC line's own sizing (NIBT tables): `i_z_a` / `i_b_a`
+/// are 0 here.
+#[must_use]
+pub fn fit_ac(kind: Containment, section: f64) -> Option<ContainmentFit> {
+    let cable = [Cable {
+        kind: "ac",
+        r: ampacity::ac_od(section) / 2.0,
+        circuit: 0,
+        section,
+    }];
+    let need = std::f64::consts::PI * cable[0].r * cable[0].r;
+    let limit = fill_limit(kind);
+    let all = sizes(kind);
+    let biggest = all.last().copied()?;
+    let lay = |s: ContainerSize| {
+        if is_tube(kind) {
+            pack(&cable, Some(s.inner_mm), 0.0, 0.0)
+        } else {
+            pack(&cable, None, s.outer_mm, s.inner_mm)
+        }
+    };
+    let chosen = all
+        .iter()
+        .copied()
+        .filter(|s| need <= limit * area(kind, *s) + 1e-9)
+        .find_map(|s| {
+            let (placed, ok) = lay(s);
+            ok.then_some((s, placed))
+        });
+    let (size, placed, fits) = match chosen {
+        Some((s, p)) => (s, p, true),
+        None => (biggest, lay(biggest).0, false),
+    };
+    Some(ContainmentFit {
+        kind,
+        size,
+        runs: 1,
+        circuits: 1,
+        fill_pct: (need / area(kind, size) * 1000.0).round() / 10.0,
+        fill_limit_pct: limit * 100.0,
+        k_group: 1.0,
+        i_z_a: 0.0,
+        i_b_a: 0.0,
+        fits,
+        cables: placed,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -403,6 +453,23 @@ mod tests {
                 .iter()
                 .all(|b| (a.x - b.x).hypot(a.y - b.y) >= a.r + b.r - 1e-2)
         })
+    }
+
+    #[test]
+    fn an_ac_line_gets_its_own_tube() {
+        // 5G16 (about 20.6 mm): a tube of at least 20.6 / √0.33 ≈ 36 mm inside.
+        let f = fit_ac(Containment::Tube, 16.0).unwrap();
+        assert!(f.fits && f.runs == 1 && f.cables.len() == 1);
+        assert!(
+            f.size.inner_mm >= 20.6 / 0.33f64.sqrt() - 1e-6,
+            "{:?}",
+            f.size
+        );
+        assert!(f.fill_pct <= 33.0 + 1e-9);
+        let smaller = fit_ac(Containment::Tube, 6.0).unwrap();
+        assert!(smaller.size.outer_mm <= f.size.outer_mm);
+        let tray = fit_ac(Containment::MeshTray, 16.0).unwrap();
+        assert!((tray.size.outer_mm - 100.0).abs() < 1e-9);
     }
 
     // Colleague's cases: 4 circuits of 10 mm² in a buried tube → 50 mm, 28 % fill, I_z

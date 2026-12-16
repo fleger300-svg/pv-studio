@@ -1275,7 +1275,9 @@
     "boardNotPlaced": "Non placé : la ligne AC prend la longueur saisie ou la longueur par défaut.",
     "placeBoard": "Placer le tableau en cliquant dans la vue 3D",
     "unplaceBoard": "Retirer le tableau",
-    "placingBoardHint": "Cliquez dans la vue 3D à l’endroit du tableau (Échap pour annuler)."
+    "placingBoardHint": "Cliquez dans la vue 3D à l’endroit du tableau (Échap pour annuler).",
+    "acContainmentTitle": "Tube ou chemin de la ligne AC",
+    "acContainmentHint": "La ligne AC de chaque onduleur a son propre tube ou chemin (jamais partagé avec le DC), du même type que celui choisi pour le DC ; plus petite taille au remplissage maximal (tube 1/3, chemin 1/2). Le câble AC contient déjà son conducteur de terre."
   },
   "consumption": {
     "profileTitle": "Profil de consommation",

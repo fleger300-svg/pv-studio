@@ -1275,7 +1275,9 @@
     "boardNotPlaced": "Not placed: the AC line takes the length entered or the default length.",
     "placeBoard": "Place the board by clicking in the 3D view",
     "unplaceBoard": "Remove the board",
-    "placingBoardHint": "Click in the 3D view where the board is (Esc to cancel)."
+    "placingBoardHint": "Click in the 3D view where the board is (Esc to cancel).",
+    "acContainmentTitle": "AC line tube or tray",
+    "acContainmentHint": "Each inverter's AC line has its own tube or tray (never shared with DC), of the kind chosen for DC; the smallest size within the fill limit (tube 1/3, tray 1/2). The AC cable already holds its earth conductor."
   },
   "consumption": {
     "profileTitle": "Consumption profile",

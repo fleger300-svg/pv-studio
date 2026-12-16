@@ -1404,6 +1404,8 @@ export type CablingReport_Deserialize = {
 	ac: AcLine[],
 	/**  Per inverter, what carries its DC cables. */
 	containments: InverterContainment[],
+	/**  Per inverter, what carries its AC line (same kind as the DC one, never shared). */
+	acContainments: InverterContainment[],
 	/**  Cable routes, drawn or proposed (DC then AC per inverter). */
 	routes: RouteReport[],
 	totals: CableTotal[],
@@ -1421,6 +1423,8 @@ export type CablingReport_Serialize = {
 	ac: AcLine[],
 	/**  Per inverter, what carries its DC cables. */
 	containments: InverterContainment[],
+	/**  Per inverter, what carries its AC line (same kind as the DC one, never shared). */
+	acContainments: InverterContainment[],
 	/**  Cable routes, drawn or proposed (DC then AC per inverter). */
 	routes: RouteReport[],
 	totals: CableTotal[],

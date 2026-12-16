@@ -1275,7 +1275,9 @@
     "boardNotPlaced": "Nicht platziert: die AC-Leitung nimmt die eingegebene oder die Standardlänge.",
     "placeBoard": "Verteiler durch Klick in der 3D-Ansicht platzieren",
     "unplaceBoard": "Verteiler entfernen",
-    "placingBoardHint": "In der 3D-Ansicht an die Stelle des Verteilers klicken (Esc zum Abbrechen)."
+    "placingBoardHint": "In der 3D-Ansicht an die Stelle des Verteilers klicken (Esc zum Abbrechen).",
+    "acContainmentTitle": "Rohr oder Trasse der AC-Leitung",
+    "acContainmentHint": "Die AC-Leitung jedes Wechselrichters hat ihr eigenes Rohr bzw. ihre eigene Trasse (nie mit DC geteilt), vom gleichen Typ wie für DC gewählt; kleinste Grösse bei maximaler Füllung (Rohr 1/3, Trasse 1/2). Das AC-Kabel enthält seinen Schutzleiter bereits."
   },
   "consumption": {
     "profileTitle": "Verbrauchsprofil",
