@@ -29,8 +29,8 @@
 //! from its `Position`), trees (`Baum`: trunk, crown, crown shading by month) and flat
 //! 3-D polygons (`Polygon3D`: corners in the plane of the object, `PosAufBezugsFL` being
 //! `Position`); any other object with a `ZweifacheSkalierung` is a box `BreiteR Ã— TiefeR Ã—
-//! Hoehe` from its corner (chimneys, vent pipes, party walls). Saw-tooth roofs are not
-//! decoded yet.
+//! Hoehe` from its corner (chimneys, vent pipes, party walls). Saw-tooth roofs (type 77)
+//! that carry no modules shade as wedges, one per tooth (see `saw_tooth`).
 //!
 //! **Dormers** (`Gaube`, types 40 shed, 42 triangular, 43 gable) stand on a roof face and
 //! have two parts in the object's frame: a storey (type 91, a box `BreiteR Ã— TiefeR Ã— Hoehe`
@@ -348,6 +348,24 @@ fn dormer(o: &Node) -> Option<SceneShape> {
         .children("TeilKoerper")
         .filter_map(|p| p.child("StandardDaten"))
         .collect();
+    storey_and_roof(&parts)
+}
+
+/// A saw-tooth roof (type 77): one tooth per object, laid out as a dormer under
+/// `SpezifDaten/VarHaus` (`Etage` parts) whose roof has no `Ebene1` — its base is the
+/// storey's top. The tooth is a wedge: `Ebene2` is its ridge (no depth), at the back
+/// (`TiefeL` = the depth) or at the front (`TiefeL` = 0), `Hoehe` above the eave.
+fn saw_tooth(o: &Node) -> Option<SceneShape> {
+    let parts: Vec<&Node> = o
+        .at("SpezifDaten/VarHaus")?
+        .children("Etage")
+        .filter_map(|p| p.child("StandardDaten"))
+        .collect();
+    storey_and_roof(&parts)
+}
+
+/// The body of a dormer or a saw tooth from its storey (type 91) and roof (type 92) parts.
+fn storey_and_roof(parts: &[&Node]) -> Option<SceneShape> {
     let part = |k: f64| {
         parts
             .iter()
@@ -382,7 +400,12 @@ fn dormer(o: &Node) -> Option<SceneShape> {
         .and_then(|r| {
             let (q0, eave, axes) = frame(r)?;
             let s = r.child("ZweifacheSkalierung")?;
-            let (b, t) = (s.f64_at("Ebene1/BreiteR")?, s.f64_at("Ebene1/TiefeR")?);
+            // Without its own base (saw teeth), the roof stands on the storey's top.
+            let base = |k: &str| {
+                s.f64_at(&format!("Ebene1/{k}"))
+                    .or_else(|| part(91.0)?.f64_at(&format!("ZweifacheSkalierung/Ebene2/{k}")))
+            };
+            let (b, t) = (base("BreiteR")?, base("TiefeR")?);
             let e2 = |k: &str| s.f64_at(&format!("Ebene2/{k}"));
             let (l, tl, w, d, h) = (
                 e2("BreiteL")?,
@@ -663,9 +686,21 @@ pub fn parse(doc: &Node) -> Result<Scene, ReadError> {
                 }),
                 None => scene.others.push(OtherObject { kind: k, name }),
             },
-            // Saw-tooth roofs: not decoded yet. Free 3-D objects (type 1) are prisms
-            // (`HuellFlaechenObj`, flat tops on the corpus): decoded with the others below.
-            77 => scene.others.push(OtherObject { kind: k, name }),
+            // Saw-tooth roofs carrying modules are reference objects: their faces come from
+            // the formations and their body from the building stand-in, as for any roof
+            // (Vidoudez: r 0.99 module by module). The others shade as wedges. Free 3-D
+            // objects (type 1) are prisms (`HuellFlaechenObj`, flat tops on the corpus):
+            // decoded with the others below.
+            77 => match (!is_reference).then(|| saw_tooth(o)).flatten() {
+                Some(shape) => scene.objects.push(SceneObject {
+                    kind: k,
+                    name,
+                    reference_index: None,
+                    on_object: face_key(o).object,
+                    shape,
+                }),
+                None => scene.others.push(OtherObject { kind: k, name }),
+            },
             65 => {
                 let sd = o.child("StandardDaten");
                 scene.map = sd.and_then(|sd| {
@@ -981,6 +1016,36 @@ mod tests {
         let mirrored: Vec<UvWorld> = pts.iter().map(|(uv, w)| (*uv, [-w[0], w[1]])).collect();
         assert!(fit_face_frame(&mirrored).is_none());
         assert!(fit_face_frame(&pts[..1]).is_none());
+    }
+
+    #[test]
+    fn decodes_a_saw_tooth() {
+        // Batimetal's layout: a 1 cm storey 66 m × 1.25 m and a roof without base whose
+        // ridge (no depth) runs along the back, 0.83 m up.
+        let etage = |s: String| s.replace("TeilKoerper", "Etage");
+        let roof = part(92, 10.01, (0.0, 0.0), [0.0, 1.25, 66.0, 0.0, 0.83]).replace(
+            "<Ebene1><BreiteR>0</BreiteR><TiefeR>0</TiefeR></Ebene1>",
+            "",
+        );
+        let xml = format!(
+            "<ZeichenObjekt><SpezifDaten><VarHaus>{}{}</VarHaus></SpezifDaten></ZeichenObjekt>",
+            etage(part(91, 10.0, (66.0, 1.25), [0.0, 0.0, 66.0, 1.25, 0.01])),
+            etage(roof),
+        );
+        let doc = crate::xml::parse("t.xml", xml.as_bytes()).unwrap();
+        let Some(SceneShape::Dormer { storey, roof }) = saw_tooth(&doc) else {
+            panic!("not decoded");
+        };
+        assert!(storey.is_none(), "a 1 cm storey is dropped");
+        let pts: Vec<&Enu> = roof.iter().flatten().collect();
+        let top = pts.iter().map(|p| p[2]).fold(f64::MIN, f64::max);
+        assert!((top - 10.84).abs() < 1e-9);
+        // The high edge is at the back (1.25 m north), the low one at the front.
+        assert!(pts
+            .iter()
+            .filter(|p| p[2] > 10.8)
+            .all(|p| (p[1] - 1.25).abs() < 1e-9));
+        assert!(pts.iter().any(|p| p[2] < 10.02 && p[1].abs() < 1e-9));
     }
 
     #[test]
