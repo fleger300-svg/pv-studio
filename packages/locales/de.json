@@ -1050,7 +1050,8 @@
         "yield": "Ertrag (kWh/Jahr)",
         "fields": "Felder",
         "inverters": "Wechselrichter",
-        "strings": "Strings"
+        "strings": "Strings",
+        "ballast": "Ballaststeine (Statik)"
       },
       "ghost": "Hellblau in der 3D-Ansicht: die hinzugefügten Felder.",
       "accept": "Annehmen",

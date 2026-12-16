@@ -1050,7 +1050,8 @@
         "yield": "Yield (kWh/yr)",
         "fields": "Fields",
         "inverters": "Inverters",
-        "strings": "Strings"
+        "strings": "Strings",
+        "ballast": "Ballast blocks (statics)"
       },
       "ghost": "Light blue in the 3-D view: the fields added.",
       "accept": "Accept",

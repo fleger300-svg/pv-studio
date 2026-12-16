@@ -56,6 +56,16 @@ fn ballast_plan_of_reference_b() {
 
     let sheet = ballast_plan(&p, &fields, &zones, &PlanTitle::default());
     assert_eq!(sheet.total_blocks, expected);
+    // The assistant's before/after figures read the same total.
+    assert_eq!(
+        pv_pipeline::nodes::ballast::total_blocks(&p),
+        Some(expected)
+    );
+    assert_eq!(
+        pv_pipeline::nodes::ballast::total_blocks(&pv_model::StressPreset::Residential1k.build()),
+        None,
+        "no ballasted field"
+    );
     assert!((sheet.total_mass_kg - f64::from(expected) * 12.5).abs() < 1e-9);
     let positions = fields[0].positions.len();
     assert!(

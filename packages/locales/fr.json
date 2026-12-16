@@ -1050,7 +1050,8 @@
         "yield": "Production (kWh/an)",
         "fields": "Champs",
         "inverters": "Onduleurs",
-        "strings": "Strings"
+        "strings": "Strings",
+        "ballast": "Pierres de lest (statique)"
       },
       "ghost": "En bleu clair dans la 3D : les champs ajoutés.",
       "accept": "Accepter",

@@ -5333,6 +5333,11 @@ export type ProposalFigures_Deserialize = {
 	strings: number,
 	/**  Annual AC energy [kWh]; `None` without a weather year. */
 	yieldKwh?: number | null,
+	/**
+	 *  Ballast blocks of the ballasted fields from the statics; `None`: no ballasted field
+	 *  (or statics not computable).
+	 */
+	ballastBlocks?: number | null,
 };
 
 /**  The project's key figures, before and after a proposal of the assistant. */
@@ -5344,6 +5349,11 @@ export type ProposalFigures_Serialize = {
 	strings: number,
 	/**  Annual AC energy [kWh]; `None` without a weather year. */
 	yieldKwh?: number | null,
+	/**
+	 *  Ballast blocks of the ballasted fields from the statics; `None`: no ballasted field
+	 *  (or statics not computable).
+	 */
+	ballastBlocks?: number | null,
 };
 
 /**

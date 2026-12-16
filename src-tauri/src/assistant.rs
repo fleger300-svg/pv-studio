@@ -45,6 +45,10 @@ pub struct ProposalFigures {
     /// Annual AC energy [kWh]; `None` without a weather year.
     #[specta(optional)]
     pub yield_kwh: Option<f64>,
+    /// Ballast blocks of the ballasted fields from the statics; `None`: no ballasted field
+    /// (or statics not computable).
+    #[specta(optional)]
+    pub ballast_blocks: Option<u32>,
 }
 
 impl ProposalFigures {
@@ -78,6 +82,7 @@ impl ProposalFigures {
             inverters: p.wiring.inverters.len() as u32,
             strings: p.wiring.strings.len() as u32,
             yield_kwh,
+            ballast_blocks: pv_pipeline::nodes::ballast::total_blocks(p),
         }
     }
 }

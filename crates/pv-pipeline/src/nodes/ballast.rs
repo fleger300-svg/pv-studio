@@ -49,6 +49,24 @@ pub struct BallastPlan {
     pub total_blocks: u32,
 }
 
+/// Ballast blocks of every ballasted field of `project`, from the statics; `None` when no
+/// field is ballasted (or the project cannot be loaded into a graph). Fields whose statics
+/// fail are left out, as on the ballast plan.
+#[must_use]
+pub fn total_blocks(project: &pv_model::Project) -> Option<u32> {
+    let mut graph = crate::new_graph();
+    crate::sync_project(&mut graph, project).ok()?;
+    let mut total = None;
+    for a in &project.arrays {
+        if let Ok(plan) = graph.get::<Ballast>(Instance::Array(a.id)) {
+            if let Some(plan) = plan.as_ref() {
+                *total.get_or_insert(0) += plan.total_blocks;
+            }
+        }
+    }
+    total
+}
+
 kind!(
     /// Ballast of an east-west field; `None` for other systems and on the second half.
     Ballast,

@@ -16,6 +16,8 @@ const ROWS: readonly Row[] = [
   { key: 'fields', of: (f) => f.fields, digits: 0 },
   { key: 'inverters', of: (f) => f.inverters, digits: 0 },
   { key: 'strings', of: (f) => f.strings, digits: 0 },
+  // No ballasted field reads as no block, so a new east-west field shows 0 → n.
+  { key: 'ballast', of: (f) => f.ballastBlocks ?? 0, digits: 0 },
 ];
 
 /**
