@@ -56,6 +56,17 @@ mod tests {
                 "no {family} in the catalogue"
             );
         }
+        // Fall protection, carports and other brands' systems (Tech Team datasheets).
+        for kind in ["safetyLine", "carport", "mountingStructure"] {
+            let n = all
+                .iter()
+                .filter(|c| {
+                    matches!(&c.spec, ComponentSpec::Equipment(e)
+                        if serde_json::to_value(e.kind).ok().as_ref().and_then(|v| v.as_str()) == Some(kind))
+                })
+                .count();
+            assert!(n >= 4, "{n} {kind}");
+        }
         let mut ids = BTreeSet::new();
         let mut names = BTreeSet::new();
         let preset_ids: BTreeSet<_> = presets::all().iter().map(|c| c.id).collect();

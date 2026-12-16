@@ -4889,6 +4889,416 @@
      ]
     }
    }
+  },
+  {
+   "id": "adf69860-50e4-8caf-b4d4-399fded8c1a0",
+   "revision": 1,
+   "manufacturer": "LONGi",
+   "model": "LR7-54HVB-475M Anti-Glare",
+   "articleNo": "",
+   "label": "LONGi LR7-54HVB-475M Anti-Glare",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.8,
+    "widthM": 1.134,
+    "thicknessM": 0.03,
+    "massKg": 21.6,
+    "electrical": {
+     "pmaxW": 475,
+     "vocV": 40.18,
+     "iscA": 15.03,
+     "vmppV": 33.16,
+     "imppA": 14.33,
+     "tempCoeffPmaxPctPerK": -0.26,
+     "tempCoeffVocPctPerK": -0.2,
+     "tempCoeffIscPctPerK": 0.05,
+     "maxSystemVoltageV": 1500
+    },
+    "details": {
+     "kind": "framed",
+     "series": "Hi-MO X10 EcoLife Anti-Glare (LR7-54HVB)",
+     "cellType": "n-type BC (TaiRay wafer)",
+     "cellCount": 108,
+     "bifacial": false,
+     "efficiencyPct": 23.3,
+     "maxSeriesFuseA": 25,
+     "nominalOperatingTempC": 45,
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 85,
+     "testLoadFrontPa": 5400,
+     "testLoadBackPa": 2400,
+     "hailClass": "VKF HW4 (40 mm)",
+     "fireClass": "IEC Class C",
+     "warrantyProductYears": 30,
+     "warrantyPowerYears": 30,
+     "degradationFirstYearPct": 1,
+     "degradationAnnualPct": 0.35,
+     "datasheetRef": "DB_EN_LONGi_EcoLife_Anti-Glare_LR7-54HVB_475-495M.pdf",
+     "notes": [
+      "Variante anti-éblouissement : verre haute transparence à faible réflexion, pour aéroports, routes et voisinage sensible.",
+      "Valeurs électriques identiques au Hi-MO X10 LR7-54HVB du même nom (fiche BGV02 20250916) ; cadre noir anodisé.",
+      "Garantie puissance : 99 % an 1, 88.85 % à 30 ans."
+     ]
+    }
+   }
+  },
+  {
+   "id": "9a981727-5256-83ab-a6d4-429ccc40bfee",
+   "revision": 1,
+   "manufacturer": "LONGi",
+   "model": "LR7-54HVB-480M Anti-Glare",
+   "articleNo": "",
+   "label": "LONGi LR7-54HVB-480M Anti-Glare",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.8,
+    "widthM": 1.134,
+    "thicknessM": 0.03,
+    "massKg": 21.6,
+    "electrical": {
+     "pmaxW": 480,
+     "vocV": 40.29,
+     "iscA": 15.13,
+     "vmppV": 33.28,
+     "imppA": 14.43,
+     "tempCoeffPmaxPctPerK": -0.26,
+     "tempCoeffVocPctPerK": -0.2,
+     "tempCoeffIscPctPerK": 0.05,
+     "maxSystemVoltageV": 1500
+    },
+    "details": {
+     "kind": "framed",
+     "series": "Hi-MO X10 EcoLife Anti-Glare (LR7-54HVB)",
+     "cellType": "n-type BC (TaiRay wafer)",
+     "cellCount": 108,
+     "bifacial": false,
+     "efficiencyPct": 23.5,
+     "maxSeriesFuseA": 25,
+     "nominalOperatingTempC": 45,
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 85,
+     "testLoadFrontPa": 5400,
+     "testLoadBackPa": 2400,
+     "hailClass": "VKF HW4 (40 mm)",
+     "fireClass": "IEC Class C",
+     "warrantyProductYears": 30,
+     "warrantyPowerYears": 30,
+     "degradationFirstYearPct": 1,
+     "degradationAnnualPct": 0.35,
+     "datasheetRef": "DB_EN_LONGi_EcoLife_Anti-Glare_LR7-54HVB_475-495M.pdf",
+     "notes": [
+      "Variante anti-éblouissement : verre haute transparence à faible réflexion, pour aéroports, routes et voisinage sensible.",
+      "Valeurs électriques identiques au Hi-MO X10 LR7-54HVB du même nom (fiche BGV02 20250916) ; cadre noir anodisé.",
+      "Garantie puissance : 99 % an 1, 88.85 % à 30 ans."
+     ]
+    }
+   }
+  },
+  {
+   "id": "767167c6-045b-8cc0-89b4-5de7159cd0fa",
+   "revision": 1,
+   "manufacturer": "LONGi",
+   "model": "LR7-54HVB-485M Anti-Glare",
+   "articleNo": "",
+   "label": "LONGi LR7-54HVB-485M Anti-Glare",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.8,
+    "widthM": 1.134,
+    "thicknessM": 0.03,
+    "massKg": 21.6,
+    "electrical": {
+     "pmaxW": 485,
+     "vocV": 40.4,
+     "iscA": 15.23,
+     "vmppV": 33.4,
+     "imppA": 14.53,
+     "tempCoeffPmaxPctPerK": -0.26,
+     "tempCoeffVocPctPerK": -0.2,
+     "tempCoeffIscPctPerK": 0.05,
+     "maxSystemVoltageV": 1500
+    },
+    "details": {
+     "kind": "framed",
+     "series": "Hi-MO X10 EcoLife Anti-Glare (LR7-54HVB)",
+     "cellType": "n-type BC (TaiRay wafer)",
+     "cellCount": 108,
+     "bifacial": false,
+     "efficiencyPct": 23.8,
+     "maxSeriesFuseA": 25,
+     "nominalOperatingTempC": 45,
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 85,
+     "testLoadFrontPa": 5400,
+     "testLoadBackPa": 2400,
+     "hailClass": "VKF HW4 (40 mm)",
+     "fireClass": "IEC Class C",
+     "warrantyProductYears": 30,
+     "warrantyPowerYears": 30,
+     "degradationFirstYearPct": 1,
+     "degradationAnnualPct": 0.35,
+     "datasheetRef": "DB_EN_LONGi_EcoLife_Anti-Glare_LR7-54HVB_475-495M.pdf",
+     "notes": [
+      "Variante anti-éblouissement : verre haute transparence à faible réflexion, pour aéroports, routes et voisinage sensible.",
+      "Valeurs électriques identiques au Hi-MO X10 LR7-54HVB du même nom (fiche BGV02 20250916) ; cadre noir anodisé.",
+      "Garantie puissance : 99 % an 1, 88.85 % à 30 ans."
+     ]
+    }
+   }
+  },
+  {
+   "id": "0254941d-61e8-8859-8468-60d78e9a5d0d",
+   "revision": 1,
+   "manufacturer": "LONGi",
+   "model": "LR7-54HVB-490M Anti-Glare",
+   "articleNo": "",
+   "label": "LONGi LR7-54HVB-490M Anti-Glare",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.8,
+    "widthM": 1.134,
+    "thicknessM": 0.03,
+    "massKg": 21.6,
+    "electrical": {
+     "pmaxW": 490,
+     "vocV": 40.52,
+     "iscA": 15.33,
+     "vmppV": 33.51,
+     "imppA": 14.63,
+     "tempCoeffPmaxPctPerK": -0.26,
+     "tempCoeffVocPctPerK": -0.2,
+     "tempCoeffIscPctPerK": 0.05,
+     "maxSystemVoltageV": 1500
+    },
+    "details": {
+     "kind": "framed",
+     "series": "Hi-MO X10 EcoLife Anti-Glare (LR7-54HVB)",
+     "cellType": "n-type BC (TaiRay wafer)",
+     "cellCount": 108,
+     "bifacial": false,
+     "efficiencyPct": 24.0,
+     "maxSeriesFuseA": 25,
+     "nominalOperatingTempC": 45,
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 85,
+     "testLoadFrontPa": 5400,
+     "testLoadBackPa": 2400,
+     "hailClass": "VKF HW4 (40 mm)",
+     "fireClass": "IEC Class C",
+     "warrantyProductYears": 30,
+     "warrantyPowerYears": 30,
+     "degradationFirstYearPct": 1,
+     "degradationAnnualPct": 0.35,
+     "datasheetRef": "DB_EN_LONGi_EcoLife_Anti-Glare_LR7-54HVB_475-495M.pdf",
+     "notes": [
+      "Variante anti-éblouissement : verre haute transparence à faible réflexion, pour aéroports, routes et voisinage sensible.",
+      "Valeurs électriques identiques au Hi-MO X10 LR7-54HVB du même nom (fiche BGV02 20250916) ; cadre noir anodisé.",
+      "Garantie puissance : 99 % an 1, 88.85 % à 30 ans."
+     ]
+    }
+   }
+  },
+  {
+   "id": "07f4d935-2217-8701-9c2a-5e96291e8426",
+   "revision": 1,
+   "manufacturer": "LONGi",
+   "model": "LR7-54HVB-495M Anti-Glare",
+   "articleNo": "",
+   "label": "LONGi LR7-54HVB-495M Anti-Glare",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.8,
+    "widthM": 1.134,
+    "thicknessM": 0.03,
+    "massKg": 21.6,
+    "electrical": {
+     "pmaxW": 495,
+     "vocV": 40.64,
+     "iscA": 15.43,
+     "vmppV": 33.62,
+     "imppA": 14.73,
+     "tempCoeffPmaxPctPerK": -0.26,
+     "tempCoeffVocPctPerK": -0.2,
+     "tempCoeffIscPctPerK": 0.05,
+     "maxSystemVoltageV": 1500
+    },
+    "details": {
+     "kind": "framed",
+     "series": "Hi-MO X10 EcoLife Anti-Glare (LR7-54HVB)",
+     "cellType": "n-type BC (TaiRay wafer)",
+     "cellCount": 108,
+     "bifacial": false,
+     "efficiencyPct": 24.3,
+     "maxSeriesFuseA": 25,
+     "nominalOperatingTempC": 45,
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 85,
+     "testLoadFrontPa": 5400,
+     "testLoadBackPa": 2400,
+     "hailClass": "VKF HW4 (40 mm)",
+     "fireClass": "IEC Class C",
+     "warrantyProductYears": 30,
+     "warrantyPowerYears": 30,
+     "degradationFirstYearPct": 1,
+     "degradationAnnualPct": 0.35,
+     "datasheetRef": "DB_EN_LONGi_EcoLife_Anti-Glare_LR7-54HVB_475-495M.pdf",
+     "notes": [
+      "Variante anti-éblouissement : verre haute transparence à faible réflexion, pour aéroports, routes et voisinage sensible.",
+      "Valeurs électriques identiques au Hi-MO X10 LR7-54HVB du même nom (fiche BGV02 20250916) ; cadre noir anodisé.",
+      "Garantie puissance : 99 % an 1, 88.85 % à 30 ans."
+     ]
+    }
+   }
+  },
+  {
+   "id": "f899162c-a337-89a8-9b0c-fb93842d9d90",
+   "revision": 1,
+   "manufacturer": "Swisspearl",
+   "model": "Sunskin Facade Flat XL Black SB 261",
+   "articleNo": "",
+   "label": "Swisspearl Sunskin Facade Flat XL Black SB 261",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.94,
+    "widthM": 0.78,
+    "thicknessM": 0.0091,
+    "massKg": 31.6,
+    "electrical": {
+     "pmaxW": 305,
+     "vocV": 28.68,
+     "iscA": 12.75,
+     "vmppV": 24.93,
+     "imppA": 12.23,
+     "tempCoeffPmaxPctPerK": -0.32,
+     "tempCoeffVocPctPerK": -0.25,
+     "tempCoeffIscPctPerK": 0.045,
+     "maxSystemVoltageV": 1000
+    },
+    "details": {
+     "kind": "integratedRoof",
+     "series": "Sunskin Facade Flat (couleur satinée)",
+     "cellType": "M10 TOPCon demi-cellule 182 x 91 mm",
+     "cellCount": 80,
+     "efficiencyPct": 20.2,
+     "maxSeriesFuseA": 15,
+     "datasheetRef": "Datenblatt Sunskin Facade Flat TC_farbig sat_fr.pdf",
+     "notes": [
+      "Module de façade sans cadre (verre avant satiné), posé sur le système invisible Sigma 8 pro, à la verticale ou à l'horizontale.",
+      "Couleur Black SB 261 ; la fiche imprime aussi Black SM 262, Anthracite, Amber, Sandstone, Jade, Crystal, Azurite, Granite (puissances plus basses) : à créer au besoin.",
+      "Masse = set de modules sous-construction incluse, pose horizontale (31.6 kg) ; la pose verticale pèse un peu plus.",
+      "Coefficients de température imprimés décalés dans le texte : rapprochés de ceux de la Sunskin Roof Lap (même cellule).",
+      "Rendement calculé sur 780 mm de largeur extérieure (non imprimé)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "38ddbabb-5d4c-85af-ab38-f4aa0893b1a5",
+   "revision": 1,
+   "manufacturer": "Swisspearl",
+   "model": "Sunskin Facade Flat L Black SB 261",
+   "articleNo": "",
+   "label": "Swisspearl Sunskin Facade Flat L Black SB 261",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.38,
+    "widthM": 0.78,
+    "thicknessM": 0.0091,
+    "massKg": 22.0,
+    "electrical": {
+     "pmaxW": 215,
+     "vocV": 20.08,
+     "iscA": 12.75,
+     "vmppV": 17.45,
+     "imppA": 12.23,
+     "tempCoeffPmaxPctPerK": -0.32,
+     "tempCoeffVocPctPerK": -0.25,
+     "tempCoeffIscPctPerK": 0.045,
+     "maxSystemVoltageV": 1000
+    },
+    "details": {
+     "kind": "integratedRoof",
+     "series": "Sunskin Facade Flat (couleur satinée)",
+     "cellType": "M10 TOPCon demi-cellule 182 x 91 mm",
+     "cellCount": 56,
+     "efficiencyPct": 20.0,
+     "maxSeriesFuseA": 15,
+     "datasheetRef": "Datenblatt Sunskin Facade Flat TC_farbig sat_fr.pdf",
+     "notes": [
+      "Module de façade sans cadre (verre avant satiné), posé sur le système invisible Sigma 8 pro, à la verticale ou à l'horizontale.",
+      "Couleur Black SB 261 ; la fiche imprime aussi Black SM 262, Anthracite, Amber, Sandstone, Jade, Crystal, Azurite, Granite (puissances plus basses) : à créer au besoin.",
+      "Masse = set de modules sous-construction incluse, pose horizontale (22.0 kg) ; la pose verticale pèse un peu plus.",
+      "Coefficients de température imprimés décalés dans le texte : rapprochés de ceux de la Sunskin Roof Lap (même cellule).",
+      "Rendement calculé sur 780 mm de largeur extérieure (non imprimé)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "886d67be-fbe0-89a5-b972-dcb3dd0412bc",
+   "revision": 1,
+   "manufacturer": "Swisspearl",
+   "model": "Sunskin Facade Flat M Black SB 261",
+   "articleNo": "",
+   "label": "Swisspearl Sunskin Facade Flat M Black SB 261",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "module",
+    "lengthM": 1.01,
+    "widthM": 0.78,
+    "thicknessM": 0.0091,
+    "massKg": 17.7,
+    "electrical": {
+     "pmaxW": 150,
+     "vocV": 14.34,
+     "iscA": 12.75,
+     "vmppV": 12.18,
+     "imppA": 12.23,
+     "tempCoeffPmaxPctPerK": -0.32,
+     "tempCoeffVocPctPerK": -0.25,
+     "tempCoeffIscPctPerK": 0.045,
+     "maxSystemVoltageV": 1000
+    },
+    "details": {
+     "kind": "integratedRoof",
+     "series": "Sunskin Facade Flat (couleur satinée)",
+     "cellType": "M10 TOPCon demi-cellule 182 x 91 mm",
+     "cellCount": 40,
+     "efficiencyPct": 19.0,
+     "maxSeriesFuseA": 15,
+     "datasheetRef": "Datenblatt Sunskin Facade Flat TC_farbig sat_fr.pdf",
+     "notes": [
+      "Module de façade sans cadre (verre avant satiné), posé sur le système invisible Sigma 8 pro, à la verticale ou à l'horizontale.",
+      "Couleur Black SB 261 ; la fiche imprime aussi Black SM 262, Anthracite, Amber, Sandstone, Jade, Crystal, Azurite, Granite (puissances plus basses) : à créer au besoin.",
+      "Masse = set de modules sous-construction incluse, pose horizontale (17.7 kg) ; la pose verticale pèse un peu plus.",
+      "Coefficients de température imprimés décalés dans le texte : rapprochés de ceux de la Sunskin Roof Lap (même cellule).",
+      "Rendement calculé sur 780 mm de largeur extérieure (non imprimé)."
+     ]
+    }
+   }
   }
  ]
 }

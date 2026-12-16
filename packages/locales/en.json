@@ -759,6 +759,7 @@
         "communication": "Communication",
         "safetyLine": "Safety line",
         "carport": "Carport",
+        "mountingStructure": "Mounting structure (reference)",
         "other": "Other"
       }
     },

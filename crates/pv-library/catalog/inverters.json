@@ -10774,6 +10774,288 @@
      ]
     }
    }
+  },
+  {
+   "id": "44367436-e462-8203-98b5-824c4dd69770",
+   "revision": 1,
+   "manufacturer": "Fronius",
+   "model": "Tauro 50-3-P",
+   "articleNo": "",
+   "label": "Fronius Tauro 50-3-P",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "inverter",
+    "kind": "string",
+    "ac": {
+     "phases": 3,
+     "nominalPowerW": 50000,
+     "maxApparentPowerVa": 50000,
+     "nominalVoltageV": 400,
+     "maxCurrentA": 72.2
+    },
+    "dc": {
+     "maxVoltageV": 1000,
+     "startVoltageV": 200,
+     "minVoltageV": 200,
+     "mpptMinV": 400,
+     "mpptMaxV": 870,
+     "maxPowerW": 75000,
+     "maxPowerBasis": "max_pv_generator_wp",
+     "maxCurrentTotalA": 134,
+     "maxShortCircuitCurrentTotalA": 240,
+     "trackers": [
+      {
+       "inputs": 1,
+       "maxCurrentA": 36,
+       "maxShortCircuitCurrentA": 72
+      },
+      {
+       "inputs": 1,
+       "maxCurrentA": 36,
+       "maxShortCircuitCurrentA": 72
+      },
+      {
+       "inputs": 1,
+       "maxCurrentA": 72,
+       "maxShortCircuitCurrentA": 125
+      }
+     ]
+    },
+    "optimizerRequired": false,
+    "compatibleOptimizers": [],
+    "maxEfficiencyPct": 98.5,
+    "euroEfficiencyPct": 98.3,
+    "details": {
+     "communication": [
+      "Fronius Solar.web",
+      "Modbus"
+     ],
+     "datasheetRef": "krannich_inv_fronius_tauro_eco_50_3_p_99_3_p_100_3_p__datasheet_V06_2024_07_eng.pdf",
+     "notes": [
+      "Fiche Krannich V06 2024-07 : Tauro (3 MPPT) et Tauro ECO (1 MPPT, 2 entrées PV).",
+      "Courant AC imprimé : 72.5 A (50 kW) / 144.9 A (100 kW) à 400 V.",
+      "Raccordement AC 35–240 mm² (50 kW) ou 70–240 mm² (99.99/100 kW), Al et Cu ; DC 25–95 mm².",
+      "Plage MPP utile ECO : 580 V (à 230 V réseau réel) ; recommandation de dimensionnement Umpp min 600 V.",
+      "Consommation de nuit < 16 W ; installation intérieure et extérieure (soleil direct admis)."
+     ],
+     "series": "Tauro",
+     "ipRating": "IP65",
+     "massKg": 92,
+     "dimensionsMm": [
+      1109,
+      755,
+      346
+     ],
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 65
+    }
+   }
+  },
+  {
+   "id": "bbdc005a-255a-81fb-bcaf-3765c45bf77a",
+   "revision": 1,
+   "manufacturer": "Fronius",
+   "model": "Tauro ECO 50-3-P",
+   "articleNo": "",
+   "label": "Fronius Tauro ECO 50-3-P",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "inverter",
+    "kind": "string",
+    "ac": {
+     "phases": 3,
+     "nominalPowerW": 50000,
+     "maxApparentPowerVa": 50000,
+     "nominalVoltageV": 400,
+     "maxCurrentA": 72.2
+    },
+    "dc": {
+     "maxVoltageV": 1000,
+     "startVoltageV": 650,
+     "minVoltageV": 580,
+     "mpptMinV": 580,
+     "mpptMaxV": 930,
+     "maxPowerW": 75000,
+     "maxPowerBasis": "max_pv_generator_wp",
+     "maxCurrentTotalA": 87.5,
+     "maxShortCircuitCurrentTotalA": 178,
+     "trackers": [
+      {
+       "inputs": 2,
+       "maxCurrentA": 87.5,
+       "maxShortCircuitCurrentA": 178
+      }
+     ]
+    },
+    "optimizerRequired": false,
+    "compatibleOptimizers": [],
+    "maxEfficiencyPct": 98.5,
+    "euroEfficiencyPct": 98.2,
+    "details": {
+     "communication": [
+      "Fronius Solar.web",
+      "Modbus"
+     ],
+     "datasheetRef": "krannich_inv_fronius_tauro_eco_50_3_p_99_3_p_100_3_p__datasheet_V06_2024_07_eng.pdf",
+     "notes": [
+      "Fiche Krannich V06 2024-07 : Tauro (3 MPPT) et Tauro ECO (1 MPPT, 2 entrées PV).",
+      "Courant AC imprimé : 72.5 A (50 kW) / 144.9 A (100 kW) à 400 V.",
+      "Raccordement AC 35–240 mm² (50 kW) ou 70–240 mm² (99.99/100 kW), Al et Cu ; DC 25–95 mm².",
+      "Plage MPP utile ECO : 580 V (à 230 V réseau réel) ; recommandation de dimensionnement Umpp min 600 V.",
+      "Consommation de nuit < 16 W ; installation intérieure et extérieure (soleil direct admis)."
+     ],
+     "series": "Tauro",
+     "ipRating": "IP65",
+     "massKg": 74,
+     "dimensionsMm": [
+      1109,
+      755,
+      346
+     ],
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 65
+    }
+   }
+  },
+  {
+   "id": "30c54dae-c2e5-85af-9258-981541f9a283",
+   "revision": 1,
+   "manufacturer": "Fronius",
+   "model": "Tauro ECO 99-3-P",
+   "articleNo": "",
+   "label": "Fronius Tauro ECO 99-3-P",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "inverter",
+    "kind": "string",
+    "ac": {
+     "phases": 3,
+     "nominalPowerW": 99990,
+     "maxApparentPowerVa": 99990,
+     "nominalVoltageV": 400,
+     "maxCurrentA": 144.3
+    },
+    "dc": {
+     "maxVoltageV": 1000,
+     "startVoltageV": 650,
+     "minVoltageV": 580,
+     "mpptMinV": 580,
+     "mpptMaxV": 930,
+     "maxPowerW": 150000,
+     "maxPowerBasis": "max_pv_generator_wp",
+     "maxCurrentTotalA": 175,
+     "maxShortCircuitCurrentTotalA": 250,
+     "trackers": [
+      {
+       "inputs": 2,
+       "maxCurrentA": 175,
+       "maxShortCircuitCurrentA": 250
+      }
+     ]
+    },
+    "optimizerRequired": false,
+    "compatibleOptimizers": [],
+    "maxEfficiencyPct": 98.5,
+    "euroEfficiencyPct": 98.2,
+    "details": {
+     "communication": [
+      "Fronius Solar.web",
+      "Modbus"
+     ],
+     "datasheetRef": "krannich_inv_fronius_tauro_eco_50_3_p_99_3_p_100_3_p__datasheet_V06_2024_07_eng.pdf",
+     "notes": [
+      "Fiche Krannich V06 2024-07 : Tauro (3 MPPT) et Tauro ECO (1 MPPT, 2 entrées PV).",
+      "Courant AC imprimé : 72.5 A (50 kW) / 144.9 A (100 kW) à 400 V.",
+      "Raccordement AC 35–240 mm² (50 kW) ou 70–240 mm² (99.99/100 kW), Al et Cu ; DC 25–95 mm².",
+      "Plage MPP utile ECO : 580 V (à 230 V réseau réel) ; recommandation de dimensionnement Umpp min 600 V.",
+      "Consommation de nuit < 16 W ; installation intérieure et extérieure (soleil direct admis)."
+     ],
+     "series": "Tauro",
+     "ipRating": "IP65",
+     "massKg": 103,
+     "dimensionsMm": [
+      1109,
+      755,
+      346
+     ],
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 65
+    }
+   }
+  },
+  {
+   "id": "471c1724-52ad-8328-b975-6f1d03253c20",
+   "revision": 1,
+   "manufacturer": "Fronius",
+   "model": "Tauro ECO 100-3-P",
+   "articleNo": "",
+   "label": "Fronius Tauro ECO 100-3-P",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "inverter",
+    "kind": "string",
+    "ac": {
+     "phases": 3,
+     "nominalPowerW": 100000,
+     "maxApparentPowerVa": 100000,
+     "nominalVoltageV": 400,
+     "maxCurrentA": 144.3
+    },
+    "dc": {
+     "maxVoltageV": 1000,
+     "startVoltageV": 650,
+     "minVoltageV": 580,
+     "mpptMinV": 580,
+     "mpptMaxV": 930,
+     "maxPowerW": 150000,
+     "maxPowerBasis": "max_pv_generator_wp",
+     "maxCurrentTotalA": 175,
+     "maxShortCircuitCurrentTotalA": 250,
+     "trackers": [
+      {
+       "inputs": 2,
+       "maxCurrentA": 175,
+       "maxShortCircuitCurrentA": 250
+      }
+     ]
+    },
+    "optimizerRequired": false,
+    "compatibleOptimizers": [],
+    "maxEfficiencyPct": 98.5,
+    "euroEfficiencyPct": 98.2,
+    "details": {
+     "communication": [
+      "Fronius Solar.web",
+      "Modbus"
+     ],
+     "datasheetRef": "krannich_inv_fronius_tauro_eco_50_3_p_99_3_p_100_3_p__datasheet_V06_2024_07_eng.pdf",
+     "notes": [
+      "Fiche Krannich V06 2024-07 : Tauro (3 MPPT) et Tauro ECO (1 MPPT, 2 entrées PV).",
+      "Courant AC imprimé : 72.5 A (50 kW) / 144.9 A (100 kW) à 400 V.",
+      "Raccordement AC 35–240 mm² (50 kW) ou 70–240 mm² (99.99/100 kW), Al et Cu ; DC 25–95 mm².",
+      "Plage MPP utile ECO : 580 V (à 230 V réseau réel) ; recommandation de dimensionnement Umpp min 600 V.",
+      "Consommation de nuit < 16 W ; installation intérieure et extérieure (soleil direct admis)."
+     ],
+     "series": "Tauro",
+     "ipRating": "IP65",
+     "massKg": 103,
+     "dimensionsMm": [
+      1109,
+      755,
+      346
+     ],
+     "operatingTempMinC": -40,
+     "operatingTempMaxC": 65
+    }
+   }
   }
  ]
 }

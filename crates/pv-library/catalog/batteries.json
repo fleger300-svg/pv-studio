@@ -972,6 +972,90 @@
      ]
     }
    }
+  },
+  {
+   "id": "fe6ccf7d-3c85-8b4f-a1c7-677e0feaf5b9",
+   "revision": 1,
+   "manufacturer": "Sungrow",
+   "model": "PowerKeeper ST050-250CF",
+   "articleNo": "",
+   "label": "Sungrow PowerKeeper ST050-250CF",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "battery",
+    "chemistry": "LFP",
+    "coupling": "dc",
+    "moduleModel": "STC12.5",
+    "moduleUsableKwh": 12.48,
+    "moduleNominalKwh": 12.48,
+    "minModules": 4,
+    "maxModulesPerStack": 5,
+    "maxStacks": 4,
+    "power": {
+     "kind": "currentLimited",
+     "max_current_a": 162.5
+    },
+    "configurations": [
+     {
+      "modules": 4,
+      "usableKwh": 49.9
+     },
+     {
+      "modules": 5,
+      "usableKwh": 62.4
+     },
+     {
+      "modules": 6,
+      "usableKwh": 74.9
+     },
+     {
+      "modules": 8,
+      "usableKwh": 99.8
+     },
+     {
+      "modules": 12,
+      "usableKwh": 149.8
+     },
+     {
+      "modules": 16,
+      "usableKwh": 199.7
+     },
+     {
+      "modules": 20,
+      "usableKwh": 249.6
+     }
+    ],
+    "depthOfDischargePct": 100,
+    "location": "both",
+    "massKgPerModule": 90,
+    "compatibleInverters": [
+     "Sungrow SH50CX",
+     "Sungrow SH80CX",
+     "Sungrow SH125CX"
+    ],
+    "details": {
+     "communication": [],
+     "datasheetRef": "EN_DS_ST050-250CF_Datasheet_V4_EN.pdf",
+     "notes": [
+      "Fiche « Preliminary » V4 : PowerKeeper modulaire C&I, packs STC12.5 de 12.48 kWh (LFP 3.2 V), tension pack 32.4–43.8 V.",
+      "Piles de 3 à 5 packs (37.4 / 49.9 / 62.4 kWh ; 340 / 430 / 520 kg ; 800 × 1297…1837 × 405 mm). Une pile de 3 packs ne fonctionne pas seule : minimum 49.9 kWh.",
+      "Configurations types ST050CF…ST250CF imprimées (49.9 à 249.6 kWh) ; jusqu'à 4 × 250 kWh avec boîtiers de jonction SJC160-02 (1000 Vdc, 162.5 A par entrée, 200 A en sortie).",
+      "Capacité utile = nominale (25 °C, 0.25 C). Courant nominal charge/décharge 162.5 A.",
+      "Couplage DC aux onduleurs hybrides SH-CX (même dossier « New sungrow products 2026-2027 ») : compatibilité non imprimée sur la fiche, à confirmer.",
+      "Extinction aérosol, détecteur de fumée, soupape d'explosion ; IP66, C5 ; 60 dB(A) à 1 m ; altitude max. 3000 m."
+     ],
+     "ipRating": "IP66",
+     "dimensionsMm": [
+      800,
+      270,
+      405
+     ],
+     "operatingTempMinC": -20,
+     "operatingTempMaxC": 55
+    }
+   }
   }
  ]
 }

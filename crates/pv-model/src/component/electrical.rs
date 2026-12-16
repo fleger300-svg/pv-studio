@@ -349,6 +349,9 @@ pub enum EquipmentKind {
     Communication,
     SafetyLine,
     Carport,
+    /// A manufacturer's mounting system kept as a reference (data sheet values, parts,
+    /// heights): not selectable for the statics, which need the manufacturer's wind data.
+    MountingStructure,
     Other,
 }
 

@@ -2803,7 +2803,12 @@ export type EquipmentDetails_Serialize = {
 	notes: string[],
 };
 
-export type EquipmentKind = "energyManager" | "backupBox" | "dcBox" | "evCharger" | "cable" | "connector" | "cableTray" | "communication" | "safetyLine" | "carport" | "other";
+export type EquipmentKind = "energyManager" | "backupBox" | "dcBox" | "evCharger" | "cable" | "connector" | "cableTray" | "communication" | "safetyLine" | "carport" | 
+/**
+ *  A manufacturer's mounting system kept as a reference (data sheet values, parts,
+ *  heights): not selectable for the statics, which need the manufacturer's wind data.
+ */
+"mountingStructure" | "other";
 
 export type EquipmentSpec = EquipmentSpec_Serialize | EquipmentSpec_Deserialize;
 

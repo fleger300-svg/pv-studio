@@ -2635,6 +2635,2679 @@
      ]
     }
    }
+  },
+  {
+   "id": "c3a36d4a-2668-84cd-8f0e-128786d5406a",
+   "revision": 1,
+   "manufacturer": "Innotech",
+   "model": "SOPV-EAP",
+   "articleNo": "",
+   "label": "Innotech SOPV-EAP",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "sur châssis solaire K2"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Point d'ancrage individuel bridé sur châssis solaire K2"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "5 m (hauteur < 6.25 m) / 7.50 m (hauteur > 6.25 m)"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Espace minimum de 15 cm et attestation du lestage à vos soins"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "925fad63-245e-8738-9aca-212689c7b330",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "Toplight",
+   "articleNo": "",
+   "label": "Grün Toplight",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "point lesté, toiture plate"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Point d'ancrage individuel lesté par gravier"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "8 m pour ligne de vie"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Lestage de 80 kg/m² minimum, soit 5 cm de gravier ou 8 cm de substrat"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "9add5eea-83a3-823c-ba8b-16a89c6b3438",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "Greenline GES-3",
+   "articleNo": "",
+   "label": "Grün Greenline GES-3",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "ligne de vie"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Kit de tendeurs d'extrémité de ligne de vie"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Valable pour ligne de vie Grün de 200 m maximum"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "GREENLINE GES_3_GES_3-L_FR.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "8e5d6399-0996-82f1-91b4-fdb298bcca59",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "GREENLINE",
+   "articleNo": "",
+   "label": "Grün GREENLINE",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "ligne de vie"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Câble de ligne de vie Grün en acier inoxydable, diamètre 8 mm (au mètre linéaire)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "c632eefe-dcd9-8aaf-9bc7-41ac772a1716",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "GZH-X",
+   "articleNo": "",
+   "label": "Grün GZH-X",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "ligne de vie"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Interface intermédiaire pour ligne de vie Grün (non surpassable)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "4d8b6534-36e1-8821-825a-6a6e1d2e684b",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "SEILUMLENKROLLE GSR",
+   "articleNo": "",
+   "label": "Grün SEILUMLENKROLLE GSR",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "ligne de vie"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Interface d'angle pour ligne de vie Grün (non surpassable)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "fa77c380-19e6-8bc5-938e-1fd8d7e3ec9e",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "SDW-FLEX",
+   "articleNo": "",
+   "label": "Grün SDW-FLEX",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "toiture bac acier"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Platine d'ancrage réglable"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "10 m pour ligne de vie"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Entraxe compris entre 250 mm et 417 mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "SDW FLEX_FR.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue.",
+      "Dispositif d'ancrage DIN EN 795:2012 type A et CEN/TS 16415:2017 type A, jusqu'à 4 personnes ; acier inoxydable A2, encombrement en hauteur ~100 mm."
+     ]
+    }
+   }
+  },
+  {
+   "id": "869dab33-8a0f-8295-9fe3-808d41abb3a1",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "I-Klemme 250",
+   "articleNo": "",
+   "label": "Grün I-Klemme 250",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "toiture placage (joint debout)"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Support de sécurité réglable, à pincer sur les joints du placage zinc"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "6 m pour ligne de vie"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Entraxe placage compris entre 320 et 640 mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "I-KLEMME 250_FR.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "6ef1d286-7436-8681-b6d4-f879d9984d0a",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "EAP",
+   "articleNo": "",
+   "label": "Grün EAP",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "anneau"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Anneau d'accrochage certifié pour potelet Grün"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "5581f6c9-dd3d-813f-87be-427ad3f40217",
+   "revision": 1,
+   "manufacturer": "Grün",
+   "model": "TOPGRÜN Light",
+   "articleNo": "",
+   "label": "Grün TOPGRÜN Light",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "point lesté, toiture plate"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Dispositif d'ancrage lesté, posé sans percer l'étanchéité"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "TOPGRÜN Light_FR.pdf",
+     "notes": [
+      "Notice de montage Grün ; lestage et implantation selon la notice."
+     ]
+    }
+   }
+  },
+  {
+   "id": "c5756566-6462-842a-9452-0e0669bf4f51",
+   "revision": 1,
+   "manufacturer": "Cleas",
+   "model": "Makalisse MAK-AUTOP",
+   "articleNo": "",
+   "label": "Cleas Makalisse MAK-AUTOP",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "toiture plate"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Garde-corps autoportants (droits ou inclinés à 15° ou 25°)"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "1.50 m (norme EN 14122-3:2016)"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Emprise au sol de 150 cm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "038d5d1a-7e34-8bfe-b018-4d930f846c29",
+   "revision": 1,
+   "manufacturer": "Cleas",
+   "model": "Makalisse MAK-DOM avec portillon",
+   "articleNo": "",
+   "label": "Cleas Makalisse MAK-DOM avec portillon",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "toiture plate"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Garde-corps autoportants pour protection accès toiture par coupole, avec portillon"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "1.50 m (norme EN 14122-3:2016)"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Emprise au sol de 60 cm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "8cffc8fc-ed38-8dcc-a269-d2fe7d304e32",
+   "revision": 1,
+   "manufacturer": "Cleas",
+   "model": "Makalisse MAK-DOM sans portillon",
+   "articleNo": "",
+   "label": "Cleas Makalisse MAK-DOM sans portillon",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "toiture plate"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Garde-corps autoportants pour protection de coupole, sans portillon"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "1.50 m (norme EN 14122-3:2016)"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Emprise au sol de 60 cm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "9daca435-fbf8-8673-835e-c8bbf35bac16",
+   "revision": 1,
+   "manufacturer": "GLAROMAT",
+   "model": "GLARO SL/F",
+   "articleNo": "",
+   "label": "GLAROMAT GLARO SL/F",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "tuile (toiture en pente)"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Crochet de sécurité pour tuile mécanique / emboîtable"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "5 m"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Percement de 100 mm minimum dans le chevron"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "d66096e7-d6db-8b43-b724-c4b7bbff7308",
+   "revision": 1,
+   "manufacturer": "GLAROMAT",
+   "model": "GLARO SL/BS",
+   "articleNo": "",
+   "label": "GLAROMAT GLARO SL/BS",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "tuile (toiture en pente)"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Crochet de sécurité pour tuile plate"
+      }
+     },
+     {
+      "name": "max_spacing",
+      "value": {
+       "kind": "text",
+       "value": "5 m"
+      }
+     },
+     {
+      "name": "remark",
+      "value": {
+       "kind": "text",
+       "value": "Percement de 100 mm minimum dans le chevron"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "1. Tableau produits.pdf",
+     "notes": [
+      "Tableau FPS Concept (fourniture et pose) ; prix non repris dans le catalogue."
+     ]
+    }
+   }
+  },
+  {
+   "id": "ee099e78-bd8b-807e-8565-adcab783ad7f",
+   "revision": 1,
+   "manufacturer": "ABS Safety",
+   "model": "ABS-Lock SYS-K2",
+   "articleNo": "",
+   "label": "ABS Safety ABS-Lock SYS-K2",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "safetyLine",
+    "properties": [
+     {
+      "name": "use",
+      "value": {
+       "kind": "text",
+       "value": "sur rails K2"
+      }
+     },
+     {
+      "name": "description",
+      "value": {
+       "kind": "text",
+       "value": "Point d'ancrage individuel fixé sur les rails du système K2"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "ABS-Lock-SYS-K2-MoA-288.pdf",
+     "notes": [
+      "Notice MoA 288-04 : DIN EN 795:2012 et DIN CEN/TS 16415:2017, agrément Z-14.9-688 ; documentation photo du montage obligatoire."
+     ]
+    }
+   }
+  },
+  {
+   "id": "190c53b5-27bb-8881-b473-f759fa7de1d3",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Single Carport S520-H3",
+   "articleNo": "",
+   "label": "K2 Systems Single Carport S520-H3",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "carport",
+    "properties": [
+     {
+      "name": "layout",
+      "value": {
+       "kind": "text",
+       "value": "une rangée de places, poteaux d'un seul côté (porte-à-faux)"
+      }
+     },
+     {
+      "name": "modules_across",
+      "value": {
+       "kind": "text",
+       "value": "3 en paysage"
+      }
+     },
+     {
+      "name": "roof_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "5197 - 5437"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "1720 - 1800"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "1060 - 1303"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "clearance_mm",
+      "value": {
+       "kind": "text",
+       "value": "2109 sous le bord bas ; 2696 sous le bord haut"
+      }
+     },
+     {
+      "name": "length",
+      "value": {
+       "kind": "text",
+       "value": "selon projet, max. 100 m"
+      }
+     },
+     {
+      "name": "foundation",
+      "value": {
+       "kind": "text",
+       "value": "fondations béton, vis M20x100 10.9"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "k2_13-100-00_ds_0000000_Single Carport SystemData sheet.pdf",
+     "notes": [
+      "Dessin K2 13-100-00 (16.10.2024) : Carport Support/Bar S520-H3, pannes Sigma, connecteurs, embouts et plaques de contreventement."
+     ]
+    }
+   }
+  },
+  {
+   "id": "08d2c800-cb83-8f28-bc11-fff2bdcdb44d",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Double Carport Y520-H3",
+   "articleNo": "",
+   "label": "K2 Systems Double Carport Y520-H3",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "carport",
+    "properties": [
+     {
+      "name": "layout",
+      "value": {
+       "kind": "text",
+       "value": "deux rangées de places dos à dos, poteaux centraux (forme en Y)"
+      }
+     },
+     {
+      "name": "modules_across",
+      "value": {
+       "kind": "text",
+       "value": "6 en paysage"
+      }
+     },
+     {
+      "name": "roof_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "10395 - 10643"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "1720 - 1800"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "1060 - 1303"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "clearance_mm",
+      "value": {
+       "kind": "text",
+       "value": "3604 sous la poutre ; 4240 - 4262 au bord haut"
+      }
+     },
+     {
+      "name": "length",
+      "value": {
+       "kind": "text",
+       "value": "selon projet, max. 100 m"
+      }
+     },
+     {
+      "name": "foundation",
+      "value": {
+       "kind": "text",
+       "value": "fondations béton"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "k2_13-101-00_ds_0000000_Douple Carport SystemData sheet.pdf",
+     "notes": [
+      "Dessin K2 13-101-00 (08.07.2024) : Carport Support/Bar Y520-H3, pannes Sigma, connecteurs, embouts et plaques de contreventement."
+     ]
+    }
+   }
+  },
+  {
+   "id": "dd8bcd34-de8d-838f-bbf1-c4f24296bdb7",
+   "revision": 1,
+   "manufacturer": "PMT",
+   "model": "Carport Double",
+   "articleNo": "",
+   "label": "PMT Carport Double",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "carport",
+    "properties": [
+     {
+      "name": "layout",
+      "value": {
+       "kind": "text",
+       "value": "double rangée, construction en V sur pieux battus (sans fondation)"
+      }
+     },
+     {
+      "name": "parking_spaces",
+      "value": {
+       "kind": "text",
+       "value": "à partir de 50 places"
+      }
+     },
+     {
+      "name": "roof_depth",
+      "value": {
+       "kind": "text",
+       "value": "12.60 m à 13.0 m, longueur variable"
+      }
+     },
+     {
+      "name": "load",
+      "value": {
+       "kind": "text",
+       "value": "10 kN par voiture jusqu'à 3.0 t (choc)"
+      }
+     },
+     {
+      "name": "statics",
+      "value": {
+       "kind": "text",
+       "value": "Eurocode et annexes nationales"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "PMT Carport Double Produktdatenblatt (2).pdf",
+     "notes": [
+      "Valeurs indicatives du fabricant ; dimensionnement individuel toujours nécessaire. Options : évacuation des eaux, arrêt de neige, bornes de recharge."
+     ]
+    }
+   }
+  },
+  {
+   "id": "f574544c-98aa-847d-b2cc-a2538a602903",
+   "revision": 1,
+   "manufacturer": "Premium Solarglas",
+   "model": "Solarcarport Reihenanlage",
+   "articleNo": "",
+   "label": "Premium Solarglas Solarcarport Reihenanlage",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "carport",
+    "properties": [
+     {
+      "name": "structure",
+      "value": {
+       "kind": "text",
+       "value": "aluminium / acier thermolaqué"
+      }
+     },
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "verre feuilleté VSG 10 mm avec cellules, ou modules en surimposition"
+      }
+     },
+     {
+      "name": "snow_zone",
+      "value": {
+       "kind": "text",
+       "value": "1 (jusqu'à 1.25 kN/m²) à 3 (jusqu'à 1.50 kN/m²)"
+      }
+     },
+     {
+      "name": "depth",
+      "value": {
+       "kind": "text",
+       "value": "5.15 / 5.85 / 5.35 m selon variante"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Solarcarport Reihenanlage 2024 (2).pdf",
+     "notes": [
+      "Brochure : variantes 21 × 205 W, 24 × 205 W (verre-verre) et 15 × 370 W (modules cadrés) ; garantie 30 ans sur le verre solaire. Valeurs non contrôlées en détail."
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac4a2107-0c44-89dc-a2cf-54db79a1fdc5",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "S-Dome 6.10 Classic",
+   "articleNo": "",
+   "label": "K2 Systems S-Dome 6.10 Classic",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, orientation sud"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "text",
+       "value": "8.3 - 10.4"
+      }
+     },
+     {
+      "name": "low_edge_mm",
+      "value": {
+       "kind": "number",
+       "value": 68,
+       "unit": "mm"
+      }
+     },
+     {
+      "name": "high_edge_mm",
+      "value": {
+       "kind": "text",
+       "value": "270 - 287"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "1448 - 2390"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "950 - 1170"
+      }
+     },
+     {
+      "name": "row_spacing_mm",
+      "value": {
+       "kind": "text",
+       "value": "1150 - 2000"
+      }
+     },
+     {
+      "name": "block_size",
+      "value": {
+       "kind": "text",
+       "value": "max. 12 m × 15 m"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "Dome 6.10 Peak, Dome 6.10 SD, Dome Mat S 380, DomeClamp EC/MC, BasicRail 22, S-Dome 6.10 Windbreaker, MK2"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_S-Dome 6.10 Classic.pdf",
+     "notes": [
+      "Fiche K2 07-482-05 (05.05.2023). Statique : rapport K2 Base du projet (données de soufflerie non publiées) ; la hauteur de coupe des plans est déjà connue de l'outil."
+     ]
+    }
+   }
+  },
+  {
+   "id": "a8f0cac1-0392-8873-8326-ad0a7f9ea2a1",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Dome Zero",
+   "articleNo": "",
+   "label": "K2 Systems Dome Zero",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, modules à plat (0°)"
+      }
+     },
+     {
+      "name": "module_underside_mm",
+      "value": {
+       "kind": "number",
+       "value": 93,
+       "unit": "mm"
+      }
+     },
+     {
+      "name": "module_top_mm",
+      "value": {
+       "kind": "text",
+       "value": "123 - 143"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "1640 - 2390"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "950 - 1305"
+      }
+     },
+     {
+      "name": "module_gap_mm",
+      "value": {
+       "kind": "text",
+       "value": "18 - 250"
+      }
+     },
+     {
+      "name": "block_size",
+      "value": {
+       "kind": "text",
+       "value": "max. 16 m × 12 m"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "BasicRail 2.25 / 3.3 / 4.4 / 5.5 m, Dome Zero Peak, Dome Mat S 380, DomeClamp EC/MC, Dome FlatConnector"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_Dome Zero.pdf",
+     "notes": [
+      "Fiche K2 07-350-04 (19.04.2023) ; module au ras de l'extrémité du rail."
+     ]
+    }
+   }
+  },
+  {
+   "id": "594b4546-74b1-80b4-8989-70ae01ad866c",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "D-Dome 6.10 Classic LS",
+   "articleNo": "",
+   "label": "K2 Systems D-Dome 6.10 Classic LS",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, est-ouest, modules sur le grand côté"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "text",
+       "value": "8.3 - 10"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "approx. 1562 - 2390"
+      }
+     },
+     {
+      "name": "eave_gap_mm",
+      "value": {
+       "kind": "text",
+       "value": "approx. 140 - 450"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "Dome 6.10 Peak, SingleRail 36 light, DomeClamp, MK2"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_D-Dome 6.10 Classic LS.pdf",
+     "notes": [
+      "Variante LS du D-Dome (sur SingleRail 36 light) ; le D-Dome Classic sur BasicRail 22 est le système calculé de la bibliothèque."
+     ]
+    }
+   }
+  },
+  {
+   "id": "46ada30b-a069-88a6-b7f5-05662aa1f318",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "D-Dome 6.10 Classic on PE-Plate",
+   "articleNo": "",
+   "label": "K2 Systems D-Dome 6.10 Classic on PE-Plate",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, est-ouest, sur plaques PE"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "text",
+       "value": "8.3 - 10"
+      }
+     },
+     {
+      "name": "ridge_mm",
+      "value": {
+       "kind": "text",
+       "value": "approx. 2086 - 2843"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "Dome 6.10 Peak, BasicRail 22, PE-Plate, MK2, CableManager"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_D-Dome 6.10 Classic_PE.pdf",
+     "notes": [
+      "Variante du D-Dome posée sur plaques PE (répartition de charge)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "0a460ac7-b169-87c3-a787-039fe33c8c63",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "GreenRoof 10° S-Form",
+   "articleNo": "",
+   "label": "K2 Systems GreenRoof 10° S-Form",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée, sud"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "950 - 1350 (paysage)"
+      }
+     },
+     {
+      "name": "beam_length_mm",
+      "value": {
+       "kind": "number",
+       "value": 1000,
+       "unit": "mm"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "GreenRoof Foot, GreenRoof Brace 332 / 480 / 831.5, GreenRoof Beam 1000, TiltUp Vento Foot"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "0000000_GreenRoof 10 S-Form Landscape_ds.pdf",
+     "notes": [
+      "Fiche K2 07-289-02 (13.12.2023) ; lestage par le substrat selon rapport K2."
+     ]
+    }
+   }
+  },
+  {
+   "id": "437b8011-45df-8c80-8198-e2e7d57f9a0c",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "GreenRoof 10° A-Form",
+   "articleNo": "",
+   "label": "K2 Systems GreenRoof 10° A-Form",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée, est-ouest"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "950 - 1350 (paysage)"
+      }
+     },
+     {
+      "name": "block_size",
+      "value": {
+       "kind": "text",
+       "value": "max. 16 m"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "greenroof_vento_data_sheet.pdf",
+     "notes": [
+      "Fiche K2 07-290-02 (13.12.2023)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "3a30d67a-13af-8adc-9dae-a9fe280f7706",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "GreenRoof 15° V-Form",
+   "articleNo": "",
+   "label": "K2 Systems GreenRoof 15° V-Form",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 15,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "950 - 1350 (paysage)"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "GreenRoof Foot, GreenRoof Brace 332 / 558 / 831.5, GreenRoof Beam 1000"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "0000000_GreenRoof 15 V-Form Landscape_ds.pdf",
+     "notes": [
+      "Fiche K2 07-297-02 (18.12.2023)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "2cfecb51-c360-88d0-b873-37bfd39ca1ea",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "TiltUp Vento",
+   "articleNo": "",
+   "label": "K2 Systems TiltUp Vento",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, sud, lesté"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "paysage (une rangée, AddOn) ou portrait"
+      }
+     },
+     {
+      "name": "edge_distance_mm",
+      "value": {
+       "kind": "number",
+       "value": 600,
+       "unit": "mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "TiltUp-Vento-assembly-en.pdf",
+     "notes": [
+      "Notice de montage : lestage selon le rapport statique K2 du projet (zone intérieure à lestage réduit)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "6750277b-8ddc-8900-b458-2d3b4ae0f0f3",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "MultiAngle",
+   "articleNo": "",
+   "label": "K2 Systems MultiAngle",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat (pente ≤ 5°) ou sol, angle libre"
+      }
+     },
+     {
+      "name": "tilt",
+      "value": {
+       "kind": "text",
+       "value": "réglable en coupant les jambes (table de la notice)"
+      }
+     },
+     {
+      "name": "edge_distance_mm",
+      "value": {
+       "kind": "number",
+       "value": 500,
+       "unit": "mm"
+      }
+     },
+     {
+      "name": "thermal_separation",
+      "value": {
+       "kind": "text",
+       "value": "tous les 24.4 m max."
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "MA_MultiAngle_en.pdf",
+     "notes": [
+      "Fixation mécanique obligatoire au-delà de 3° de pente de toit ; couple des pinces 16 Nm."
+     ]
+    }
+   }
+  },
+  {
+   "id": "6cfc64c9-b6ec-80dd-9835-387690ab2d17",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "GS-Rack",
+   "articleNo": "",
+   "label": "K2 Systems GS-Rack",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "sol / toit plat, structure triangulée (pente 1 / pente 2)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "GS-Rack-assembly-fr-v1-ta2.pdf",
+     "notes": [
+      "Notice de montage FR v1 ; charges de neige et de vent par configuration dans la notice."
+     ]
+    }
+   }
+  },
+  {
+   "id": "770cc39d-1d2a-8610-bf78-d8dc6c7f94a7",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "WallPV CarrierRail + InsertionRail 2.0",
+   "articleNo": "",
+   "label": "K2 Systems WallPV CarrierRail + InsertionRail 2.0",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "façade"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 / 40"
+      }
+     },
+     {
+      "name": "insertion_rail_distance",
+      "value": {
+       "kind": "text",
+       "value": "longueur module + 13.5 mm"
+      }
+     },
+     {
+      "name": "cross_connector_distance",
+      "value": {
+       "kind": "text",
+       "value": "longueur module − 108 mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_CarrierRail und InsertionRail 2.0_Portrait.pdf",
+     "notes": [
+      "Fiche K2 14-024-01 (24.05.2024), portrait ; variante paysage dans le même dossier. Fixation selon ETA-10/200 (TerraGrif optionnel)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "2be7c90c-bbbb-8b89-a421-d0278dc2e1e1",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "WallPV FacadeRail + InsertionRail 2.0",
+   "articleNo": "",
+   "label": "K2 Systems WallPV FacadeRail + InsertionRail 2.0",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "façade"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 / 40"
+      }
+     },
+     {
+      "name": "insertion_rail_distance",
+      "value": {
+       "kind": "text",
+       "value": "longueur module + 13.5 mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_Fassade K2 FacadeRail und InsertionRail_Portrait.pdf",
+     "notes": [
+      "Fiche K2 (24.05.2024), portrait ; variante paysage dans le même dossier."
+     ]
+    }
+   }
+  },
+  {
+   "id": "657d2125-0a2d-8892-8afa-1f11b3ad47d1",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "WallPV MultiRail + Facade Clamp",
+   "articleNo": "",
+   "label": "K2 Systems WallPV MultiRail + Facade Clamp",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "façade"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 - 40"
+      }
+     },
+     {
+      "name": "module_support_distance",
+      "value": {
+       "kind": "text",
+       "value": "largeur module + 23.6 mm"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "MultiRail 25 L, K2 Facade Module Support, K2 Facade Clamp MC 25-40 Set, MK2"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System Data sheet_MultiRail und K2 Fasade Clamp.pdf",
+     "notes": [
+      "Fiche K2 (05.06.2024)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "dc3c2000-5355-80c6-a142-68e81d151ee2",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "WallPV MultiRail W",
+   "articleNo": "",
+   "label": "K2 Systems WallPV MultiRail W",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "façade, modules inclinés à 15°"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 15,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "block_size",
+      "value": {
+       "kind": "text",
+       "value": "max. 21 m"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "MultiRail W, RDS-CA, InsertionRail 2.0, MK2"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "System data sheet_Fassade K2 MultiRail W_Portrait_Systemdatenblatt.pdf",
+     "notes": [
+      "Fiche K2 WallPV MultiRail W, portrait ; variante paysage dans le même dossier."
+     ]
+    }
+   }
+  },
+  {
+   "id": "bdcd5ad2-2cfb-8ba0-a7d7-f2f739c12169",
+   "revision": 1,
+   "manufacturer": "novotegra",
+   "model": "Toit plat III Est-Ouest",
+   "articleNo": "",
+   "label": "novotegra Toit plat III Est-Ouest",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, est-ouest, lesté"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "paysage"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 - 42"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "élément de base est-ouest, support de module 10°, kit de connecteurs est-ouest, bac de lestage 530 mm, rallonges de rail de lestage 650 / 1150 mm"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Fiche-technique-Toit-plat-III-Est-Ouest-novotegra.pdf",
+     "notes": [
+      "Fiche technique février 2023 ; aérodynamique testée en soufflerie, lestage selon l'outil de calcul du fabricant."
+     ]
+    }
+   }
+  },
+  {
+   "id": "6b6f4b13-ec0a-8de6-b002-72d47f2191cb",
+   "revision": 1,
+   "manufacturer": "novotegra",
+   "model": "Green Roof",
+   "articleNo": "",
+   "label": "novotegra Green Roof",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée, est-ouest (papillon) ou sud"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "portrait"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 - 42 et 43 - 52"
+      }
+     },
+     {
+      "name": "parts",
+      "value": {
+       "kind": "text",
+       "value": "plaque de substrat 1550 × 1550 × 52 mm (et 1/2), supports de module haut/bas M12, pinces"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "data-sheet-green-roof-novotegra.pdf",
+     "notes": [
+      "Fiche février 2023 ; lestage par le substrat sur les plaques."
+     ]
+    }
+   }
+  },
+  {
+   "id": "c7df1866-d8a9-8866-9ae6-87732b123f7d",
+   "revision": 1,
+   "manufacturer": "novotegra",
+   "model": "Système façade",
+   "articleNo": "",
+   "label": "novotegra Système façade",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "façade (murs massifs : brique, béton)"
+      }
+     },
+     {
+      "name": "insertion_rail_height_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 - 50"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "module vertical ou transversal"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "DB_FR_novotegra_Fassadensystem.pdf",
+     "notes": [
+      "Rails d'insertion, modules montés flottants et sans tension."
+     ]
+    }
+   }
+  },
+  {
+   "id": "51d08122-17c7-8536-9d72-f38a1ea82e92",
+   "revision": 1,
+   "manufacturer": "Contec",
+   "model": "greenlight",
+   "articleNo": "",
+   "label": "Contec greenlight",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée (pente ≤ 5°)"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "paysage ou portrait, sud ou est-ouest"
+      }
+     },
+     {
+      "name": "approved_snow_load",
+      "value": {
+       "kind": "text",
+       "value": "≥ 4.04 kN/m² (version standard)"
+      }
+     },
+     {
+      "name": "approved_wind_load",
+      "value": {
+       "kind": "text",
+       "value": "≥ 2.40 kN/m² (version standard)"
+      }
+     },
+     {
+      "name": "material",
+      "value": {
+       "kind": "text",
+       "value": "aluminium EN AW-6063"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Data_sheet_Contec.greenlight.pdf",
+     "notes": [
+      "Un module par sous-structure ; surcharge et entraxe des platines à calculer obligatoirement."
+     ]
+    }
+   }
+  },
+  {
+   "id": "0d743f58-8de8-8b10-b167-cd109301200d",
+   "revision": 1,
+   "manufacturer": "Contec",
+   "model": "greenlight on top",
+   "articleNo": "",
+   "label": "Contec greenlight on top",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée ou gravier (pente ≤ 5°)"
+      }
+     },
+     {
+      "name": "tilt",
+      "value": {
+       "kind": "text",
+       "value": "10°, 15° ou 20° (réglable)"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "paysage ou portrait, sud ou est-ouest"
+      }
+     },
+     {
+      "name": "mass_per_unit_kg",
+      "value": {
+       "kind": "number",
+       "value": 9.3,
+       "unit": "kg"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Data_sheet_Contec.greenlight_on_top.pdf",
+     "notes": [
+      "Masse 9.3 kg par unité, sans lest ni module (paysage) ; lestage par dalles de jardin 50 × 50 cm (non fournies)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "71f4d89f-f49a-88f5-889a-7a83164a98ce",
+   "revision": 1,
+   "manufacturer": "Enerack",
+   "model": "Green Roof PV System",
+   "articleNo": "",
+   "label": "Enerack Green Roof PV System",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "portrait"
+      }
+     },
+     {
+      "name": "design_loads",
+      "value": {
+       "kind": "text",
+       "value": "vent 35 m/s ; neige 1.5 kN/m²"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Green Roof PV System.pdf",
+     "notes": [
+      "Plans du fabricant ; charges de dimensionnement imprimées, à vérifier pour la Suisse (SIA 261)."
+     ]
+    }
+   }
+  },
+  {
+   "id": "ea7579c2-848b-89fe-8b6c-40701bd1fd18",
+   "revision": 1,
+   "manufacturer": "trienergy (Lorenz)",
+   "model": "Gründach / Flachdach",
+   "articleNo": "",
+   "label": "trienergy (Lorenz) Gründach / Flachdach",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée, est-ouest"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 10,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "module_frame_mm",
+      "value": {
+       "kind": "text",
+       "value": "30 - 42"
+      }
+     },
+     {
+      "name": "module_width_mm",
+      "value": {
+       "kind": "text",
+       "value": "985 - 1134 (paysage)"
+      }
+     },
+     {
+      "name": "module_length_mm",
+      "value": {
+       "kind": "text",
+       "value": "1630 - 1780 ou 2000 - 2150"
+      }
+     },
+     {
+      "name": "roof_clearance_mm",
+      "value": {
+       "kind": "number",
+       "value": 325,
+       "unit": "mm"
+      }
+     },
+     {
+      "name": "ballast",
+      "value": {
+       "kind": "text",
+       "value": "pavés 200 × 100 × 60 mm (2.6 kg) ou dalles 300 × 300 × 50 mm (10.4 kg) ; variante lourde avec profils de lest"
+      }
+     },
+     {
+      "name": "loads",
+      "value": {
+       "kind": "text",
+       "value": "vent zones 1-4 (EN 1991-1-4), neige zones 1-3"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "63_250102_trienergy_solutions_ag_gruendach_flachdach_v2_0_de (4).pdf",
+     "notes": [
+      "Fiches articles Lorenz dans le même dossier (Grundset aero 301010200/301010220, Grundprofil 1000/1250/1450, adaptateur toiture végétalisée 301010500/301010510, pied aero 301010120, Grundset 1650 301010240) ; agrément pinces DIBt Z-14.4-703."
+     ]
+    }
+   }
+  },
+  {
+   "id": "c8af924a-4992-8d39-b9a5-6368c2d3c6f8",
+   "revision": 1,
+   "manufacturer": "PMT",
+   "model": "EVO GREEN",
+   "articleNo": "",
+   "label": "PMT EVO GREEN",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée, est-ouest ou sud"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "portrait (Ost-West)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "PMT_EVO-GREEN_DB-1_DE.pdf",
+     "notes": [
+      "Fiches PMT EVO GREEN DB-1/DB-2 et fiche portrait est-ouest dans le même dossier ; données détaillées dans les dessins."
+     ]
+    }
+   }
+  },
+  {
+   "id": "038d29a3-983d-8287-af95-184a7be96963",
+   "revision": 1,
+   "manufacturer": "Sunbeam",
+   "model": "Supra",
+   "articleNo": "",
+   "label": "Sunbeam Supra",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, est-ouest"
+      }
+     },
+     {
+      "name": "configurations",
+      "value": {
+       "kind": "text",
+       "value": "selon longueur et largeur de module (table du fabricant)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Sunbeam-Supra-configurations-EN-2024.pdf",
+     "notes": [
+      "Table des configurations 2024 et guide d'installation est-ouest dans le même dossier."
+     ]
+    }
+   }
+  },
+  {
+   "id": "14716e01-55c2-8673-b988-09af8a2a7906",
+   "revision": 1,
+   "manufacturer": "ZinCo",
+   "model": "SB PowerGreen easy UP",
+   "articleNo": "",
+   "label": "ZinCo SB PowerGreen easy UP",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture végétalisée (rénovation)"
+      }
+     },
+     {
+      "name": "tilt_deg",
+      "value": {
+       "kind": "number",
+       "value": 15,
+       "unit": "deg"
+      }
+     },
+     {
+      "name": "orientation",
+      "value": {
+       "kind": "text",
+       "value": "est-ouest ou sud, portrait"
+      }
+     },
+     {
+      "name": "module_height",
+      "value": {
+       "kind": "text",
+       "value": "bas ~35 cm (avec 10 cm de substrat), haut ~65 cm"
+      }
+     },
+     {
+      "name": "support_mass_kg",
+      "value": {
+       "kind": "number",
+       "value": 3.1,
+       "unit": "kg"
+      }
+     },
+     {
+      "name": "rail_mass",
+      "value": {
+       "kind": "text",
+       "value": "~0.95 - 1.0 kg/m (aluminium)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "ZinCo AG_PDB_Zinco_Powergreen_easy_UP_f.pdf",
+     "notes": [
+      "Fiche produit version 03/2026 ; support « Solo » SD250GD-ZM (Magnelis) ~6.6 kg ; plan de lestage fourni par ZinCo."
+     ]
+    }
+   }
+  },
+  {
+   "id": "1ea2b2ef-fb06-8073-befb-49e8de6718f1",
+   "revision": 1,
+   "manufacturer": "Soprema",
+   "model": "Soprasolar Fix Evo",
+   "articleNo": "",
+   "label": "Soprema Soprasolar Fix Evo",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat sur étanchéité Soprema (bitume)"
+      }
+     },
+     {
+      "name": "max_module",
+      "value": {
+       "kind": "text",
+       "value": "1850 × 1150 mm ou 2000 × 1150 mm selon isolant"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "soprasolar-fix-evo-tan-gp-soprasolar-fix- (1).pdf",
+     "notes": [
+      "Rails fixés à l'étanchéité ; épaisseurs d'isolant admises par variante dans la fiche."
+     ]
+    }
+   }
+  },
+  {
+   "id": "bbda2ece-1f47-885f-a5b4-0b4a398a3c30",
+   "revision": 1,
+   "manufacturer": "Soprema",
+   "model": "Soprasolar Flex Bitume",
+   "articleNo": "",
+   "label": "Soprema Soprasolar Flex Bitume",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, étanchéité bitume"
+      }
+     },
+     {
+      "name": "modules",
+      "value": {
+       "kind": "text",
+       "value": "modules souples ou semi-rigides collés"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "soprasolar-flex-bitume.pdf",
+     "notes": [
+      "Notice de pose ATEx : modules collés sur l'étanchéité, sans structure."
+     ]
+    }
+   }
+  },
+  {
+   "id": "164280be-0ebd-8302-99c0-ebd7513dbaa1",
+   "revision": 1,
+   "manufacturer": "Soprema",
+   "model": "Soprasolar Flex TPO",
+   "articleNo": "",
+   "label": "Soprema Soprasolar Flex TPO",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toit plat, étanchéité TPO"
+      }
+     },
+     {
+      "name": "modules",
+      "value": {
+       "kind": "text",
+       "value": "modules souples ou semi-rigides collés"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Soprasolar-flex-tpo (1).pdf",
+     "notes": [
+      "Notice de pose ATEx : modules collés sur l'étanchéité, sans structure."
+     ]
+    }
+   }
+  },
+  {
+   "id": "818ac417-9e78-8bb0-ade0-9839d1acc805",
+   "revision": 1,
+   "manufacturer": "JM Solar (Jinmega)",
+   "model": "Distributed Mounting Systems",
+   "articleNo": "",
+   "label": "JM Solar (Jinmega) Distributed Mounting Systems",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toits plats (horizontal, est-ouest), tuiles, tôle, façade (90°)"
+      }
+     },
+     {
+      "name": "tilt",
+      "value": {
+       "kind": "text",
+       "value": "20° - 35° (support incliné)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Jinmega Solar Distributed Mounting System2026.pdf",
+     "notes": [
+      "Catalogue 2026 de la gamme ; aucune donnée de dimensionnement par produit."
+     ]
+    }
+   }
+  },
+  {
+   "id": "65efaf83-5f0b-8f96-90ce-465603a6e9ad",
+   "revision": 1,
+   "manufacturer": "Arres",
+   "model": "Arres 3.2 (intégré)",
+   "articleNo": "",
+   "label": "Arres Arres 3.2 (intégré)",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture en pente, système intégré (remplace la couverture)"
+      }
+     },
+     {
+      "name": "snow_guard",
+      "value": {
+       "kind": "text",
+       "value": "pare-neige Arres optionnel"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "MA_FR_Arres 3.2.pdf",
+     "notes": [
+      "Notice de montage FR et détails (gouttière, faîtage, répartition Premium L, module factice) dans le même dossier."
+     ]
+    }
+   }
+  },
+  {
+   "id": "ad24be69-52a1-8c09-8814-66dab2e088f8",
+   "revision": 1,
+   "manufacturer": "Solrif",
+   "model": "Solrif (cadre d'intégration)",
+   "articleNo": "",
+   "label": "Solrif Solrif (cadre d'intégration)",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture en pente, intégré"
+      }
+     },
+     {
+      "name": "modules",
+      "value": {
+       "kind": "text",
+       "value": "aleo LEO SOL S84 (Solrif)"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Material for Integrated Projects.pdf",
+     "notes": [
+      "Détails de raccord (noue, faîtage, rive, fenêtres Velux/Roto, égout) et aide de planification aleo dans le même dossier."
+     ]
+    }
+   }
+  },
+  {
+   "id": "5b872ba4-bf24-883e-bce9-508e2cc11b0c",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "Crochets pour tuiles Matrix (Eturnity)",
+   "articleNo": "",
+   "label": "K2 Systems Crochets pour tuiles Matrix (Eturnity)",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "equipment",
+    "kind": "mountingStructure",
+    "properties": [
+     {
+      "name": "roof",
+      "value": {
+       "kind": "text",
+       "value": "toiture en tuiles"
+      }
+     },
+     {
+      "name": "hooks",
+      "value": {
+       "kind": "text",
+       "value": "SingleHook 3S/4S, SolidHook 3S+/4S+, SingleHook 2 / 1.1 / Alpin / FlatTile / Vario, SolidHook Vario / Flat Tile / slate"
+      }
+     }
+    ],
+    "compatibleWith": [],
+    "details": {
+     "communication": [],
+     "datasheetRef": "Matrix-tiles-roof-hooks-en (1).pdf",
+     "notes": [
+      "Matrice K2 tuile → crochet compatible ; tableau Eturnity « Matrix Tile - Mounting system (until 700 m) » dans le même dossier."
+     ]
+    }
+   }
   }
  ]
 }
