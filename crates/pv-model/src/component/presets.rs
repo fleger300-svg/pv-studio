@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::{
     Component, ComponentSource, ComponentSpec, Descriptions, LengthRange, ModuleDetails,
     ModuleElectrical, ModuleSpec, MountingStructure, MountingSystemSpec, PartKind, PartRuleRef,
-    PartSpec, SystemCompatibility, SystemStatics,
+    PartSpec, SectionProfile, SystemCompatibility, SystemStatics,
 };
 use crate::ids::ComponentId;
 use crate::layout::{ArrayLayoutParams, CrossRailSpec, SupportGridKind};
@@ -237,6 +237,7 @@ pub fn k2_single_rail() -> Component {
             },
             approval: None,
             rail_options: vec![K2_SINGLE_RAIL_36_240],
+            section: None,
         })),
     )
 }
@@ -398,6 +399,7 @@ pub fn k2_d_dome() -> Component {
             compatibility: SystemCompatibility::default(),
             approval: None,
             rail_options: vec![K2_BASIC_RAIL_22_240, K2_BASIC_RAIL_22_595],
+            section: Some(SectionProfile::k2_d_dome()),
         })),
     )
 }

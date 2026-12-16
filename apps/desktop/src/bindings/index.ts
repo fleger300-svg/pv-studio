@@ -4300,6 +4300,11 @@ export type MountingSystemSpec_Deserialize = {
 	approval?: Approval | null,
 	/**  The system's rail in other bar lengths (rail parts), offered to each field. */
 	railOptions?: ComponentId[],
+	/**
+	 *  Side view drawn in the plan sections; `None`: generic heights, or the K2 product
+	 *  recognised by its name ([`SectionProfile::for_model`]).
+	 */
+	section?: SectionProfile | null,
 };
 
 /**  A mounting system. */
@@ -4314,6 +4319,11 @@ export type MountingSystemSpec_Serialize = {
 	approval?: Approval | null,
 	/**  The system's rail in other bar lengths (rail parts), offered to each field. */
 	railOptions: ComponentId[],
+	/**
+	 *  Side view drawn in the plan sections; `None`: generic heights, or the K2 product
+	 *  recognised by its name ([`SectionProfile::for_model`]).
+	 */
+	section?: SectionProfile,
 };
 
 export type Msg = {
@@ -6328,6 +6338,19 @@ export type SearchQuery_Serialize = {
 	includeArchived: boolean,
 	/**  Default 200. */
 	limit?: number | null,
+};
+
+/**
+ *  Heights of a tilted flat-roof system seen from the side, from the manufacturer's data
+ *  sheet: what the plan sections draw under each line of modules.
+ */
+export type SectionProfile = {
+	/**  Base the supports stand on (rail or profile, on the roof) [m]. */
+	baseHeightM: number,
+	/**  Underside of the module at its low edge, above the roof [m]. */
+	lowEdgeM: number,
+	/**  Data sheet the values come from. */
+	source: string,
 };
 
 /**  Totals of one section. */

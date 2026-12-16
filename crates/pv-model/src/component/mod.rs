@@ -34,8 +34,8 @@ pub use electrical::{
 };
 pub use module::{ModuleDetails, ModuleElectrical, ModuleKind, ModuleSpec};
 pub use mounting::{
-    Approval, MountingStructure, MountingSystemSpec, PartRuleRef, SystemCompatibility,
-    SystemStatics,
+    Approval, MountingStructure, MountingSystemSpec, PartRuleRef, SectionProfile,
+    SystemCompatibility, SystemStatics,
 };
 pub use part::{FixationCapacity, LengthRange, PartKind, PartSpec};
 pub use price::{select_price, Currency, IsoDate, PriceEntry};

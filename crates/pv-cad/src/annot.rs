@@ -20,7 +20,8 @@
 //! - `PV-LIFELINE`: the lifelines of the roofs drawn (`pv-layout::lifeline`), a bright magenta
 //!   rope with its posts and the words « ligne de vie » along it.
 
-use pv_model::{ArrayId, ModuleState, Project, RoofEdgeKind, RouteKind};
+use pv_model::component::SectionProfile;
+use pv_model::{ArrayId, ComponentSpec, ModuleState, PanelArray, Project, RoofEdgeKind, RouteKind};
 
 use crate::strings::{Base, Pen, PlanAnchor, PlanText, INK, MINUS, PLUS, WHITE};
 
@@ -752,6 +753,21 @@ pub(crate) fn dimensions(pen: &mut Pen, base: &Base, project: &Project) {
     }
 }
 
+/// Side view of a field's mounting system: its own profile, the K2 product its name gives,
+/// or generic heights.
+fn section_profile(project: &Project, a: &PanelArray) -> SectionProfile {
+    a.mounting
+        .and_then(|id| project.component(id))
+        .and_then(|s| match &s.component.spec {
+            ComponentSpec::MountingSystem(m) => m.section.clone().or_else(|| {
+                SectionProfile::for_model(&s.component.model)
+                    .or_else(|| SectionProfile::for_model(&s.component.label))
+            }),
+            _ => None,
+        })
+        .unwrap_or_else(SectionProfile::generic)
+}
+
 const CARDINALS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 /// Cardinal key of an azimuth (0 north, 90 east).
@@ -811,6 +827,7 @@ pub(crate) fn sections(pen: &mut Pen, base: &Base, project: &Project, ballasted:
             lines.entry(key).or_default().push(m);
         }
         let k = SECTION_HEIGHT_SCALE;
+        let profile = section_profile(project, a);
         let block = ballasted.contains(&a.id);
         let last = lines.len().saturating_sub(1);
         for (li, ms) in lines.values().enumerate() {
@@ -823,8 +840,8 @@ pub(crate) fn sections(pen: &mut Pen, base: &Base, project: &Project, ballasted:
                 + 0.5;
             let at = |s: f64, t: f64| base.sheet(add(scale(f, s0 + s), scale(r, end + t * k)));
             let h = depth / 2.0;
-            let h0 = 0.12;
-            let rail = 0.04;
+            let h0 = profile.low_edge_m;
+            let rail = profile.base_height_m;
             // Base rail.
             pen.poly(
                 layer::SECTION,

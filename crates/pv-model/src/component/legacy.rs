@@ -16,8 +16,8 @@ use uuid::Uuid;
 use super::{
     resolve_mounting, Component, ComponentSnapshot, ComponentSource, ComponentSpec, Currency,
     Descriptions, FixationCapacity, IsoDate, LengthRange, ModuleSpec, MountingStructure,
-    MountingSystemSpec, PartKind, PartRuleRef, PartSpec, PriceEntry, SystemCompatibility,
-    SystemStatics,
+    MountingSystemSpec, PartKind, PartRuleRef, PartSpec, PriceEntry, SectionProfile,
+    SystemCompatibility, SystemStatics,
 };
 use crate::article::Article;
 use crate::command::{keys, CommandError};
@@ -287,6 +287,7 @@ pub fn components_from_mounting(
                 compatibility: SystemCompatibility::default(),
                 approval: None,
                 rail_options: Vec::new(),
+                section: SectionProfile::for_model(&m.name),
             })),
         ),
         None,

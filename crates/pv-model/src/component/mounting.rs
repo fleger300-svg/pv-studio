@@ -96,6 +96,91 @@ pub struct MountingSystemSpec {
     /// The system's rail in other bar lengths (rail parts), offered to each field.
     #[serde(default)]
     pub rail_options: Vec<ComponentId>,
+    /// Side view drawn in the plan sections; `None`: generic heights, or the K2 product
+    /// recognised by its name ([`SectionProfile::for_model`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub section: Option<SectionProfile>,
+}
+
+/// Heights of a tilted flat-roof system seen from the side, from the manufacturer's data
+/// sheet: what the plan sections draw under each line of modules.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionProfile {
+    /// Base the supports stand on (rail or profile, on the roof) [m].
+    pub base_height_m: f64,
+    /// Underside of the module at its low edge, above the roof [m].
+    pub low_edge_m: f64,
+    /// Data sheet the values come from.
+    pub source: String,
+}
+
+impl SectionProfile {
+    /// Generic heights, when the system gives none.
+    #[must_use]
+    pub fn generic() -> Self {
+        Self {
+            base_height_m: 0.04,
+            low_edge_m: 0.12,
+            source: String::new(),
+        }
+    }
+
+    /// K2 D-Dome 6.10 Classic (east-west): Peak and SD on BasicRail 22, low module edge
+    /// 68 mm above the roof (K2 data sheet 07-481-08, 05.05.2023).
+    #[must_use]
+    pub fn k2_d_dome() -> Self {
+        Self {
+            base_height_m: 0.022,
+            low_edge_m: 0.068,
+            source: "K2 data sheet D-Dome 6.10 Classic 07-481-08".into(),
+        }
+    }
+
+    /// K2 S-Dome 6.10 Classic (south): same supports as the D-Dome, low edge 68 mm
+    /// (K2 data sheet 07-482-05, 05.05.2023).
+    #[must_use]
+    pub fn k2_s_dome() -> Self {
+        Self {
+            base_height_m: 0.022,
+            low_edge_m: 0.068,
+            source: "K2 data sheet S-Dome 6.10 Classic 07-482-05".into(),
+        }
+    }
+
+    /// K2 Dome Zero (modules flat): Dome Zero Peak on BasicRail, module underside 93 mm
+    /// above the roof (K2 data sheet 07-350-04, 19.04.2023).
+    #[must_use]
+    pub fn k2_dome_zero() -> Self {
+        Self {
+            base_height_m: 0.022,
+            low_edge_m: 0.093,
+            source: "K2 data sheet Dome Zero 07-350-04".into(),
+        }
+    }
+
+    /// The K2 Dome system a model or label names (`D-Dome`, `S-Dome`, `Dome Zero`), for
+    /// systems frozen before profiles existed or entered without one.
+    #[must_use]
+    pub fn for_model(name: &str) -> Option<Self> {
+        let n = name.to_lowercase().replace(['.', '_'], "-");
+        if n.contains("dome zero") || n.contains("dome-zero") {
+            Some(Self::k2_dome_zero())
+        } else if n.contains("s-dome") {
+            Some(Self::k2_s_dome())
+        } else if n.contains("d-dome") {
+            Some(Self::k2_d_dome())
+        } else {
+            None
+        }
+    }
+
+    fn valid(&self) -> bool {
+        positive(self.low_edge_m)
+            && non_negative(self.base_height_m)
+            && self.base_height_m < self.low_edge_m
+    }
 }
 
 impl MountingSystemSpec {
@@ -147,8 +232,43 @@ impl MountingSystemSpec {
             .any(|r| r.per == 0 && !matches!(r.driver, Driver::RailBars { .. }))
         {
             Some("per")
+        } else if self.section.as_ref().is_some_and(|p| !p.valid()) {
+            Some("section")
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SectionProfile;
+
+    #[test]
+    fn k2_dome_profiles_follow_the_data_sheets() {
+        for p in [
+            SectionProfile::generic(),
+            SectionProfile::k2_d_dome(),
+            SectionProfile::k2_s_dome(),
+            SectionProfile::k2_dome_zero(),
+        ] {
+            assert!(p.valid(), "{p:?}");
+        }
+        assert_eq!(SectionProfile::k2_d_dome().low_edge_m, 0.068);
+        assert_eq!(SectionProfile::k2_dome_zero().low_edge_m, 0.093);
+        // Names as they come from K2 lists, legacy projects and the library.
+        assert_eq!(
+            SectionProfile::for_model("K2 D-Dome 6.10"),
+            Some(SectionProfile::k2_d_dome())
+        );
+        assert_eq!(
+            SectionProfile::for_model("S.Dome 6.10 Classic"),
+            Some(SectionProfile::k2_s_dome())
+        );
+        assert_eq!(
+            SectionProfile::for_model("Dome Zero"),
+            Some(SectionProfile::k2_dome_zero())
+        );
+        assert_eq!(SectionProfile::for_model("SingleRail"), None);
     }
 }
