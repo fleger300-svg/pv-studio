@@ -213,3 +213,79 @@ fn invalid_wiring_is_refused() {
     .is_err());
     assert_eq!(p, before);
 }
+
+/// A string of `n` modules on tracker 0, every module carrying the catalogue optimizer `model`.
+fn optimized_string(p: &mut Project, n: usize, model: &str) -> Vec<String> {
+    let opt = pv_library::catalog::components()
+        .unwrap()
+        .into_iter()
+        .find(|c| c.model == model)
+        .expect("catalogue optimizer");
+    let id = opt.id;
+    Command::AdoptComponents {
+        snapshots: vec![ComponentSnapshot {
+            component: opt,
+            price: None,
+        }],
+    }
+    .apply(p)
+    .unwrap();
+    let inverter = p.wiring.inverters[0].id;
+    let modules: Vec<pv_model::ModuleRef> = p
+        .modules
+        .iter()
+        .filter(|m| m.state == pv_model::ModuleState::Active)
+        .take(n)
+        .map(|m| pv_model::ModuleRef {
+            array: m.array_id,
+            row: m.row,
+            col: m.col,
+        })
+        .collect();
+    let mut w = p.wiring.clone();
+    w.strings = vec![PvString {
+        id: StringId::new(),
+        inverter,
+        tracker: 0,
+        optimized: (0..modules.len() as u32).collect(),
+        modules,
+        locked: false,
+        optimizer: Some(id),
+    }];
+    Command::SetWiring {
+        wiring: Box::new(w),
+    }
+    .apply(p)
+    .unwrap();
+    check(p).inverters[0].trackers[0].strings[0]
+        .issues
+        .iter()
+        .map(|i| i.key.trim_start_matches("wiring.issues.").to_owned())
+        .collect()
+}
+
+#[test]
+fn optimised_strings_follow_the_optimizer_data_sheet() {
+    // MERC-1300W-P on a SUN2000-30KTL-M3: the printed rule « SUN2000-30~40KTL-M3 » allows
+    // 8 to 25 optimizers and 20 000 W per string.
+    let (mut p, _) = with_inverter();
+    assert_eq!(
+        optimized_string(&mut p, 18, "MERC-1300W-P"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        optimized_string(&mut p, 26, "MERC-1300W-P"),
+        vec!["optimizerCount"]
+    );
+    // SUN2000-600W-P (rule « SUN2000-30K/36K/40K-M3 »: 12 000 W per string; input 14.5 A
+    // under the module's 15.33 A).
+    let issues = optimized_string(&mut p, 26, "SUN2000-600W-P");
+    assert!(
+        issues.contains(&"optimizerStringPower".to_owned()),
+        "{issues:?}"
+    );
+    assert!(issues.contains(&"optimizerIsc".to_owned()), "{issues:?}");
+    // A 450 W optimizer under a 490 W module.
+    let issues = optimized_string(&mut p, 18, "SUN2000-450W-P");
+    assert!(issues.contains(&"optimizerPower".to_owned()), "{issues:?}");
+}

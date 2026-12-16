@@ -16,6 +16,7 @@ pub mod ampacity;
 pub mod auto;
 pub mod cabling;
 pub mod containment;
+pub mod optimizer;
 pub mod routes;
 
 use std::collections::{BTreeMap, HashMap};
@@ -271,7 +272,13 @@ pub fn check(project: &Project) -> WiringReport {
                 .iter()
                 .filter(|x| x.inverter == unit.id && x.tracker == ti)
             {
-                strings.push(check_string(st, &sites, s, &mut assigned));
+                let mut r = check_string(st, &sites, s, &mut assigned);
+                let name = project
+                    .component(unit.component)
+                    .map_or(model, |c| c.component.model.as_str());
+                r.issues
+                    .extend(optimizer_issues(project, st, &sites, s, name, spec));
+                strings.push(r);
             }
             trackers.push(check_tracker(ti, tracker, spec, strings, &sites, w, s));
         }
@@ -352,6 +359,48 @@ pub fn check(project: &Project) -> WiringReport {
         worst,
         issues,
     }
+}
+
+/// Findings of the optimizers of `st` (none when it carries none).
+fn optimizer_issues(
+    project: &Project,
+    st: &pv_model::PvString,
+    sites: &HashMap<ModuleRef, ModuleSite>,
+    s: &WiringSettings,
+    model: &str,
+    inverter: &InverterSpec,
+) -> Vec<Issue> {
+    let Some(id) = st.optimizer else {
+        return Vec::new();
+    };
+    let Some(snap) = project.component(id) else {
+        return vec![Issue::new(Severity::Error, "optimizerMissing")];
+    };
+    let ComponentSpec::Optimizer(opt) = &snap.component.spec else {
+        return vec![Issue::new(Severity::Error, "optimizerMissing")];
+    };
+    let Some(module) = st
+        .modules
+        .iter()
+        .find_map(|r| sites.get(r)?.electrical.as_ref())
+    else {
+        return Vec::new();
+    };
+    let optimized = (0..st.modules.len())
+        .filter(|&i| st.is_optimized(i))
+        .count();
+    optimizer::check(
+        &optimizer::OptimizedString {
+            module,
+            module_voc_cold_v: module_voltages(module, s).voc_cold,
+            modules: st.modules.len(),
+            optimized,
+        },
+        &snap.component.label,
+        opt,
+        model,
+        inverter,
+    )
 }
 
 fn check_string(
@@ -461,19 +510,22 @@ fn check_tracker(
         .map(|x| x.vmpp_hot_v)
         .fold(f64::INFINITY, f64::min);
     let vmpp_cold = strings.iter().map(|x| x.vmpp_cold_v).fold(0.0, f64::max);
-    if voc_cold > inv.dc.max_voltage_v {
+    // With optimizers required (SolarEdge), the inverter sets the string voltage: the
+    // modules' sum says nothing of it.
+    let fixed_voltage = inv.optimizer_required;
+    if !fixed_voltage && voc_cold > inv.dc.max_voltage_v {
         issues.push(tag(Issue::new(Severity::Error, "maxVoltage")
             .num("voltage", voc_cold)
             .num("max", inv.dc.max_voltage_v)
             .num("temp", s.min_cell_temp_c)));
     }
-    if vmpp_hot.is_finite() && vmpp_hot > 0.0 && vmpp_hot < inv.dc.mppt_min_v {
+    if !fixed_voltage && vmpp_hot.is_finite() && vmpp_hot > 0.0 && vmpp_hot < inv.dc.mppt_min_v {
         issues.push(tag(Issue::new(Severity::Warning, "belowMpp")
             .num("voltage", vmpp_hot)
             .num("min", inv.dc.mppt_min_v)
             .num("temp", s.max_cell_temp_c)));
     }
-    if vmpp_cold > inv.dc.mppt_max_v {
+    if !fixed_voltage && vmpp_cold > inv.dc.mppt_max_v {
         issues.push(tag(Issue::new(Severity::Warning, "aboveMpp")
             .num("voltage", vmpp_cold)
             .num("max", inv.dc.mppt_max_v)
