@@ -20,6 +20,8 @@ pub struct WiredString {
     /// positions in `modules` it is fitted to.
     pub optimizer: Option<String>,
     pub optimized: Vec<usize>,
+    /// Modules in parallel on each optimizer input (`ModuleInParallel`, 1 when absent).
+    pub optimizer_parallel: u32,
 }
 
 /// One MPP tracker of an inverter.
@@ -75,6 +77,7 @@ pub fn parse(doc: &Node) -> Result<Vec<WiredInverter>, ReadError> {
                         modules: Vec::new(),
                         optimizer: None,
                         optimized: Vec::new(),
+                        optimizer_parallel: 1,
                     };
                     let parts: Vec<&Node> = if s.child("SubStrang").is_some() {
                         s.children("SubStrang").collect()
@@ -94,6 +97,13 @@ pub fn parse(doc: &Node) -> Result<Vec<WiredInverter>, ReadError> {
                         if let Some(id) = fitted.and_then(|o| o.text_at("PO_GUID")) {
                             w.optimizer.get_or_insert_with(|| guid::normalise(id));
                             w.optimized.extend(start..w.modules.len());
+                            if let Some(n) = fitted
+                                .and_then(|o| o.text_at("ModuleInParallel"))
+                                .and_then(|n| n.trim().parse::<u32>().ok())
+                                .filter(|n| (1..=8).contains(n))
+                            {
+                                w.optimizer_parallel = n;
+                            }
                         }
                     }
                     w

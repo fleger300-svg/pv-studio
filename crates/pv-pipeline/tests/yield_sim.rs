@@ -169,6 +169,7 @@ fn an_undersized_inverter_clips() {
             locked: false,
             optimizer: None,
             optimized: Vec::new(),
+            optimizer_parallel: None,
         });
     }
     p.wiring = w;
@@ -217,6 +218,7 @@ fn two_strings_on_one_tracker(a: usize, b: usize) -> Project {
         locked: false,
         optimizer: None,
         optimized: Vec::new(),
+        optimizer_parallel: None,
     };
     p.wiring = Wiring {
         inverters: vec![InverterUnit {

@@ -988,10 +988,24 @@ export type BatteryPowerRule =
 { kind: "inverterLimited" };
 
 /**  One buildable size. */
-export type BatterySize = {
+export type BatterySize = BatterySize_Serialize | BatterySize_Deserialize;
+
+/**  One buildable size. */
+export type BatterySize_Deserialize = {
 	modules: number,
 	capacityKwh: number,
 	powerKw: number,
+	/**  Standby consumption of its stacks (cabinets), from the datasheet [kW]; 0: not given. */
+	standbyKw?: number,
+};
+
+/**  One buildable size. */
+export type BatterySize_Serialize = {
+	modules: number,
+	capacityKwh: number,
+	powerKw: number,
+	/**  Standby consumption of its stacks (cabinets), from the datasheet [kW]; 0: not given. */
+	standbyKw: number,
 };
 
 export type BatterySpec = BatterySpec_Serialize | BatterySpec_Deserialize;
@@ -1020,6 +1034,11 @@ export type BatterySpec_Deserialize = {
 	massKgPerModule?: number | null,
 	compatibleInverters: string[],
 	details?: EquipmentDetails_Deserialize,
+	/**
+	 *  Consumption of one stack (cabinet) in standby, from the datasheet [W]; `None`: not
+	 *  given.
+	 */
+	standbyPowerW?: number | null,
 };
 
 export type BatterySpec_Serialize = {
@@ -1046,6 +1065,11 @@ export type BatterySpec_Serialize = {
 	massKgPerModule?: number | null,
 	compatibleInverters: string[],
 	details: EquipmentDetails_Serialize,
+	/**
+	 *  Consumption of one stack (cabinet) in standby, from the datasheet [W]; `None`: not
+	 *  given.
+	 */
+	standbyPowerW?: number,
 };
 
 /**  A stationary battery, AC-coupled for the energy flows. */
@@ -1078,6 +1102,11 @@ export type Battery_Deserialize = {
 	 *  `peak_limit_kw`.
 	 */
 	priceOptimised?: boolean,
+	/**
+	 *  Standby consumption of the battery system (auxiliaries), from its datasheet, drawn
+	 *  at every hour like a load [kW]; 0: not given.
+	 */
+	standbyKw?: number,
 };
 
 /**  A stationary battery, AC-coupled for the energy flows. */
@@ -1110,6 +1139,11 @@ export type Battery_Serialize = {
 	 *  `peak_limit_kw`.
 	 */
 	priceOptimised?: boolean,
+	/**
+	 *  Standby consumption of the battery system (auxiliaries), from its datasheet, drawn
+	 *  at every hour like a load [kW]; 0: not given.
+	 */
+	standbyKw?: number,
 };
 
 /**  Identifies a stored file (datasheet PDF) of the component library. */
@@ -2760,7 +2794,7 @@ export type ElcomTariff = {
 
 /**  Energy balance [kWh], each loss booked after the previous ones. */
 export type EnergyBalance = {
-	/**  STC efficiency × plane-of-array irradiation. */
+	/**  STC efficiency Ã— plane-of-array irradiation. */
 	nominalKwh: number,
 	/**  Far horizon (relief). */
 	horizonKwh: number,
@@ -3154,6 +3188,8 @@ export type Flows_Deserialize = {
 	loadCostChf: number,
 	/**  Everything fed in, at each hour's feed-in remuneration [CHF]. */
 	feedInRevenueChf?: number,
+	/**  Standby consumption of the battery over the year, counted in the load [kWh]. */
+	batteryStandbyKwh?: number,
 	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
 	stepMin?: number,
 };
@@ -3182,6 +3218,8 @@ export type Flows_Serialize = {
 	loadCostChf: number,
 	/**  Everything fed in, at each hour's feed-in remuneration [CHF]. */
 	feedInRevenueChf: number,
+	/**  Standby consumption of the battery over the year, counted in the load [kWh]. */
+	batteryStandbyKwh: number,
 	/**  Length of a step [min] (60, or 15 with a measured quarter-hour load curve). */
 	stepMin: number,
 };
@@ -4625,6 +4663,16 @@ export type OptimizerSpec_Deserialize = {
 	compatibleInverters: string[],
 	stringRules: OptimizerStringRule_Deserialize[],
 	details?: EquipmentDetails_Deserialize,
+	/**
+	 *  Efficiency at part load: `[input power / rated input power, efficiency]`, by rising
+	 *  load (PV*SOL's `E0…E100`). Empty: the weighted (else maximum) efficiency throughout.
+	 */
+	efficiencyCurve?: ([number, number])[],
+	/**
+	 *  Highest input current the optimizer converts (operating current, not the
+	 *  short-circuit limit): above it the module power is cut [A].
+	 */
+	maxInputCurrentA?: number | null,
 };
 
 export type OptimizerSpec_Serialize = {
@@ -4641,6 +4689,16 @@ export type OptimizerSpec_Serialize = {
 	compatibleInverters: string[],
 	stringRules: OptimizerStringRule_Serialize[],
 	details: EquipmentDetails_Serialize,
+	/**
+	 *  Efficiency at part load: `[input power / rated input power, efficiency]`, by rising
+	 *  load (PV*SOL's `E0…E100`). Empty: the weighted (else maximum) efficiency throughout.
+	 */
+	efficiencyCurve?: ([number, number])[],
+	/**
+	 *  Highest input current the optimizer converts (operating current, not the
+	 *  short-circuit limit): above it the module power is cut [A].
+	 */
+	maxInputCurrentA?: number,
 };
 
 /**  String length rule of an optimizer with a given inverter family. */
@@ -5443,6 +5501,11 @@ export type PvString_Deserialize = {
 	 *  string, some for a partly optimised one).
 	 */
 	optimized?: number[],
+	/**
+	 *  Modules in parallel on each optimizer input (PV*SOL's `ModuleInParallel`); `None`:
+	 *  one module per optimizer.
+	 */
+	optimizerParallel?: number | null,
 };
 
 /**  A series string of modules on one tracker (MPPT) of an inverter. */
@@ -5465,6 +5528,11 @@ export type PvString_Serialize = {
 	 *  string, some for a partly optimised one).
 	 */
 	optimized?: number[],
+	/**
+	 *  Modules in parallel on each optimizer input (PV*SOL's `ModuleInParallel`); `None`:
+	 *  one module per optimizer.
+	 */
+	optimizerParallel?: number,
 };
 
 /**
@@ -6634,7 +6702,7 @@ export type SiaSuggestion = {
 /**  Assumptions of the simulation (shown with the results). */
 export type SimulationAssumptions = {
 	albedo: number,
-	/**  ASHRAE incidence angle modifier coefficient b₀. */
+	/**  ASHRAE incidence angle modifier coefficient bâ‚€. */
 	iamB0: number,
 	/**  Incidence modifier applied to sky and ground diffuse. */
 	iamDiffuse: number,
@@ -6650,10 +6718,10 @@ export type SimulationAssumptions = {
 	 *  with the square of its hourly DC power. Off to reproduce another tool's fixed loss.
 	 */
 	computedCables: boolean,
-	/**  Heat loss factor of modules on a pitched roof / of free-standing rows [W/(m²·K)]. */
+	/**  Heat loss factor of modules on a pitched roof / of free-standing rows [W/(mÂ²Â·K)]. */
 	uRoof: number,
 	uFree: number,
-	/**  Low-light coefficient: relative efficiency `1 + a·ln(G/1000)`. */
+	/**  Low-light coefficient: relative efficiency `1 + aÂ·ln(G/1000)`. */
 	lowLightA: number,
 	/**  Efficiency of the generic inverter (modules in no string). */
 	defaultInverterEfficiency: number,
@@ -6682,7 +6750,7 @@ export type SizeResult = SizeResult_Serialize | SizeResult_Deserialize;
 
 /**  One candidate battery size, simulated. */
 export type SizeResult_Deserialize = {
-	size: BatterySize,
+	size: BatterySize_Deserialize,
 	selfConsumptionRate: number,
 	autarkyRate: number,
 	cycles: number,
@@ -6707,7 +6775,7 @@ export type SizeResult_Deserialize = {
 
 /**  One candidate battery size, simulated. */
 export type SizeResult_Serialize = {
-	size: BatterySize,
+	size: BatterySize_Serialize,
 	selfConsumptionRate: number,
 	autarkyRate: number,
 	cycles: number,
@@ -7464,9 +7532,9 @@ export type Wiring_Serialize = {
 export type YieldReport = {
 	weatherSource: string,
 	peakPowerKwp: number,
-	/**  Global horizontal irradiation [kWh/m²]. */
+	/**  Global horizontal irradiation [kWh/mÂ²]. */
 	ghiKwhM2: number,
-	/**  Plane-of-array irradiation, weighted by peak power [kWh/m²]. */
+	/**  Plane-of-array irradiation, weighted by peak power [kWh/mÂ²]. */
 	poaKwhM2: number,
 	acEnergyKwh: number,
 	/**  [kWh/kWp]. */

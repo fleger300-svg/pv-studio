@@ -63,7 +63,11 @@ export function normalizeWiring(raw: ProjectSummary['wiring']): Wiring_Serialize
       ...(position ? { position } : {}),
       ...(acLengthM != null ? { acLengthM } : {}),
     })),
-    strings: raw.strings.map((x) => ({ ...x, locked: x.locked ?? false })),
+    strings: raw.strings.map(({ optimizerParallel, ...x }) => ({
+      ...x,
+      locked: x.locked ?? false,
+      ...(optimizerParallel != null ? { optimizerParallel } : {}),
+    })),
     settings: raw.settings ?? DEFAULT_SETTINGS,
     cabling: {
       dcSectionsMm2: c?.dcSectionsMm2 ?? DEFAULT_CABLING.dcSectionsMm2,

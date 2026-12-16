@@ -216,6 +216,16 @@ pub struct OptimizerSpec {
     pub string_rules: Vec<OptimizerStringRule>,
     #[serde(default)]
     pub details: EquipmentDetails,
+    /// Efficiency at part load: `[input power / rated input power, efficiency]`, by rising
+    /// load (PV*SOL's `E0…E100`). Empty: the weighted (else maximum) efficiency throughout.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub efficiency_curve: Vec<[f64; 2]>,
+    /// Highest input current the optimizer converts (operating current, not the
+    /// short-circuit limit): above it the module power is cut [A].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub max_input_current_a: Option<f64>,
 }
 
 impl OptimizerSpec {
@@ -224,9 +234,49 @@ impl OptimizerSpec {
             Some("ratedInputPowerW")
         } else if !positive(self.max_input_voltage_v) {
             Some("maxInputVoltageV")
+        } else if self.efficiency_curve.len() > 32
+            || self.efficiency_curve.iter().any(|&[l, e]| {
+                !(l.is_finite()
+                    && (0.0..=2.0).contains(&l)
+                    && e.is_finite()
+                    && (0.0..=1.0).contains(&e))
+            })
+            || self.efficiency_curve.windows(2).any(|w| w[1][0] <= w[0][0])
+        {
+            Some("efficiencyCurve")
+        } else if self.max_input_current_a.is_some_and(|i| !positive(i)) {
+            Some("maxInputCurrentA")
         } else {
             None
         }
+    }
+
+    /// Efficiency at `load` (input power / rated input power): the curve, linear between
+    /// its points and flat beyond them; without a curve the weighted, else maximum, else
+    /// `fallback` efficiency.
+    #[must_use]
+    pub fn efficiency_at(&self, load: f64, fallback: f64) -> f64 {
+        let flat = self
+            .weighted_efficiency_pct
+            .or(self.max_efficiency_pct)
+            .map_or(fallback, |p| p / 100.0);
+        let c = &self.efficiency_curve;
+        let (Some(first), Some(last)) = (c.first(), c.last()) else {
+            return flat;
+        };
+        if load <= first[0] {
+            return first[1];
+        }
+        if load >= last[0] {
+            return last[1];
+        }
+        for w in c.windows(2) {
+            let ([l0, e0], [l1, e1]) = (w[0], w[1]);
+            if load <= l1 {
+                return e0 + (e1 - e0) * (load - l0) / (l1 - l0);
+            }
+        }
+        last[1]
     }
 }
 
@@ -314,6 +364,11 @@ pub struct BatterySpec {
     pub compatible_inverters: Vec<String>,
     #[serde(default)]
     pub details: EquipmentDetails,
+    /// Consumption of one stack (cabinet) in standby, from the datasheet [W]; `None`: not
+    /// given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub standby_power_w: Option<f64>,
 }
 
 impl BatterySpec {

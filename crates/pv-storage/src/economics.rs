@@ -158,6 +158,7 @@ mod tests {
             // At 0.30 CHF/kWh.
             purchase_cost_chf: 600.0,
             load_cost_chf: 1500.0,
+            battery_standby_kwh: 0.0,
             // 7000 kWh at 0.10 CHF/kWh.
             feed_in_revenue_chf: 700.0,
             step_min: 60,
@@ -217,6 +218,7 @@ mod tests {
             life_years: 12,
             peak_limit_kw: None,
             price_optimised: false,
+            standby_kw: 0.0,
         };
         let b = study(&flows(), Some(&battery), &economics());
         // Bought, then replaced in years 12 and 24.

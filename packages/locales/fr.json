@@ -1126,7 +1126,9 @@
       "chooseMounting": "Choisissez un système de montage pour chaque champ (PV*SOL ne le décrit pas) : la statique et la liste de matériel en dépendent.",
       "surroundingsSkipped": "Le modèle de surface PV*SOL n’a pas pu être repris (carte au format inattendu).",
       "unusedFormations": "{count} formation(s) de rangées ({modules} modules) ignorée(s) : elles ne font partie d’aucun champ de la configuration PV*SOL (non simulées par PV*SOL).",
-      "losses": "Pertes reprises de PV*SOL dans les hypothèses du projet : albédo {albedo}, salissure {soiling} % (avec l’écart de spectre), mismatch {mismatch} % (avec les diodes). Les pertes câbles restent calculées depuis le câblage."
+      "losses": "Pertes reprises de PV*SOL dans les hypothèses du projet : albédo {albedo}, salissure {soiling} % (avec l’écart de spectre), mismatch {mismatch} % (avec les diodes). Les pertes câbles restent calculées depuis le câblage.",
+      "noReflection": "Les modules de ce projet PV*SOL n’ont pas de perte par réflexion (IAM 1,0) : réflexion coupée dans les hypothèses.",
+      "ownLowLight": "Les modules de ce projet PV*SOL suivent leur propre point à 200 W/m² en faible éclairement : coefficient {a} repris dans les hypothèses."
     },
     "compare": {
       "peakPower": "Puissance crête",
@@ -1480,7 +1482,8 @@
     "noFeedInCurve": "Pas encore de courbe de reprise : importez-la (CSV, comme la courbe d’achat). En attendant, le prix unique compte.",
     "importFeedIn": "Importer une courbe de reprise",
     "removeFeedIn": "Retirer la courbe de reprise",
-    "feedInHint": "La reprise est comptée heure par heure, et la batterie optimisée sur la facture en tient compte."
+    "feedInHint": "La reprise est comptée heure par heure, et la batterie optimisée sur la facture en tient compte.",
+    "batteryStandby": "Veille de la batterie (fiche, comptée dans la consommation)"
   },
   "drone": {
     "title": "Modèle 3D du drone",

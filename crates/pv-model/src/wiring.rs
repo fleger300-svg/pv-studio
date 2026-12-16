@@ -71,6 +71,11 @@ pub struct PvString {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub optimized: Vec<u32>,
+    /// Modules in parallel on each optimizer input (PV*SOL's `ModuleInParallel`); `None`:
+    /// one module per optimizer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub optimizer_parallel: Option<u32>,
 }
 
 impl PvString {

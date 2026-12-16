@@ -56,6 +56,7 @@ pub fn paint_string(
         locked: true,
         optimizer: None,
         optimized: Vec::new(),
+        optimizer_parallel: None,
     });
     Ok(wiring)
 }
@@ -125,6 +126,7 @@ mod tests {
             locked: false,
             optimizer: None,
             optimized: vec![1, 3],
+            optimizer_parallel: None,
         };
         let left = without(s.clone(), &[r(0), r(2)]).unwrap();
         assert_eq!(left.modules, vec![r(1), r(3)]);

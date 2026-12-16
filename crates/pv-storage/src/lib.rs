@@ -131,6 +131,7 @@ pub fn size_sweep(
                 capacity_kwh: s.capacity_kwh,
                 power_kw: s.power_kw,
                 modules: Some(s.modules),
+                standby_kw: s.standby_kw,
                 ..template.clone()
             };
             let f = simulate(pv, load, Some(&b), &prices, &feed_in, power);

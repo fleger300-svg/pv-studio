@@ -1126,7 +1126,9 @@
       "chooseMounting": "Wählen Sie für jede Modulfläche ein Montagesystem (PV*SOL beschreibt es nicht): Statik und Materialliste hängen davon ab.",
       "surroundingsSkipped": "Das PV*SOL-Oberflächenmodell konnte nicht übernommen werden (unerwartetes Kartenformat).",
       "unusedFormations": "{count} Modulreihen-Formation(en) ({modules} Module) ignoriert: sie gehören zu keiner Modulfläche der PV*SOL-Konfiguration (von PV*SOL nicht simuliert).",
-      "losses": "Verluste aus PV*SOL in die Projektannahmen übernommen: Albedo {albedo}, Verschmutzung {soiling} % (mit Spektralabweichung), Mismatch {mismatch} % (mit Dioden). Die Kabelverluste werden weiter aus der Verkabelung berechnet."
+      "losses": "Verluste aus PV*SOL in die Projektannahmen übernommen: Albedo {albedo}, Verschmutzung {soiling} % (mit Spektralabweichung), Mismatch {mismatch} % (mit Dioden). Die Kabelverluste werden weiter aus der Verkabelung berechnet.",
+      "noReflection": "Die Module dieses PV*SOL-Projekts haben keinen Reflexionsverlust (IAM 1,0): Reflexion in den Annahmen ausgeschaltet.",
+      "ownLowLight": "Die Module dieses PV*SOL-Projekts folgen bei Schwachlicht ihrem eigenen 200-W/m²-Punkt: Koeffizient {a} in die Annahmen übernommen."
     },
     "compare": {
       "peakPower": "Spitzenleistung",
@@ -1480,7 +1482,8 @@
     "noFeedInCurve": "Noch keine Rückliefer-Kurve: importieren Sie sie (CSV, wie die Bezugskurve). Bis dahin gilt der Einheitspreis.",
     "importFeedIn": "Rückliefer-Kurve importieren",
     "removeFeedIn": "Rückliefer-Kurve entfernen",
-    "feedInHint": "Die Rücklieferung wird Stunde für Stunde vergütet; die auf die Rechnung optimierte Batterie berücksichtigt sie."
+    "feedInHint": "Die Rücklieferung wird Stunde für Stunde vergütet; die auf die Rechnung optimierte Batterie berücksichtigt sie.",
+    "batteryStandby": "Standby der Batterie (Datenblatt, im Verbrauch gezählt)"
   },
   "drone": {
     "title": "3D-Modell der Drohne",

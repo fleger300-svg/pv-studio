@@ -169,6 +169,7 @@ fn a_too_long_string_is_an_error() {
         locked: false,
         optimizer: None,
         optimized: Vec::new(),
+        optimizer_parallel: None,
     });
     Command::SetWiring {
         wiring: Box::new(w),
@@ -204,6 +205,7 @@ fn invalid_wiring_is_refused() {
         locked: false,
         optimizer: None,
         optimized: Vec::new(),
+        optimizer_parallel: None,
     });
     let before = p.clone();
     assert!(Command::SetWiring {
@@ -248,6 +250,7 @@ fn optimized_string(p: &mut Project, n: usize, model: &str) -> Vec<String> {
         inverter,
         tracker: 0,
         optimized: (0..modules.len() as u32).collect(),
+        optimizer_parallel: None,
         modules,
         locked: false,
         optimizer: Some(id),

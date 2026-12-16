@@ -608,6 +608,8 @@ function BatteryPanel({ consumption }: { consumption: Consumption }) {
                           modules: s.size.modules,
                           capacityKwh: s.size.capacityKwh,
                           powerKw: s.size.powerKw,
+                          // The datasheet's standby draw of its cabinets (0: not given).
+                          standbyKw: s.size.standbyKw,
                           ...(s.priceChf != null ? { priceChf: Math.round(s.priceChf) } : {}),
                         })
                       }
@@ -902,6 +904,12 @@ function ResultsPanel({ summary }: { summary: ProjectSummary }) {
                     label={t('consumption.batteryLoss')}
                     value={`${fmt(f.batteryLossKwh)} kWh`}
                   />
+                  {f.batteryStandbyKwh > 0 && (
+                    <Row
+                      label={t('consumption.batteryStandby')}
+                      value={`${fmt(f.batteryStandbyKwh)} kWh`}
+                    />
+                  )}
                 </>
               )}
             </tbody>

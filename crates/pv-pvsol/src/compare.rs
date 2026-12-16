@@ -84,13 +84,66 @@ pub fn assumptions_like(file: &PvsolFile) -> SimulationAssumptions {
             0.0
         }
     });
-    SimulationAssumptions {
+    let mut a = SimulationAssumptions {
         albedo,
         soiling_loss: 1.0 - (1.0 - soiling) * (1.0 - spectral),
         mismatch_loss: 1.0 - (1.0 - mismatch) * (1.0 - diodes),
         dc_cable_loss: cables,
         computed_cables: false,
         ..SimulationAssumptions::default()
+    };
+    let o = module_optics(file);
+    if o.no_reflection {
+        a.iam_b0 = 0.0;
+        a.iam_diffuse = 1.0;
+    }
+    if let Some(l) = o.low_light_a {
+        a.low_light_a = l;
+    }
+    a
+}
+
+/// What the project's modules switch off or change in PV*SOL's simulation.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct OpticsSettings {
+    /// Every module record has `IAM` 1.0: PV*SOL books no reflection loss.
+    pub no_reflection: bool,
+    /// Every module record uses its own 200 W/m² point: the low-light coefficient of
+    /// `1 + a·ln(G/1000)` through it (module-count weighted).
+    pub low_light_a: Option<f64>,
+}
+
+/// [`OpticsSettings`] of the modules the project's areas use. The default incidence and
+/// low-light models (calibrated on PV*SOL's standard behaviour) stay unless every module
+/// switches them.
+#[must_use]
+pub fn module_optics(file: &PvsolFile) -> OpticsSettings {
+    let used: Vec<_> = file
+        .config
+        .areas
+        .iter()
+        .filter(|a| a.module_count > 0)
+        .map(|a| (file.db.optics(&a.module_id), f64::from(a.module_count)))
+        .collect();
+    if used.is_empty() || used.iter().any(|(o, _)| o.is_none()) {
+        return OpticsSettings::default();
+    }
+    let no_reflection = used
+        .iter()
+        .all(|(o, _)| o.and_then(|o| o.iam).is_some_and(|i| i >= 0.9995));
+    let own: Option<Vec<(f64, f64)>> = used
+        .iter()
+        .map(|(o, n)| o.and_then(|o| o.relative_efficiency_200).map(|r| (r, *n)))
+        .collect();
+    let low_light_a = own.map(|v| {
+        let n: f64 = v.iter().map(|(_, n)| n).sum();
+        let r = v.iter().map(|(r, n)| r * n).sum::<f64>() / n;
+        // 1 + a·ln(0.2) = r
+        ((r - 1.0) / 0.2_f64.ln()).clamp(-0.1, 0.1)
+    });
+    OpticsSettings {
+        no_reflection,
+        low_light_a,
     }
 }
 

@@ -137,6 +137,7 @@ pub fn auto_string(project: &Project) -> Wiring {
                     locked: false,
                     optimizer: None,
                     optimized: Vec::new(),
+                    optimizer_parallel: None,
                 });
                 pos += n;
                 placed += 1;

@@ -103,6 +103,7 @@ pub async fn battery_sizes(
             life_years: 15,
             peak_limit_kw: None,
             price_optimised: false,
+            standby_kw: 0.0,
         });
         let template = Battery {
             component: Some(component),

@@ -668,6 +668,8 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
                         locked: false,
                         optimizer: optimizer.filter(|_| !optimized.is_empty()),
                         optimized,
+                        optimizer_parallel: (s.optimizer_parallel > 1)
+                            .then_some(s.optimizer_parallel),
                     });
                 }
             }
@@ -803,6 +805,10 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
     assumptions.albedo = pvsol.albedo.clamp(0.0, 1.0);
     assumptions.soiling_loss = pvsol.soiling_loss.clamp(0.0, 0.5);
     assumptions.mismatch_loss = pvsol.mismatch_loss.clamp(0.0, 0.2);
+    // The modules' own reflection and low-light settings, when PV*SOL switches them.
+    assumptions.iam_b0 = pvsol.iam_b0;
+    assumptions.iam_diffuse = pvsol.iam_diffuse;
+    assumptions.low_light_a = pvsol.low_light_a;
     if assumptions != project.assumptions {
         Command::SetAssumptions {
             assumptions: Box::new(assumptions),
@@ -816,6 +822,13 @@ pub fn import(file: &PvsolFile, fallback_name: &str) -> Result<ImportOutcome, Co
             .with("soiling", pct(assumptions.soiling_loss))
             .with("mismatch", pct(assumptions.mismatch_loss)),
     );
+    let optics = crate::compare::module_optics(file);
+    if optics.no_reflection {
+        notes.push(ImportNote::new("pvsol.note.noReflection"));
+    }
+    if let Some(a) = optics.low_light_a {
+        notes.push(ImportNote::new("pvsol.note.ownLowLight").with("a", format!("{a:.4}")));
+    }
     Ok(ImportOutcome {
         project,
         notes,

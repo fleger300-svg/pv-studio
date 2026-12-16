@@ -23,12 +23,49 @@ pub struct PvsolDb {
     pub modules: Vec<(String, Component)>,
     pub inverters: Vec<(String, Component)>,
     pub optimizers: Vec<(String, Component)>,
+    /// Simulation settings of each module record, keyed like `modules`.
+    pub module_optics: Vec<(String, ModuleOptics)>,
+}
+
+/// How PV*SOL simulates a module beyond its electrical data.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ModuleOptics {
+    /// Incidence angle modifier of the record (`IAM`; 1.0: no reflection loss) [-].
+    pub iam: Option<f64>,
+    /// Low-light behaviour from the record's own 200 W/m² point (`StandardPartLoadOperation`
+    /// false): efficiency there relative to STC [-]. `None`: PV*SOL's standard behaviour.
+    pub relative_efficiency_200: Option<f64>,
+}
+
+fn optics(v: &Value) -> ModuleOptics {
+    let own = v.get("StandardPartLoadOperation").and_then(Value::as_bool) == Some(false);
+    let relative_efficiency_200 = own
+        .then(|| {
+            let g2 = num(v, "G2")?;
+            let p2 = num(v, "Umpp2")? * num(v, "Impp2")?;
+            let p1 = num(v, "MPP_Voltage")? * num(v, "MPP_Current")?;
+            (g2 > 0.0 && p1 > 0.0).then(|| (p2 / g2) / (p1 / 1000.0))
+        })
+        .flatten()
+        .filter(|r| (0.5..=1.5).contains(r));
+    ModuleOptics {
+        iam: num(v, "IAM").filter(|x| (0.5..=1.0).contains(x)),
+        relative_efficiency_200,
+    }
 }
 
 impl PvsolDb {
     #[must_use]
     pub fn module(&self, id: &str) -> Option<&Component> {
         self.modules.iter().find(|(k, _)| k == id).map(|(_, c)| c)
+    }
+
+    #[must_use]
+    pub fn optics(&self, id: &str) -> Option<ModuleOptics> {
+        self.module_optics
+            .iter()
+            .find(|(k, _)| k == id)
+            .map(|(_, o)| *o)
     }
 
     #[must_use]
@@ -140,6 +177,28 @@ fn euro_efficiency(v: &Value) -> Option<f64> {
     Some(sum * 100.0)
 }
 
+/// `E0…E100` as `[load, efficiency]` points (records without them: none).
+fn part_load_curve(v: &Value) -> Vec<[f64; 2]> {
+    let points: Vec<[f64; 2]> = [
+        ("E0", 0.0),
+        ("E5", 0.05),
+        ("E10", 0.10),
+        ("E20", 0.20),
+        ("E30", 0.30),
+        ("E50", 0.50),
+        ("E75", 0.75),
+        ("E100", 1.0),
+    ]
+    .iter()
+    .filter_map(|&(k, l)| num(v, k).filter(|e| *e > 0.0 && *e <= 1.0).map(|e| [l, e]))
+    .collect();
+    if points.len() >= 2 {
+        points
+    } else {
+        Vec::new()
+    }
+}
+
 fn inverter(v: &Value) -> Option<(String, Component)> {
     let ac_w = num(v, "AC_PowerRating")?;
     let mut trackers = Vec::new();
@@ -235,7 +294,9 @@ fn optimizer(v: &Value) -> Option<(String, Component)> {
         max_input_voltage_v: positive("MaxInputVoltage")?,
         mppt_min_v: positive("U_MPP_Min"),
         mppt_max_v: positive("U_MPP_Max"),
-        max_input_short_circuit_current_a: positive("MaxInputCurrent"),
+        // PV*SOL's MaxInputCurrent is the operating limit (it cuts the power above it).
+        max_input_short_circuit_current_a: None,
+        max_input_current_a: positive("MaxInputCurrent"),
         max_output_current_a: positive("MaxOutputCurrent"),
         max_output_voltage_v: positive("MaxOutputVoltage"),
         max_efficiency_pct: (max_eff > 0.0).then_some(max_eff * 100.0),
@@ -246,6 +307,7 @@ fn optimizer(v: &Value) -> Option<(String, Component)> {
             notes: vec![note()],
             ..EquipmentDetails::default()
         },
+        efficiency_curve: part_load_curve(v),
     };
     component(v, ComponentSpec::Optimizer(Box::new(spec)))
 }
@@ -272,6 +334,7 @@ pub fn parse(bytes: &[u8]) -> Result<PvsolDb, ReadError> {
         for v in list(key) {
             if let Some((id, c)) = module(&v) {
                 if db.module(&id).is_none() {
+                    db.module_optics.push((id.clone(), optics(&v)));
                     db.modules.push((id, c));
                 }
             }
@@ -294,4 +357,49 @@ pub fn parse(bytes: &[u8]) -> Result<PvsolDb, ReadError> {
         }
     }
     Ok(db)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_module_optics_and_the_optimizer_curve() {
+        let json = br#"{
+          "PVModules": [{
+            "Id": "ef6e6d1d-1bd9-4d29-acb2-412ca9499f4b", "Name": "M", "Version": 1,
+            "Width": 1134.0, "Height": 1757.0, "OpenCircuitVoltage": 41.18,
+            "ShortCircuitCurrent": 14.32, "SpecifiedOutputPower": 470.0,
+            "MPP_Voltage": 34.74, "MPP_Current": 13.54, "OutputpowerCoefficient": -0.0026,
+            "VoltageCoefficient": -97.0, "CurrentCoefficient": 8.13,
+            "Weight": 21.5, "DepthOfPanel": 30.0, "MaxSysVoltage": 1500.0, "CellCount": 108,
+            "IAM": 1.0, "StandardPartLoadOperation": false,
+            "G2": 200.0, "Umpp2": 33.825, "Impp2": 2.797
+          }],
+          "PowerOptimizers": [{
+            "Id": "0d05f14f-0216-4c2d-a643-e4800e1fff0b", "Name": "S1000", "Version": 2,
+            "RatedDCOutputPower": 1000.0, "MaxInputVoltage": 125.0, "MaxInputCurrent": 15.0,
+            "E0": 0.95, "E5": 0.966, "E10": 0.976, "E20": 0.987, "E30": 0.99, "E50": 0.991,
+            "E75": 0.992, "E100": 0.992
+          }]
+        }"#;
+        let db = parse(json).expect("db");
+        let o = db
+            .optics("ef6e6d1d-1bd9-4d29-acb2-412ca9499f4b")
+            .expect("optics");
+        assert_eq!(o.iam, Some(1.0));
+        let r = o.relative_efficiency_200.expect("own low light");
+        assert!((r - (33.825 * 2.797 / 200.0) / (34.74 * 13.54 / 1000.0)).abs() < 1e-12);
+        let c = db
+            .optimizer("0d05f14f-0216-4c2d-a643-e4800e1fff0b")
+            .expect("optimizer");
+        let ComponentSpec::Optimizer(s) = &c.spec else {
+            panic!()
+        };
+        assert_eq!(s.max_input_current_a, Some(15.0));
+        assert_eq!(s.max_input_short_circuit_current_a, None);
+        assert_eq!(s.efficiency_curve.len(), 8);
+        assert_eq!(s.efficiency_curve[0], [0.0, 0.95]);
+        assert!((s.efficiency_at(0.4, 0.99) - (0.99 + 0.001 * 0.5)).abs() < 1e-12);
+    }
 }

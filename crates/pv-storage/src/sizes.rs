@@ -11,6 +11,9 @@ pub struct BatterySize {
     pub modules: u32,
     pub capacity_kwh: f64,
     pub power_kw: f64,
+    /// Standby consumption of its stacks (cabinets), from the datasheet [kW]; 0: not given.
+    #[serde(default)]
+    pub standby_kw: f64,
 }
 
 /// Every module count from the minimum to the largest system (all stacks), with the usable
@@ -47,11 +50,39 @@ pub fn sizes(spec: &BatterySpec) -> Vec<BatterySize> {
                 // The inverter limits it: assume half a C, typical of hybrid inverters.
                 BatteryPowerRule::InverterLimited => Some(capacity * 500.0),
             }?;
+            let stacks = n.div_ceil(spec.max_modules_per_stack.max(1));
             (capacity > 0.0 && power_w > 0.0).then_some(BatterySize {
                 modules: n,
                 capacity_kwh: capacity,
                 power_kw: power_w / 1000.0,
+                standby_kw: spec
+                    .standby_power_w
+                    .map_or(0.0, |w| w * f64::from(stacks) / 1000.0),
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standby_counts_every_cabinet() {
+        // Huawei LUNA2000-107-1S11: 2 packs per cabinet, 150 W standby per cabinet.
+        let mut spec: BatterySpec = serde_json::from_str(
+            r#"{"chemistry": "LFP", "coupling": "ac", "moduleNominalKwh": 53.8,
+                "minModules": 2, "maxModulesPerStack": 2, "maxStacks": 3,
+                "power": {"kind": "fixed", "charge_w": 108000, "discharge_w": 108000},
+                "configurations": [], "compatibleInverters": [], "standbyPowerW": 150}"#,
+        )
+        .expect("spec");
+        let s = sizes(&spec);
+        let kw = |n: u32| s.iter().find(|x| x.modules == n).map(|x| x.standby_kw);
+        assert_eq!(kw(2), Some(0.15));
+        assert_eq!(kw(3), Some(0.3), "a second cabinet");
+        assert_eq!(kw(6), Some(0.45));
+        spec.standby_power_w = None;
+        assert!(sizes(&spec).iter().all(|x| x.standby_kw == 0.0));
+    }
 }

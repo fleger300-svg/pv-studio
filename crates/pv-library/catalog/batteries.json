@@ -559,9 +559,11 @@
       "Dégagements lus sur la figure 5-1/5-2 du manuel (p. 81) : côté gauche ≥ 750 mm, côté droit ≥ 100 mm, dessus ≥ 400 mm, devant ≥ 2500 mm, ouverture de porte 130°.",
       "« Maximum cycle efficiency » 86.0 % aux conditions nominales (25 °C, 1 C, 400 Vac, on-grid) — rendement système AC-AC incluant auxiliaires",
       "Depth of charge and discharge 0~100%",
-      "Fire suppression mode : Pack-level oxygen barrier, Directional gas exhaust, Top explosion vent, Aerosol. Manuel : extérieur seulement ; aucun combustible à < 3 m ; ≥ 12 m des habitations, > 30.5 m des écoles/hôpitaux sinon murs coupe-feu ; ≥ 3.048 m des limites de parcelle/bâtiments (réductible à 1 m avec mur coupe-feu 1 h ou paroi 2 h) ; évent à > 4.6 m des prises d'air/fenêtres/portes ; référence NFPA 855 ; 2 extincteurs à gaz près de chaque unité."
+      "Fire suppression mode : Pack-level oxygen barrier, Directional gas exhaust, Top explosion vent, Aerosol. Manuel : extérieur seulement ; aucun combustible à < 3 m ; ≥ 12 m des habitations, > 30.5 m des écoles/hôpitaux sinon murs coupe-feu ; ≥ 3.048 m des limites de parcelle/bâtiments (réductible à 1 m avec mur coupe-feu 1 h ou paroi 2 h) ; évent à > 4.6 m des prises d'air/fenêtres/portes ; référence NFPA 855 ; 2 extincteurs à gaz près de chaque unité.",
+      "« Power consumption standby » 150 W par armoire (fiche)."
      ]
-    }
+    },
+    "standbyPowerW": 150
    }
   },
   {
@@ -614,9 +616,11 @@
      "notes": [
       "Configuration 180S1P, 3 packs ; fiche tronquée (THDu absent).",
       "Maximum cycle efficiency, 25 °C, 0.67 CP, 400 Vac",
-      "Pack-level oxygen barrier, Directional gas exhaust, Top explosion vent, Aerosol ; mêmes règles de site que LUNA2000-107-1S11 (manuel commun)."
+      "Pack-level oxygen barrier, Directional gas exhaust, Top explosion vent, Aerosol ; mêmes règles de site que LUNA2000-107-1S11 (manuel commun).",
+      "« Power consumption standby » 150 W par armoire (fiche)."
      ]
-    }
+    },
+    "standbyPowerW": 150
    }
   },
   {
@@ -672,9 +676,11 @@
       "Configuration 240S1P, 4 packs.",
       "Rated AC current 164.1 A sur cette fiche (155.9 A sur les autres).",
       "Maximum cycle efficiency, 25 °C, 0.5 CP, 400 Vac",
-      "Directional gas exhaust, Top explosion vent, Aerosol (pas d'« oxygen barrier » sur cette fiche) ; règles de site du manuel commun."
+      "Directional gas exhaust, Top explosion vent, Aerosol (pas d'« oxygen barrier » sur cette fiche) ; règles de site du manuel commun.",
+      "« Power consumption standby » 150 W par armoire (fiche)."
      ]
-    }
+    },
+    "standbyPowerW": 150
    }
   },
   {

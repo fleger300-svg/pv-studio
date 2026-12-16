@@ -105,6 +105,9 @@ pub struct Flows {
     /// Everything fed in, at each hour's feed-in remuneration [CHF].
     #[serde(default)]
     pub feed_in_revenue_chf: f64,
+    /// Standby consumption of the battery over the year, counted in the load [kWh].
+    #[serde(default)]
+    pub battery_standby_kwh: f64,
     /// Length of a step [min] (60, or 15 with a measured quarter-hour load curve).
     #[serde(default = "default_step")]
     pub step_min: u32,
@@ -261,6 +264,15 @@ pub fn simulate(
     power_chf_kw_month: f64,
 ) -> Flows {
     let k = steps_per_hour(pv.len().min(load.len()));
+    // The battery's standby draw is one more load, at every step.
+    let standby = battery.map_or(0.0, |b| b.standby_kw / k as f64);
+    let with_standby: Vec<f64>;
+    let load = if standby > 0.0 {
+        with_standby = load.iter().map(|l| l + standby).collect();
+        &with_standby[..]
+    } else {
+        load
+    };
     let floor = battery.map_or(0.0, |b| b.min_soc * b.capacity_kwh);
     let plan = battery.filter(|b| b.price_optimised).map(|b| {
         let inputs = crate::bill::BillInputs {
@@ -311,6 +323,7 @@ pub fn simulate(
         purchase_cost_chf: r.purchase_cost,
         load_cost_chf: r.load_cost,
         feed_in_revenue_chf: r.feed_in_revenue,
+        battery_standby_kwh: standby * pv.len().min(load.len()) as f64,
         monthly: r.totals,
         step_min: (60 / k) as u32,
     }
@@ -343,6 +356,7 @@ mod tests {
             life_years: 15,
             peak_limit_kw: None,
             price_optimised: false,
+            standby_kw: 0.0,
         }
     }
 
@@ -371,6 +385,22 @@ mod tests {
             assert!(y.grid_charge_kwh.abs() < 1e-12);
             assert!(f.battery_loss_kwh >= -1e-6);
         }
+    }
+
+    #[test]
+    fn the_battery_standby_is_one_more_load() {
+        let (pv, load) = days();
+        let plain = sim(&pv, &load, Some(&battery(10.0)));
+        let b = Battery {
+            standby_kw: 0.15,
+            ..battery(10.0)
+        };
+        let idle = sim(&pv, &load, Some(&b));
+        // 150 W all year round.
+        assert!((idle.battery_standby_kwh - 0.15 * 8760.0).abs() < 1e-6);
+        assert!((idle.year.load_kwh - plain.year.load_kwh - 0.15 * 8760.0).abs() < 1e-6);
+        assert!(idle.purchase_cost_chf > plain.purchase_cost_chf);
+        assert_eq!(plain.battery_standby_kwh, 0.0);
     }
 
     #[test]
@@ -448,6 +478,7 @@ mod tests {
         let without = simulate(&pv, &load, None, &prices, &vec![0.0; pv.len()], 0.0);
         let b = Battery {
             price_optimised: true,
+            standby_kw: 0.0,
             ..battery(10.0)
         };
         let f = simulate(&pv, &load, Some(&b), &prices, &vec![0.0; pv.len()], 0.0);
@@ -479,6 +510,7 @@ mod tests {
         let rule = sim(&pv, &load, Some(&battery(10.0)));
         let b = Battery {
             price_optimised: true,
+            standby_kw: 0.0,
             ..battery(10.0)
         };
         let opt = sim(&pv, &load, Some(&b));

@@ -262,6 +262,7 @@ mod tests {
             life_years: 15,
             peak_limit_kw: None,
             price_optimised: true,
+            standby_kw: 0.0,
         }
     }
 

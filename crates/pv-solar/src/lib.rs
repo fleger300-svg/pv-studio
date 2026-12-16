@@ -1,11 +1,11 @@
 //! Yield simulation of a project over its typical weather year (hourly).
 //!
 //! Chain, per hour and per group of modules with one orientation and one inverter:
-//! sun position (NOAA) → diffuse/beam split (measured DHI, else Erbs) → plane of array
-//! (Hay & Davies, albedo) → incidence angle modifier (ASHRAE on beam, constant on diffuse) →
-//! soiling → module power at the cell temperature (Faiman-type `U` value) with a low-light
-//! correction → mismatch → electrical mismatch on each tracker ([`parallel`]: partial
-//! shading of the strings, unequal strings in parallel) → DC cables → inverter efficiency and
+//! sun position (NOAA) â†’ diffuse/beam split (measured DHI, else Erbs) â†’ plane of array
+//! (Hay & Davies, albedo) â†’ incidence angle modifier (ASHRAE on beam, constant on diffuse) â†’
+//! soiling â†’ module power at the cell temperature (Faiman-type `U` value) with a low-light
+//! correction â†’ mismatch â†’ electrical mismatch on each tracker ([`parallel`]: partial
+//! shading of the strings, unequal strings in parallel) â†’ DC cables â†’ inverter efficiency and
 //! clipping at its AC power. Modules in no string get a generic inverter (efficiency, no
 //! clipping).
 //!
@@ -15,7 +15,7 @@
 //! (weighted) efficiency, booked as the optimizer loss.
 //!
 //! The losses are booked one after the other, so that their sum is the gap between the
-//! nominal energy (STC efficiency × plane-of-array irradiation) and the AC energy, as in the
+//! nominal energy (STC efficiency Ã— plane-of-array irradiation) and the AC energy, as in the
 //! PV*SOL energy balance. Near shading by the project's own buildings, roof obstacles and
 //! tilted module rows ([`shade`]) is booked first, on the plane-of-array irradiance, in
 //! proportion to the shaded area; its electrical effect comes with the mismatch.
@@ -40,7 +40,7 @@ use crate::sun::{erbs_diffuse_fraction, extraterrestrial, hay_davies, incidence_
 #[serde(rename_all = "camelCase")]
 pub struct SimulationAssumptions {
     pub albedo: f64,
-    /// ASHRAE incidence angle modifier coefficient b₀.
+    /// ASHRAE incidence angle modifier coefficient bâ‚€.
     pub iam_b0: f64,
     /// Incidence modifier applied to sky and ground diffuse.
     pub iam_diffuse: f64,
@@ -52,10 +52,10 @@ pub struct SimulationAssumptions {
     /// Use the cabling (`pv_electrical::cabling`): each inverter's cable loss at STC, scaled
     /// with the square of its hourly DC power. Off to reproduce another tool's fixed loss.
     pub computed_cables: bool,
-    /// Heat loss factor of modules on a pitched roof / of free-standing rows [W/(m²·K)].
+    /// Heat loss factor of modules on a pitched roof / of free-standing rows [W/(mÂ²Â·K)].
     pub u_roof: f64,
     pub u_free: f64,
-    /// Low-light coefficient: relative efficiency `1 + a·ln(G/1000)`.
+    /// Low-light coefficient: relative efficiency `1 + aÂ·ln(G/1000)`.
     pub low_light_a: f64,
     /// Efficiency of the generic inverter (modules in no string).
     pub default_inverter_efficiency: f64,
@@ -98,7 +98,7 @@ impl SimulationAssumptions {
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct EnergyBalance {
-    /// STC efficiency × plane-of-array irradiation.
+    /// STC efficiency Ã— plane-of-array irradiation.
     pub nominal_kwh: f64,
     /// Far horizon (relief).
     pub horizon_kwh: f64,
@@ -129,9 +129,9 @@ pub struct EnergyBalance {
 pub struct YieldReport {
     pub weather_source: String,
     pub peak_power_kwp: f64,
-    /// Global horizontal irradiation [kWh/m²].
+    /// Global horizontal irradiation [kWh/mÂ²].
     pub ghi_kwh_m2: f64,
-    /// Plane-of-array irradiation, weighted by peak power [kWh/m²].
+    /// Plane-of-array irradiation, weighted by peak power [kWh/mÂ²].
     pub poa_kwh_m2: f64,
     pub ac_energy_kwh: f64,
     /// [kWh/kWp].
@@ -160,6 +160,38 @@ pub enum NotSimulated {
 /// Efficiency of an optimizer whose record gives none.
 const OPTIMIZER_EFFICIENCY: f64 = 0.99;
 
+/// An optimizer as the modules of a string use it.
+#[derive(Clone, PartialEq)]
+struct OptimizerUse {
+    spec: pv_model::component::OptimizerSpec,
+    /// Modules in parallel on its input.
+    parallel: f64,
+}
+
+impl OptimizerUse {
+    /// Power lost in the optimizer by one of its modules producing `p_w` at `v_w` volts:
+    /// what the input current limit cuts, then the conversion at the optimizer's load.
+    fn loss_w(&self, p_w: f64, v_v: f64) -> f64 {
+        if p_w <= 0.0 {
+            return 0.0;
+        }
+        let cut = match self.spec.max_input_current_a {
+            Some(i_max) if v_v > 0.0 => {
+                let i = p_w / v_v * self.parallel;
+                if i > i_max {
+                    p_w * (1.0 - i_max / i)
+                } else {
+                    0.0
+                }
+            }
+            _ => 0.0,
+        };
+        let p_in = p_w - cut;
+        let load = p_in * self.parallel / self.spec.rated_input_power_w.max(1.0);
+        cut + p_in * (1.0 - self.spec.efficiency_at(load, OPTIMIZER_EFFICIENCY))
+    }
+}
+
 struct Group {
     /// The 3-D array; `None` for a field typed in by hand (no near shading).
     array: Option<pv_model::ArrayId>,
@@ -170,8 +202,8 @@ struct Group {
     pmax_w: f64,
     gamma: f64,
     inverter: Option<InverterId>,
-    /// Efficiency of the optimizer each module of the group carries, if any.
-    optimizer_eta: Option<f64>,
+    /// The optimizer each module of the group carries, if any (index in the optimizers).
+    optimizer: Option<usize>,
     /// Module voltages and currents at STC, `Voc` temperature coefficient [1/K].
     vmpp_v: f64,
     voc_v: f64,
@@ -206,14 +238,14 @@ struct Tracker {
     flexible: Vec<bool>,
 }
 
-/// Bits of the two halves of strip `s` in a shade mask (bands 0–1 and 2–3).
+/// Bits of the two halves of strip `s` in a shade mask (bands 0â€“1 and 2â€“3).
 fn halves(mask: u16, s: usize) -> (bool, bool) {
     let base = s * shade::BANDS;
     (mask & (0b0011 << base) != 0, mask & (0b1100 << base) != 0)
 }
 
-/// Relative change of the module voltages with the effective irradiance `g` [W/m²] (the
-/// thermal-voltage term `n·k·T/q·ln(G/1000)` over `Voc`, ≈ 0.04 for crystalline cells) and
+/// Relative change of the module voltages with the effective irradiance `g` [W/mÂ²] (the
+/// thermal-voltage term `nÂ·kÂ·T/qÂ·ln(G/1000)` over `Voc`, â‰ˆ 0.04 for crystalline cells) and
 /// the cell temperature.
 fn voltage_factor(g: f64, t_cell: f64, beta_voc: f64) -> f64 {
     (1.0 + beta_voc * (t_cell - 25.0) + 0.04 * (g.max(10.0) / 1000.0).ln()).max(0.2)
@@ -392,7 +424,7 @@ fn normal_of(tilt_deg: f64, azimuth_deg: f64) -> [f64; 3] {
     [t.sin() * az.sin(), t.sin() * az.cos(), t.cos()]
 }
 
-/// Diffuse horizontal irradiance of hour `h` [W/m²]: measured, else split from `ghi` (Erbs).
+/// Diffuse horizontal irradiance of hour `h` [W/mÂ²]: measured, else split from `ghi` (Erbs).
 fn diffuse_horizontal(
     w: &pv_model::WeatherYear,
     h: usize,
@@ -429,25 +461,31 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         .as_ref()
         .map_or((w.lat_deg, w.lon_deg), |l| (l.lat_deg, l.lon_deg));
 
-    // Inverter of each module position (wiring), and the efficiency of its optimizer.
+    // Inverter of each module position (wiring), and its optimizer.
     let mut inverter_of: HashMap<ModuleRef, InverterId> = HashMap::new();
-    let mut optimizer_of: HashMap<ModuleRef, f64> = HashMap::new();
+    let mut optimizer_of: HashMap<ModuleRef, usize> = HashMap::new();
+    let mut optimizers: Vec<OptimizerUse> = Vec::new();
     for s in &project.wiring.strings {
-        let eta = s
+        let used = s
             .optimizer
             .and_then(|id| project.component(id))
             .and_then(|c| match &c.component.spec {
-                ComponentSpec::Optimizer(o) => Some(
-                    o.weighted_efficiency_pct
-                        .or(o.max_efficiency_pct)
-                        .map_or(OPTIMIZER_EFFICIENCY, |p| p / 100.0),
-                ),
+                ComponentSpec::Optimizer(o) => Some(OptimizerUse {
+                    spec: (**o).clone(),
+                    parallel: f64::from(s.optimizer_parallel.unwrap_or(1).max(1)),
+                }),
                 _ => None,
+            })
+            .map(|u| {
+                optimizers.iter().position(|x| *x == u).unwrap_or_else(|| {
+                    optimizers.push(u);
+                    optimizers.len() - 1
+                })
             });
         for (i, m) in s.modules.iter().enumerate() {
             inverter_of.insert(*m, s.inverter);
-            if let Some(eta) = eta.filter(|_| s.is_optimized(i)) {
-                optimizer_of.insert(*m, eta);
+            if let Some(k) = used.filter(|_| s.is_optimized(i)) {
+                optimizer_of.insert(*m, k);
             }
         }
     }
@@ -488,7 +526,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
 
     // Groups: (array, inverter, optimizer) with the array's orientation and module data.
     let mut groups: Vec<Group> = Vec::new();
-    let mut index: HashMap<(pv_model::ArrayId, Option<InverterId>, Option<u64>), usize> =
+    let mut index: HashMap<(pv_model::ArrayId, Option<InverterId>, Option<usize>), usize> =
         HashMap::new();
     let mut group_of: HashMap<ModuleRef, usize> = HashMap::new();
     for arr in &project.arrays {
@@ -520,26 +558,24 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 .copied()
                 .filter(|i| inverters.contains_key(i));
             let opt = inv.and(optimizer_of.get(&r).copied());
-            let k = *index
-                .entry((arr.id, inv, opt.map(f64::to_bits)))
-                .or_insert_with(|| {
-                    groups.push(Group {
-                        array: Some(arr.id),
-                        tilt_deg: tilt,
-                        azimuth_deg: azimuth,
-                        u: if flat { a.u_free } else { a.u_roof },
-                        modules: 0.0,
-                        pmax_w: e.pmax_w,
-                        gamma: e.temp_coeff_pmax_pct_per_k / 100.0,
-                        inverter: inv,
-                        optimizer_eta: opt,
-                        vmpp_v: e.vmpp_v,
-                        voc_v: e.voc_v,
-                        isc_per_impp: e.isc_a / e.impp_a,
-                        beta_voc: e.temp_coeff_voc_pct_per_k / 100.0,
-                    });
-                    groups.len() - 1
+            let k = *index.entry((arr.id, inv, opt)).or_insert_with(|| {
+                groups.push(Group {
+                    array: Some(arr.id),
+                    tilt_deg: tilt,
+                    azimuth_deg: azimuth,
+                    u: if flat { a.u_free } else { a.u_roof },
+                    modules: 0.0,
+                    pmax_w: e.pmax_w,
+                    gamma: e.temp_coeff_pmax_pct_per_k / 100.0,
+                    inverter: inv,
+                    optimizer: opt,
+                    vmpp_v: e.vmpp_v,
+                    voc_v: e.voc_v,
+                    isc_per_impp: e.isc_a / e.impp_a,
+                    beta_voc: e.temp_coeff_voc_pct_per_k / 100.0,
                 });
+                groups.len() - 1
+            });
             groups[k].modules += 1.0;
             group_of.insert(r, k);
         }
@@ -562,7 +598,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
                 pmax_w: 1000.0,
                 gamma: q.temp_coeff_pct_per_k / 100.0,
                 inverter: None,
-                optimizer_eta: None,
+                optimizer: None,
                 vmpp_v: 1.0,
                 voc_v: 1.0,
                 isc_per_impp: 1.0,
@@ -590,7 +626,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             let (Some(&k), Some(i)) = (group_of.get(m), shade.module_index(*m)) else {
                 continue;
             };
-            modules.push((k, m.array, i, groups[k].optimizer_eta.is_some()));
+            modules.push((k, m.array, i, groups[k].optimizer.is_some()));
             match counts.iter_mut().find(|c| c.0 == k) {
                 Some(c) => c.1 += 1.0,
                 None => counts.push((k, 1.0)),
@@ -737,9 +773,10 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             b.low_light_kwh += after_soiling - after_low_light;
             b.temperature_kwh += after_low_light - after_temp;
             b.mismatch_kwh += after_temp - after_mismatch;
-            let optimizer_loss = g
-                .optimizer_eta
-                .map_or(0.0, |eta| after_mismatch * (1.0 - eta));
+            let optimizer_loss = g.optimizer.map_or(0.0, |o| {
+                let v = g.vmpp_v * voltage_factor(g_soiled, t_cell, g.beta_voc);
+                optimizers[o].loss_w(after_mismatch / g.modules, v) * g.modules
+            });
             b.optimizer_kwh += optimizer_loss;
             *dc_by_inverter.entry(g.inverter).or_default() += after_mismatch - optimizer_loss;
         }
@@ -788,7 +825,7 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             }
         }
         for (inv, &before_cables) in &dc_by_inverter {
-            // Ohmic loss ∝ I²: the loss at STC scaled with the square of the hour's power.
+            // Ohmic loss âˆ IÂ²: the loss at STC scaled with the square of the hour's power.
             let cable = inv.and_then(|i| inverters.get(&i)).and_then(|i| i.cable);
             let lost = cable.map_or(before_cables * a.dc_cable_loss, |(f, stc)| {
                 (f * before_cables * before_cables / stc).min(before_cables)
@@ -804,14 +841,14 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
             let ac = ac_raw.min(ac_max);
             b.inverter_kwh += dc - ac_raw;
             b.clipping_kwh += ac_raw - ac;
-            // Same I² scaling on the AC line, from the inverter's rated power.
+            // Same IÂ² scaling on the AC line, from the inverter's rated power.
             let ac_lost = ac_cable.map_or(0.0, |(f, p)| (f * ac * ac / p).clamp(0.0, ac));
             b.ac_cable_kwh += ac_lost;
             monthly[month] += ac - ac_lost;
             hourly[h] += ((ac - ac_lost) / 1000.0) as f32;
         }
     }
-    // W·h → kWh.
+    // WÂ·h â†’ kWh.
     let k = 1.0 / 1000.0;
     for x in [
         &mut b.nominal_kwh,
@@ -854,4 +891,73 @@ pub fn simulate(project: &Project, a: &SimulationAssumptions) -> Result<YieldRep
         quick,
         hourly_ac_kwh: hourly,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pv_model::component::{EquipmentDetails, OptimizerSpec};
+
+    fn s1000() -> OptimizerSpec {
+        // PV*SOL's record of the SolarEdge S1000 (rated input 1000 W, 15 A).
+        OptimizerSpec {
+            modules_per_optimizer: Some(1),
+            rated_input_power_w: 1000.0,
+            max_input_voltage_v: 125.0,
+            mppt_min_v: None,
+            mppt_max_v: None,
+            max_input_short_circuit_current_a: None,
+            max_output_current_a: None,
+            max_output_voltage_v: None,
+            max_efficiency_pct: Some(99.2),
+            weighted_efficiency_pct: Some(98.8),
+            compatible_inverters: Vec::new(),
+            string_rules: Vec::new(),
+            details: EquipmentDetails::default(),
+            efficiency_curve: vec![
+                [0.0, 0.95],
+                [0.05, 0.966],
+                [0.1, 0.976],
+                [0.2, 0.987],
+                [0.5, 0.991],
+                [1.0, 0.992],
+            ],
+            max_input_current_a: Some(15.0),
+        }
+    }
+
+    #[test]
+    fn optimizer_loss_follows_its_load_and_current_limit() {
+        let one = OptimizerUse {
+            spec: s1000(),
+            parallel: 1.0,
+        };
+        // 50 W into a 1000 W optimizer: 5 % load, 96.6 %.
+        assert!((one.loss_w(50.0, 34.0) - 50.0 * 0.034).abs() < 1e-9);
+        // Halfway between 20 % and 50 % load.
+        let eta = 0.987 + (0.991 - 0.987) * 0.5;
+        assert!((one.loss_w(350.0, 34.0) - 350.0 * (1.0 - eta)).abs() < 1e-9);
+        // Two 440 W modules in parallel at 34 V: 25.9 A on a 15 A input, the power above
+        // the limit is cut.
+        let two = OptimizerUse {
+            spec: s1000(),
+            parallel: 2.0,
+        };
+        let kept = 440.0 * 15.0 / (440.0 / 34.0 * 2.0);
+        let lost = two.loss_w(440.0, 34.0);
+        assert!(lost > 440.0 - kept, "{lost}");
+        assert!(
+            (lost
+                - (440.0 - kept)
+                - kept * (1.0 - two.spec.efficiency_at(kept * 2.0 / 1000.0, 0.99)))
+            .abs()
+                < 1e-9
+        );
+        // No curve: the weighted efficiency throughout.
+        let flat = OptimizerSpec {
+            efficiency_curve: Vec::new(),
+            ..s1000()
+        };
+        assert!((flat.efficiency_at(0.05, 0.99) - 0.988).abs() < 1e-12);
+    }
 }

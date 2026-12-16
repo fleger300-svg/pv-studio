@@ -1126,7 +1126,9 @@
       "chooseMounting": "Choose a mounting system for each array (PV*SOL does not describe it): the statics and the bill of materials depend on it.",
       "surroundingsSkipped": "PV*SOL’s surface model could not be carried over (unexpected map layout).",
       "unusedFormations": "{count} row formation(s) ({modules} modules) ignored: they belong to no module area of the PV*SOL configuration (not simulated by PV*SOL).",
-      "losses": "Losses taken from PV*SOL into the project's assumptions: albedo {albedo}, soiling {soiling} % (with the spectral loss), mismatch {mismatch} % (with the diodes). Cable losses stay computed from the cabling."
+      "losses": "Losses taken from PV*SOL into the project's assumptions: albedo {albedo}, soiling {soiling} % (with the spectral loss), mismatch {mismatch} % (with the diodes). Cable losses stay computed from the cabling.",
+      "noReflection": "The modules of this PV*SOL project have no reflection loss (IAM 1.0): reflection switched off in the assumptions.",
+      "ownLowLight": "The modules of this PV*SOL project follow their own 200 W/m² point in low light: coefficient {a} taken into the assumptions."
     },
     "compare": {
       "peakPower": "Peak power",
@@ -1480,7 +1482,8 @@
     "noFeedInCurve": "No feed-in curve yet: import one (CSV, like the purchase curve). Until then, the flat price counts.",
     "importFeedIn": "Import a feed-in curve",
     "removeFeedIn": "Remove the feed-in curve",
-    "feedInHint": "Feed-in is paid hour by hour, and the battery optimised on the bill takes it into account."
+    "feedInHint": "Feed-in is paid hour by hour, and the battery optimised on the bill takes it into account.",
+    "batteryStandby": "Battery standby (datasheet, counted in the load)"
   },
   "drone": {
     "title": "Drone 3-D model",

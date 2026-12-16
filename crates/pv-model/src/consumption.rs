@@ -117,6 +117,16 @@ pub struct Battery {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[specta(optional)]
     pub price_optimised: bool,
+    /// Standby consumption of the battery system (auxiliaries), from its datasheet, drawn
+    /// at every hour like a load [kW]; 0: not given.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[specta(optional)]
+    pub standby_kw: f64,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
 }
 
 fn default_battery_life() -> u32 {
@@ -135,7 +145,9 @@ impl Battery {
             && self.price_chf >= 0.0
             && self.life_years >= 1
             && self.peak_limit_kw.is_none_or(|p| p.is_finite() && p > 0.0)
-            && !(self.price_optimised && self.peak_limit_kw.is_some());
+            && !(self.price_optimised && self.peak_limit_kw.is_some())
+            && self.standby_kw.is_finite()
+            && (0.0..=100.0).contains(&self.standby_kw);
         ok.then_some(()).ok_or_else(|| invalid("battery"))
     }
 }
