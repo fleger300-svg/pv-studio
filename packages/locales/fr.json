@@ -886,7 +886,20 @@
     "maxTemp": "Température de cellule max.",
     "ratioMin": "Ratio DC/AC min.",
     "ratioMax": "Ratio DC/AC max.",
-    "vocFactor": "Facteur kT du plan de string"
+    "vocFactor": "Facteur kT du plan de string",
+    "propose": {
+      "title": "Proposer des onduleurs",
+      "hint": "Les 3 meilleurs jeux d'onduleurs de la bibliothèque pour les modules posés, une marque par proposition. Chaque jeu est réparti en strings et contrôlé comme un projet ; seuls ceux sans erreur, avec tous les modules câblés, sont proposés. Classés par prix si le fichier de prix connaît le modèle (prix + 1500 CHF de pose par onduleur), sinon par rapport DC/AC le plus proche.",
+      "ratio": "Rapport DC/AC visé",
+      "run": "Proposer",
+      "busy": "Calcul…",
+      "none": "Aucun jeu ne passe les contrôles ({count} essayés).",
+      "noModules": "Posez d'abord des modules avec une fiche électrique.",
+      "line": "{ac} kW AC · rapport {ratio} % · {strings, plural, one {# string} other {# strings}} · {warnings, plural, =0 {aucun avertissement} one {# avertissement} other {# avertissements}}",
+      "cost": "{chf} CHF HT",
+      "noPrice": "pas dans le fichier de prix",
+      "use": "Utiliser"
+    }
   },
   "wiring": {
     "issues": {

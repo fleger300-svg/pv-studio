@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Stat } from '@pv/ui';
 import type {
+  InverterProposals_Serialize,
   ComponentSummary_Serialize,
   Issue,
   InverterReport,
@@ -107,6 +108,7 @@ export function ConnectionPanel() {
         <InverterCard key={inv.id} inv={inv} wiring={wiring} fmt={fmt} />
       ))}
       <CablingPanel summary={summary} wiring={wiring} />
+      <ProposeInverters wiring={wiring} />
       <AddInverter wiring={wiring} />
       <SettingsForm wiring={wiring} />
     </>
@@ -287,6 +289,95 @@ function StringTools({ inverter, trackers }: { inverter: string; trackers: numbe
         {t('connection.fromSelection')}
       </Button>
     </div>
+  );
+}
+
+/**
+ * The three best inverter sets for the modules laid out (one per brand), each strung and
+ * checked; « Utiliser » puts the set in place of the inverters and strings the modules.
+ */
+function ProposeInverters({ wiring }: { wiring: Wiring_Serialize }) {
+  const { t, i18n } = useTranslation();
+  const [ratio, setRatio] = useState(1.2);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<InverterProposals_Serialize | null>(null);
+  const fmt = (v: number, digits = 0) =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
+  const propose = () => {
+    setBusy(true);
+    unwrap(api.wiringProposeInverters(ratio))
+      .then(setResult)
+      .catch(report)
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  const use = async (component: string, count: number) => {
+    const inverters = Array.from({ length: count }, (_, i) => ({
+      id: crypto.randomUUID(),
+      name: `WR${String(i + 1)}`,
+      component,
+    }));
+    if (await setWiring({ ...wiring, inverters, strings: [] }))
+      await runApplied('apply', () => unwrap(api.wiringAuto()));
+    setResult(null);
+  };
+  return (
+    <Panel title={t('connection.propose.title')}>
+      <p className="panel-hint">{t('connection.propose.hint')}</p>
+      <div className="form-grid">
+        <NumberField
+          label={t('connection.propose.ratio')}
+          value={ratio}
+          min={0.8}
+          max={2}
+          decimals={2}
+          onCommit={(v) => {
+            if (v !== null) setRatio(v);
+            return Promise.resolve(true);
+          }}
+        />
+      </div>
+      <div className="library__actions">
+        <Button disabled={busy} onClick={propose}>
+          {t(busy ? 'connection.propose.busy' : 'connection.propose.run')}
+        </Button>
+      </div>
+      {result && result.proposals.length === 0 && (
+        <p className="panel-hint">
+          {t(result.dcPowerWp > 0 ? 'connection.propose.none' : 'connection.propose.noModules', {
+            count: result.tried,
+          })}
+        </p>
+      )}
+      {result && result.proposals.length > 0 && (
+        <ul className="obstacle-list">
+          {result.proposals.map((x) => (
+            <li key={x.component} className="obstacle-list__item">
+              <div>
+                <strong>
+                  {x.count} × {x.manufacturer} {x.model}
+                </strong>
+                <div className="panel-hint">
+                  {t('connection.propose.line', {
+                    ac: fmt(x.acPowerW / 1000, 1),
+                    ratio: fmt(x.dcAcRatio * 100),
+                    strings: x.strings,
+                    warnings: x.warnings,
+                  })}
+                  {x.costChf != null
+                    ? ` · ${t('connection.propose.cost', { chf: fmt(x.costChf) })}`
+                    : ` · ${t('connection.propose.noPrice')}`}
+                </div>
+              </div>
+              <Button variant="secondary" onClick={() => void use(x.component, x.count)}>
+                {t('connection.propose.use')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

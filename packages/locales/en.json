@@ -886,7 +886,20 @@
     "maxTemp": "Max. cell temperature",
     "ratioMin": "Min. DC/AC ratio",
     "ratioMax": "Max. DC/AC ratio",
-    "vocFactor": "String plan factor kT"
+    "vocFactor": "String plan factor kT",
+    "propose": {
+      "title": "Propose inverters",
+      "hint": "The 3 best inverter sets of the library for the modules laid out, one brand per proposal. Each set is strung and checked like a project; only those without errors, with every module strung, are proposed. Ranked by price when the pricing workbook knows the model (price + CHF 1500 installation per inverter), else by the closest DC/AC ratio.",
+      "ratio": "Target DC/AC ratio",
+      "run": "Propose",
+      "busy": "Computing…",
+      "none": "No set passes the checks ({count} tried).",
+      "noModules": "Lay out modules with an electrical data sheet first.",
+      "line": "{ac} kW AC · ratio {ratio} % · {strings, plural, one {# string} other {# strings}} · {warnings, plural, =0 {no warning} one {# warning} other {# warnings}}",
+      "cost": "CHF {chf} excl. VAT",
+      "noPrice": "not in the pricing workbook",
+      "use": "Use"
+    }
   },
   "wiring": {
     "issues": {

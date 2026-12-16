@@ -336,3 +336,41 @@ fn a_painted_string_takes_its_modules_from_the_others() {
     );
     assert!(pv_electrical::paint::paint_string(&p, inverter, 0, &[u32::MAX], false).is_err());
 }
+
+#[test]
+fn proposed_inverters_pass_their_own_checks() {
+    use pv_electrical::propose::{propose, Candidate};
+    let (p, _) = with_inverter();
+    let candidates: Vec<Candidate> = pv_library::catalog::components()
+        .unwrap()
+        .into_iter()
+        .filter(|c| matches!(c.spec, ComponentSpec::Inverter(_)))
+        .map(|c| Candidate {
+            // A made-up price on one model only: it must come first.
+            price_chf: (c.model == "SUN2000-15KTL-M5").then_some(2000.0),
+            snapshot: ComponentSnapshot {
+                component: c,
+                price: None,
+            },
+        })
+        .collect();
+    let r = propose(&p, &candidates, 1.2, 3);
+    println!("{r:#?}");
+    assert!((r.dc_power_wp - 35.0 * 490.0).abs() < 1.0);
+    assert_eq!(r.proposals.len(), 3);
+    let brands: std::collections::BTreeSet<String> = r
+        .proposals
+        .iter()
+        .map(|x| x.manufacturer.to_lowercase())
+        .collect();
+    assert_eq!(brands.len(), 3, "one proposal per brand");
+    for x in &r.proposals {
+        assert!((0.9..=1.6).contains(&x.dc_ac_ratio), "{x:?}");
+        assert!(x.strings > 0);
+    }
+    if let Some(first) = r.proposals.first() {
+        if candidates.iter().any(|c| c.price_chf.is_some()) && first.cost_chf.is_some() {
+            assert_eq!(first.model, "SUN2000-15KTL-M5");
+        }
+    }
+}

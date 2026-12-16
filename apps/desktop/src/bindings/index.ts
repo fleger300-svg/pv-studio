@@ -425,6 +425,12 @@ export const commands = {
 	 *  by row. One undo step.
 	 */
 	wiringPaintString: (inverter: InverterId, tracker: number, moduleIds: number[], inPickOrder: boolean) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("wiring_paint_string", { inverter, tracker, moduleIds, inPickOrder })),
+	/**
+	 *  Up to three inverter sets for the open project at the DC/AC `ratio`, each strung and
+	 *  checked (M1.3): from the library's inverters, priced from the pricing workbook when it
+	 *  has the model. Nothing is changed in the project.
+	 */
+	wiringProposeInverters: (ratio: number) => typedError<InverterProposals_Serialize, CommandError>(__TAURI_INVOKE("wiring_propose_inverters", { ratio })),
 	/**  Latest statics results of the open project (no computation: read from the cache). */
 	getStaticsSnapshot: () => typedError<StaticsSnapshot_Serialize, CommandError>(__TAURI_INVOKE("get_statics_snapshot")),
 	/**  Traced statics of every field of the open project. */
@@ -3491,6 +3497,62 @@ export type InverterKind =
  *  the optimizer.
  */
 "optimizerBased";
+
+/**  One proposed set: `count` units of one inverter. */
+export type InverterProposal = InverterProposal_Serialize | InverterProposal_Deserialize;
+
+/**  One proposed set: `count` units of one inverter. */
+export type InverterProposal_Deserialize = {
+	component: ComponentId,
+	manufacturer: string,
+	model: string,
+	count: number,
+	acPowerW: number,
+	dcAcRatio: number,
+	/**  Strings the automatic stringing makes. */
+	strings: number,
+	/**  Warnings left by the checks (no error is ever proposed). */
+	warnings: number,
+	/**  Units and their installation, CHF excl. VAT; `None` when the workbook has no price. */
+	costChf?: number | null,
+};
+
+/**  One proposed set: `count` units of one inverter. */
+export type InverterProposal_Serialize = {
+	component: ComponentId,
+	manufacturer: string,
+	model: string,
+	count: number,
+	acPowerW: number,
+	dcAcRatio: number,
+	/**  Strings the automatic stringing makes. */
+	strings: number,
+	/**  Warnings left by the checks (no error is ever proposed). */
+	warnings: number,
+	/**  Units and their installation, CHF excl. VAT; `None` when the workbook has no price. */
+	costChf?: number | null,
+};
+
+/**  What the proposals start from. */
+export type InverterProposals = InverterProposals_Serialize | InverterProposals_Deserialize;
+
+/**  What the proposals start from. */
+export type InverterProposals_Deserialize = {
+	dcPowerWp: number,
+	targetRatio: number,
+	proposals: InverterProposal_Deserialize[],
+	/**  Sets strung and checked. */
+	tried: number,
+};
+
+/**  What the proposals start from. */
+export type InverterProposals_Serialize = {
+	dcPowerWp: number,
+	targetRatio: number,
+	proposals: InverterProposal_Serialize[],
+	/**  Sets strung and checked. */
+	tried: number,
+};
 
 /**  One inverter. */
 export type InverterReport = InverterReport_Serialize | InverterReport_Deserialize;

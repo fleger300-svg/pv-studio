@@ -886,7 +886,20 @@
     "maxTemp": "Max. Zelltemperatur",
     "ratioMin": "Min. DC/AC-Verhältnis",
     "ratioMax": "Max. DC/AC-Verhältnis",
-    "vocFactor": "Faktor kT des Stringplans"
+    "vocFactor": "Faktor kT des Stringplans",
+    "propose": {
+      "title": "Wechselrichter vorschlagen",
+      "hint": "Die 3 besten Wechselrichter-Sätze der Bibliothek für die verlegten Module, eine Marke pro Vorschlag. Jeder Satz wird in Strings aufgeteilt und wie ein Projekt geprüft; nur Sätze ohne Fehler und mit allen Modulen verschaltet werden vorgeschlagen. Nach Preis sortiert, wenn die Preisdatei das Modell kennt (Preis + 1500 CHF Montage pro Wechselrichter), sonst nach dem nächsten DC/AC-Verhältnis.",
+      "ratio": "Angestrebtes DC/AC-Verhältnis",
+      "run": "Vorschlagen",
+      "busy": "Berechnung…",
+      "none": "Kein Satz besteht die Prüfungen ({count} versucht).",
+      "noModules": "Zuerst Module mit elektrischem Datenblatt verlegen.",
+      "line": "{ac} kW AC · Verhältnis {ratio} % · {strings, plural, one {# String} other {# Strings}} · {warnings, plural, =0 {keine Warnung} one {# Warnung} other {# Warnungen}}",
+      "cost": "{chf} CHF exkl. MWST",
+      "noPrice": "nicht in der Preisdatei",
+      "use": "Übernehmen"
+    }
   },
   "wiring": {
     "issues": {

@@ -91,3 +91,73 @@ pub async fn wiring_paint_string(
         finish(&app, &state, store, changes, started)
     })
 }
+
+/// Up to three inverter sets for the open project at the DC/AC `ratio`, each strung and
+/// checked (M1.3): from the library's inverters, priced from the pricing workbook when it
+/// has the model. Nothing is changed in the project.
+#[tauri::command]
+#[specta::specta]
+pub async fn wiring_propose_inverters(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ratio: f64,
+) -> Result<pv_electrical::propose::InverterProposals, CommandError> {
+    let catalog = crate::quote::load(&app).ok().flatten();
+    let candidates = state.with_library(|lib| {
+        let rows = lib
+            .search(&pv_library::SearchQuery {
+                family: Some(pv_model::component::ComponentFamily::Inverter),
+                limit: Some(5000),
+                ..Default::default()
+            })
+            .map_err(CommandError::from)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            let Some(entry) = lib.get(row.id).map_err(CommandError::from)? else {
+                continue;
+            };
+            let c = entry.component;
+            let price_chf = catalog.as_ref().and_then(|cat| price_of(cat, &c));
+            out.push(pv_electrical::propose::Candidate {
+                snapshot: pv_model::component::ComponentSnapshot {
+                    component: c,
+                    price: None,
+                },
+                price_chf,
+            });
+        }
+        Ok(out)
+    })?;
+    state.with(|store| {
+        Ok(pv_electrical::propose::propose(
+            store.project(),
+            &candidates,
+            ratio,
+            3,
+        ))
+    })
+}
+
+/// Price of a library inverter in the pricing workbook: same brand, closest model.
+fn price_of(cat: &pv_quote::Catalog, c: &pv_model::component::Component) -> Option<f64> {
+    let pv_model::ComponentSpec::Inverter(spec) = &c.spec else {
+        return None;
+    };
+    let brand = pv_quote::catalog::brand_of(&c.manufacturer);
+    let same: Vec<pv_quote::Product> = cat
+        .products(pv_quote::Category::Inverters)
+        .iter()
+        .filter(|p| p.brand() == brand && p.price > 0.0)
+        .cloned()
+        .collect();
+    pv_quote::catalog::best_match(
+        &same,
+        &crate::quote::library_name(c),
+        Some(spec.ac.nominal_power_w / 1000.0),
+    )
+    // The model must match: a product of the right power alone is not the same inverter.
+    .filter(|p| {
+        p.kw.is_none_or(|kw| (kw * 1000.0 - spec.ac.nominal_power_w).abs() < 600.0)
+    })
+    .map(|p| p.price)
+}
