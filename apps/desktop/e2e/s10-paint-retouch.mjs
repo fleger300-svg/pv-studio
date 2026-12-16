@@ -163,9 +163,11 @@ const labels = () =>
   );
 const shown = await labels();
 await page.getByRole('button', { name: 'Masquer l’élément' }).click();
-check((await labels()) === shown - 1, 'label hidden');
+await waitFor(page, async () => ((await labels()) === shown - 1 ? 1 : null), 'label hidden');
+check(true, 'label hidden');
 await page.getByRole('button', { name: 'Annuler la retouche' }).click();
-check((await labels()) === shown, 'undo shows it again');
+await waitFor(page, async () => ((await labels()) === shown ? 1 : null), 'undo shows it again');
+check(true, 'undo shows it again');
 // A hand dimension: drag 40 mm across the sheet; then drag its end point 20 mm further.
 await page.getByRole('group', { name: 'Outils' }).getByRole('button', { name: 'Cote' }).click();
 await drawing.locator('svg').scrollIntoViewIfNeeded();
@@ -188,9 +190,12 @@ await page
   .getByRole('group', { name: 'Outils' })
   .getByRole('button', { name: 'Sélection' })
   .click();
-await page.mouse.move(...at2(70, 270));
+await drawing.locator('svg').scrollIntoViewIfNeeded();
+const box3 = await drawing.locator('svg').boundingBox();
+const at3 = (x, y) => [box3.x + (box3.width * x) / 420, box3.y + (box3.height * y) / 297];
+await page.mouse.move(...at3(70, 270));
 await page.mouse.down();
-await page.mouse.move(...at2(90, 270), { steps: 5 });
+await page.mouse.move(...at3(90, 270), { steps: 5 });
 await page.mouse.up();
 await waitFor(page, async () => ((await dimLen()) > 55 ? 1 : null), 'vertex moved');
 check(Math.abs((await dimLen()) - 60) < 2, 'dimension end point dragged');

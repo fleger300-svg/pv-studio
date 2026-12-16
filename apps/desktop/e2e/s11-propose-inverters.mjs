@@ -20,14 +20,18 @@ const [module] = await invoke(page, 'library_search', {
   query: { text: 'LR7-54HVH-490M', family: 'module', includeArchived: false, limit: 1 },
 });
 const s0 = await summary(page);
-// A small field: the first array only.
-for (const [i, a] of s0.arrays.entries()) {
-  await invoke(page, 'assign_components', {
-    arrayId: a.array.id,
-    module: i === 0 ? module.id : null,
-    mounting: a.array.mounting ?? null,
-  });
-}
+// A small field: the first array only, with the catalogue module.
+await invoke(page, 'apply_command', {
+  cmd: {
+    type: 'Batch',
+    commands: s0.arrays.slice(1).map((a) => ({ type: 'RemoveArray', id: a.array.id })),
+  },
+});
+await invoke(page, 'assign_components', {
+  arrayId: s0.arrays[0].array.id,
+  module: module.id,
+  mounting: s0.arrays[0].array.mounting ?? null,
+});
 await reload();
 const direct = await invoke(page, 'wiring_propose_inverters', { ratio: 1.2 });
 console.log(`DC ${direct.dcPowerWp} Wp, ${direct.tried} tried`);
