@@ -407,6 +407,7 @@ pub(crate) fn d_dome() -> MountingSystem {
         psi0_snow: None,
         cp: CpSpec::Standard,
         rails: None,
+        crest_clips: None,
         ballast: Some(BallastSpec {
             manufacturer: "K2 Systems".into(),
             product: "D-Dome 6.10".into(),

@@ -609,7 +609,8 @@
     },
     "structures": {
       "crossRail": "Rails croisés",
-      "ballasted": "Lesté"
+      "ballasted": "Lesté",
+      "crestClipped": "Clipsé sur tôle trapézoïdale"
     },
     "newTitle": "Nouveau : {family}",
     "editTitle": "{label} · révision {n}",

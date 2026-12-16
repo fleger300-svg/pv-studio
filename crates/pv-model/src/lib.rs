@@ -54,9 +54,9 @@ pub use layout::{
     SupportDirection, SupportGridKind, SupportGridSpec,
 };
 pub use mounting::{
-    AeroZoneSpec, BallastSpec, CpEntrySpec, CpSpec, Driver, FixationSpec, MembraneKind,
-    MountingSystem, PairCoefficientsSpec, PartRule, RailLayerKind, RailOption, RailSectionSpec,
-    RailStatics, WindZone,
+    AeroZoneSpec, BallastSpec, CpEntrySpec, CpSpec, CrestClipSpec, Driver, FixationSpec,
+    MembraneKind, MountingSystem, PairCoefficientsSpec, PartRule, RailLayerKind, RailOption,
+    RailSectionSpec, RailStatics, WindZone,
 };
 pub use nibt::{
     AlpsSide, BatteryCoupling, BuildingCategory, Earthing, EvCharger, InstallMethod,

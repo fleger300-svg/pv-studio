@@ -609,7 +609,8 @@
     },
     "structures": {
       "crossRail": "Cross rails",
-      "ballasted": "Ballasted"
+      "ballasted": "Ballasted",
+      "crestClipped": "Clipped to trapezoidal sheet"
     },
     "newTitle": "New {family}",
     "editTitle": "{label} · revision {n}",

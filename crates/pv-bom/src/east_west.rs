@@ -127,6 +127,70 @@ pub fn rail_pieces(cells: &[PairCell], pitch_m: f64, pair_m: f64) -> Vec<f64> {
     out
 }
 
+/// Rail pieces [m] of a system clipped to a trapezoidal sheet (K2 D-Dome 6.10 Classic LS on
+/// BasicRail, K2 Base report STEP Orbe, 16.12.2026: 248 rails for 252 pairs): each row of a
+/// block carries its own two rails, one per stretch of contiguous pairs along `u`, the two
+/// rails of a stretch one after the other.
+#[must_use]
+pub fn row_rail_pieces(cells: &[PairCell], pitch_m: f64, pair_m: f64) -> Vec<f64> {
+    let mut blocks: BTreeMap<Option<usize>, BTreeSet<(u32, u32)>> = BTreeMap::new();
+    for (pos, block) in resolved_blocks(cells) {
+        blocks.entry(block).or_default().insert(pos);
+    }
+    let mut out = Vec::new();
+    for cells in blocks.values() {
+        let mut stretch: Option<(u32, u32, u32)> = None; // row, first and last col
+        let close = |s: (u32, u32, u32), out: &mut Vec<f64>| {
+            let l = rail_length((s.1, s.2), pitch_m, pair_m);
+            out.extend([l, l]);
+        };
+        for &(row, col) in cells {
+            stretch = match stretch {
+                Some((r, first, last)) if r == row && last + 1 == col => Some((r, first, col)),
+                Some(s) => {
+                    close(s, &mut out);
+                    Some((row, col, col))
+                }
+                None => Some((row, col, col)),
+            };
+        }
+        if let Some(s) = stretch {
+            close(s, &mut out);
+        }
+    }
+    out
+}
+
+/// Clips on the crests under rails crossing them (K2 BasicClip, report STEP Orbe): a rail of
+/// length `l` spans `⌊l / crest_m⌋` crests; it is clipped on its first and last crest and on
+/// every `every`-th crest between, the grid shifted by one crest on every second rail (K2
+/// staggers the two rails of a row). The clip at each rail joint is counted apart.
+#[must_use]
+pub fn crest_clips(rails: &[f64], crest_m: f64, every: u32) -> u32 {
+    if crest_m <= 0.0 || every == 0 {
+        return 0;
+    }
+    rails
+        .iter()
+        .enumerate()
+        .map(|(i, &l)| {
+            // Crests under the rail (a hair of tolerance for the millimetre rounding).
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let m = ((l / crest_m + 1e-6).floor() as u32).max(1);
+            let phase = if i % 2 == 0 { 0 } else { every - 1 };
+            let last = m - 1;
+            let grid = (0..=last).filter(|&c| c % every == phase % every).count();
+            let ends = [0, last]
+                .into_iter()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .filter(|&c| c % every != phase % every)
+                .count();
+            u32::try_from(grid + ends).unwrap_or(u32::MAX)
+        })
+        .sum()
+}
+
 fn rail_length((first, last): (u32, u32), pitch_m: f64, pair_m: f64) -> f64 {
     f64::from(last - first) * pitch_m + pair_m
 }
@@ -196,6 +260,60 @@ mod tests {
         assert_eq!(flat, 17, "Dome FlatConnector Set");
         let plan = cut("2004278", &pieces, 4.8, 0.01).unwrap();
         assert_eq!(plan.bar_count(), 29, "K2 BasicRail 22; 4.80 m");
+    }
+
+    /// K2 Base report STEP Orbe (16.12.2026), zone 1: D-Dome 6.10 Classic LS on BasicRail 22
+    /// fixed by BasicClips to a trapezoidal sheet (crests 207 mm apart), 504 LR7-60 modules in
+    /// 28 blocks of 2 × 3 pairs, 2 of 3 × 3, 30 of 2 × 1, 1 of 3 × 1 and 1 of 1 × 3 (pairs
+    /// along `u` × rows). Article list: 248 BasicLocks, 242 FlatConnectors, 2131 BasicClips
+    /// (1889 drawn on the crests + one per joint).
+    #[test]
+    fn step_orbe_matches_the_k2_material_list() {
+        let block = |cols: usize, rows: usize| {
+            let r = "#".repeat(cols);
+            field(&vec![r.as_str(); rows])
+        };
+        let mut blocks = Vec::new();
+        blocks.extend(std::iter::repeat_with(|| block(2, 3)).take(28));
+        blocks.extend(std::iter::repeat_with(|| block(3, 3)).take(2));
+        blocks.extend(std::iter::repeat_with(|| block(2, 1)).take(30));
+        blocks.push(block(3, 1));
+        blocks.push(block(1, 3));
+        let pairs: usize = blocks.iter().map(Vec::len).sum();
+        assert_eq!(pairs * 2, 504);
+        let rails: Vec<f64> = blocks
+            .iter()
+            .flat_map(|f| row_rail_pieces(f, 2.615, 2.568))
+            .map(|l| (l * 1000.0).round() / 1000.0)
+            .collect();
+        assert_eq!(rails.len(), 248, "K2 BasicRail BasicLock 22 Set");
+        let mut mm: Vec<i64> = rails.iter().map(|l| (l * 1000.0).round() as i64).collect();
+        mm.sort_unstable();
+        mm.dedup();
+        // K2 cutting list: 2.568, 5.183 and 7.798 m.
+        assert_eq!(mm, vec![2568, 5183, 7798]);
+        let flat: u64 = rails.iter().map(|&l| joints(l, 4.8)).sum();
+        assert_eq!(flat, 242, "Dome FlatConnector Set");
+        let on_crests: u32 = blocks
+            .iter()
+            .map(|f| crest_clips(&row_rail_pieces(f, 2.615, 2.568), 0.207, 4))
+            .sum();
+        // The plans draw 1889: 8 more where a rail happens to span one more crest.
+        assert_eq!(on_crests, 1881);
+        let clips = u64::from(on_crests) + flat;
+        assert!((2131 - clips) * 100 < 2131, "{clips} BasicClips, K2 2131");
+    }
+
+    #[test]
+    fn crest_clips_follow_the_orbe_plans() {
+        // 25 crests: 7 on the first rail (0, 4, …, 24), 8 on the second (0, 3, 7, …, 23, 24).
+        assert_eq!(crest_clips(&[5.183], 0.207, 4), 7);
+        assert_eq!(crest_clips(&[5.183, 5.183], 0.207, 4), 15);
+        // 12 crests: 0, 4, 8, 11 and 0, 3, 7, 11.
+        assert_eq!(crest_clips(&[2.568, 2.568], 0.207, 4), 8);
+        // 37 crests: 10 and 11.
+        assert_eq!(crest_clips(&[7.798, 7.798], 0.207, 4), 21);
+        assert_eq!(crest_clips(&[5.183], 0.0, 4), 0);
     }
 
     #[test]

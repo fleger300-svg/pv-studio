@@ -5,7 +5,7 @@
 //! inside its block leaves the counters unchanged and the bill of materials is not
 //! recomputed.
 
-use pv_bom::east_west::{pair_runs, rail_pieces, PairCell};
+use pv_bom::east_west::{crest_clips, pair_runs, rail_pieces, row_rail_pieces, PairCell};
 use pv_bom::{compute_with, Bom, FaceRef, FieldCounts, TopRail};
 use pv_graph::{Ctx, Derived, GraphError, Instance};
 use pv_model::{Driver, ModuleState};
@@ -124,10 +124,26 @@ impl Derived for FieldCountsNode {
                     let (hu, _) = array.half_footprint();
                     let pair = 4.0 * hu + array.layout.module_gap_u_m;
                     let pitch = array.layout.row_pitch_m.unwrap_or(pair).max(pair);
-                    counts.bottom_rails = rail_pieces(&cells, pitch, pair)
-                        .into_iter()
-                        .map(mm)
-                        .collect();
+                    let clipped = mounting
+                        .as_ref()
+                        .as_ref()
+                        .and_then(|m| m.crest_clips.clone());
+                    let pieces = if clipped.is_some() {
+                        row_rail_pieces(&cells, pitch, pair)
+                    } else {
+                        rail_pieces(&cells, pitch, pair)
+                    };
+                    counts.bottom_rails = pieces.into_iter().map(mm).collect();
+                    // Clipped to the sheet: the rails (along `u`) cross the crests, lines
+                    // of the face's support grid up the slope. No such grid: no clip
+                    // counted (the compatibility check asks for one).
+                    if let Some(c) = clipped {
+                        let crest = face
+                            .support_grid
+                            .filter(|g| g.direction == pv_model::SupportDirection::UpSlope)
+                            .map_or(0.0, |g| g.spacing_m);
+                        counts.fixations = crest_clips(&counts.bottom_rails, crest, c.every_crests);
+                    }
                 }
             }
         }

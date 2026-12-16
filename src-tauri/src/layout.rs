@@ -157,6 +157,7 @@ pub(crate) fn east_west_command(
             pv_model::component::MountingStructure::Ballasted { ballast } => {
                 ballast.module_tilt_deg
             }
+            pv_model::component::MountingStructure::CrestClipped { clips } => clips.module_tilt_deg,
             pv_model::component::MountingStructure::CrossRail { .. } => {
                 return Err(CommandError::new(keys::LAYOUT_INVALID_PARAMETERS)
                     .with_text("detail", "not an east-west ballasted system"));
@@ -203,7 +204,7 @@ pub struct EastWestSystem {
     pub tilt_deg: f64,
 }
 
-/// The library's ballasted (east-west) mounting systems.
+/// The library's east-west mounting systems (ballasted, or clipped to a trapezoidal sheet).
 #[tauri::command]
 #[specta::specta]
 pub async fn east_west_systems(
@@ -222,12 +223,20 @@ pub async fn east_west_systems(
                 continue;
             };
             if let ComponentSpec::MountingSystem(m) = &e.component.spec {
-                if let pv_model::component::MountingStructure::Ballasted { ballast } = &m.structure
-                {
+                let tilt = match &m.structure {
+                    pv_model::component::MountingStructure::Ballasted { ballast } => {
+                        Some(ballast.module_tilt_deg)
+                    }
+                    pv_model::component::MountingStructure::CrestClipped { clips } => {
+                        Some(clips.module_tilt_deg)
+                    }
+                    pv_model::component::MountingStructure::CrossRail { .. } => None,
+                };
+                if let Some(tilt_deg) = tilt {
                     out.push(EastWestSystem {
                         id: r.id,
                         label: r.label.clone(),
-                        tilt_deg: ballast.module_tilt_deg,
+                        tilt_deg,
                     });
                 }
             }

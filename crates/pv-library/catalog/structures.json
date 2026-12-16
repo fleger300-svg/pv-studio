@@ -1,5 +1,5 @@
 {
- "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight 3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). K2 MultiRail 15 under each clamp (trapezoidal steel sheet 0.80 mm): K2 Base report Ström (gen_multirail.py). Unverified until reviewed. No prices.",
+ "_about": "K2 SingleRail on tile hooks (1 and 2 layers): article data and design resistances as printed in K2 Base reports, quantity rules checked on 112 roof zones; system self-weight 3.5 kg (1 layer) / 5.3 kg (2 layers) per module, the constant K2 Base prints in 69 of 70 reports. K2 BasicRail 22 on BasicClips (trapezoidal sheets): resistances of the DIBt approval Z-14.4-603 / 1.33, quantity rules of the K2 Base report Feller (gen_basicclip.py). K2 SingleRail on hanger bolts (corrugated roofs on purlins or rafters): resistances and quantities of the K2 Base reports Schär, Grieder and Haines (gen_hangerbolt.py). K2 MultiRail 15 under each clamp (trapezoidal steel sheet 0.80 mm): K2 Base report Ström (gen_multirail.py). Unverified until reviewed. No prices. K2 D-Dome 6.10 Classic LS on BasicRail 22 fixed by BasicClips (no ballast): K2 Base report STEP Orbe (gen_ddome_clip.py).",
  "components": [
   {
    "id": "a9bca76b-2d35-8d8c-b524-dcf8bca05b07",
@@ -3501,6 +3501,169 @@
     },
     "approval": null,
     "railOptions": []
+   }
+  },
+  {
+   "id": "a9754980-712c-8efc-9c2f-7d0748a50400",
+   "revision": 1,
+   "manufacturer": "K2 Systems",
+   "model": "D-Dome 6.10 Classic LS (BasicRail) on BasicClip",
+   "articleNo": "",
+   "label": "K2 Systems D-Dome 6.10 Classic LS (BasicRail) on BasicClip",
+   "descriptions": {},
+   "source": "import",
+   "verified": false,
+   "spec": {
+    "family": "mountingSystem",
+    "structure": {
+     "kind": "crestClipped",
+     "clips": {
+      "moduleTiltDeg": 7.6,
+      "everyCrests": 4,
+      "source": "K2 Base report STEP Orbe, 16.12.2026"
+     }
+    },
+    "defaults": {
+     "boundaryUv": [],
+     "moduleGapUM": 0,
+     "moduleGapVM": 0,
+     "block": null,
+     "edgeSetbackM": 0,
+     "edgeSetbacks": [],
+     "obstacleClearanceM": 0,
+     "rowPitchM": null,
+     "anchor": "lowerLeft",
+     "expansionJoints": [],
+     "maxBlockLengthUM": null,
+     "maxBlockLengthVM": null,
+     "minDistanceToOtherArraysM": 0,
+     "rails": null,
+     "pairedWith": null
+    },
+    "statics": {
+     "systemMassPerModuleKg": 4.1,
+     "loadedAreaM2": 10,
+     "psi0Snow": null,
+     "cp": {
+      "kind": "standard"
+     }
+    },
+    "parts": [
+     {
+      "part": "01930000-0000-7000-8000-000000000106",
+      "driver": {
+       "kind": "module"
+      },
+      "per": 2
+     },
+     {
+      "part": "01930000-0000-7000-8000-00000000010a",
+      "driver": {
+       "kind": "module"
+      },
+      "per": 4
+     },
+     {
+      "part": "01930000-0000-7000-8000-00000000010b",
+      "driver": {
+       "kind": "module"
+      },
+      "per": 4
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000107",
+      "driver": {
+       "kind": "module"
+      },
+      "per": 2
+     },
+     {
+      "part": "01930000-0000-7000-8000-00000000010e",
+      "driver": {
+       "kind": "railBars",
+       "layer": "bottom",
+       "stock_length_m": 4.8,
+       "kerf_m": 0.01
+      },
+      "per": 1
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000111",
+      "driver": {
+       "kind": "railJoint",
+       "layer": "bottom",
+       "stock_length_m": 4.8
+      },
+      "per": 1
+     },
+     {
+      "part": "7cc4f1ba-e8f3-817a-ac75-145751b45f5c",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 1
+     },
+     {
+      "part": "7cc4f1ba-e8f3-817a-ac75-145751b45f5c",
+      "driver": {
+       "kind": "railJoint",
+       "layer": "bottom",
+       "stock_length_m": 4.8
+      },
+      "per": 1
+     },
+     {
+      "part": "4d024aec-8333-80a8-ba48-3d355c388cd8",
+      "driver": {
+       "kind": "fixation"
+      },
+      "per": 2
+     },
+     {
+      "part": "4d024aec-8333-80a8-ba48-3d355c388cd8",
+      "driver": {
+       "kind": "railJoint",
+       "layer": "bottom",
+       "stock_length_m": 4.8
+      },
+      "per": 2
+     },
+     {
+      "part": "01930000-0000-7000-8000-000000000109",
+      "driver": {
+       "kind": "module"
+      },
+      "per": 4
+     },
+     {
+      "part": "e54eb0a8-7f25-8051-ba21-5790b88199ad",
+      "driver": {
+       "kind": "railPiece",
+       "layer": "bottom"
+      },
+      "per": 1
+     }
+    ],
+    "compatibility": {
+     "supports": [
+      "rafters"
+     ],
+     "moduleLength": null,
+     "moduleWidth": null,
+     "coverings": [
+      "trapezoidalSheet"
+     ]
+    },
+    "approval": null,
+    "railOptions": [
+     "01930000-0000-7000-8000-00000000010f",
+     "01930000-0000-7000-8000-000000000110"
+    ],
+    "section": {
+     "baseHeightM": 0.022,
+     "lowEdgeM": 0.068,
+     "source": "K2 data sheet D-Dome 6.10 Classic 07-481-08"
+    }
    }
   }
  ]

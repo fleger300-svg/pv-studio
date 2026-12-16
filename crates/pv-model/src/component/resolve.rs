@@ -169,6 +169,10 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
     system.validate()?;
     let spec = system_spec(system)?;
 
+    let crest_clips = match &spec.structure {
+        MountingStructure::CrestClipped { clips } => Some(clips.clone()),
+        _ => None,
+    };
     let (rails, ballast, layer_rail) = match &spec.structure {
         MountingStructure::CrossRail {
             top_rail,
@@ -226,6 +230,7 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
             (Some(rails), None, Some((top_part, bottom_part)))
         }
         MountingStructure::Ballasted { ballast } => (None, Some(ballast.clone()), None),
+        MountingStructure::CrestClipped { .. } => (None, None, None),
     };
 
     let parts = spec
@@ -298,6 +303,7 @@ fn resolve_with_module_mass<L: ComponentLookup + ?Sized>(
         cp: spec.statics.cp.clone(),
         rails,
         ballast,
+        crest_clips,
         parts,
         rail_options,
     })

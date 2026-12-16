@@ -265,6 +265,10 @@ pub fn components_from_mounting(
             }
         }
         (None, Some(b)) => MountingStructure::Ballasted { ballast: b.clone() },
+        (None, None) => match &m.crest_clips {
+            Some(c) => MountingStructure::CrestClipped { clips: c.clone() },
+            None => return Err(invalid("structure")),
+        },
         _ => return Err(invalid("structure")),
     };
 

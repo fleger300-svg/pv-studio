@@ -73,7 +73,7 @@ export const commands = {
 	 *  applies it.
 	 */
 	applyEastWest: (faceId: RoofFaceId, mounting: ComponentId) => typedError<ApplyResult_Serialize, CommandError>(__TAURI_INVOKE("apply_east_west", { faceId, mounting })),
-	/**  The library's ballasted (east-west) mounting systems. */
+	/**  The library's east-west mounting systems (ballasted, or clipped to a trapezoidal sheet). */
 	eastWestSystems: () => typedError<EastWestSystem[], CommandError>(__TAURI_INVOKE("east_west_systems")),
 	librarySearch: (query: SearchQuery_Deserialize) => typedError<ComponentSummary_Serialize[], CommandError>(__TAURI_INVOKE("library_search", { query })),
 	libraryComponent: (id: ComponentId) => typedError<ComponentDetail_Serialize, CommandError>(__TAURI_INVOKE("library_component", { id })),
@@ -2256,6 +2256,19 @@ export type CpSpec =
 { kind: "explicit"; reference: string; entries: CpEntrySpec[] };
 
 /**
+ *  An east-west system screwed to a trapezoidal sheet instead of ballasted (K2 D-Dome 6.10
+ *  Classic LS on BasicRail 22 fixed by BasicClips): two rails per row of pairs, a clip on
+ *  every `every_crests`-th crest under each rail (the rails cross the crests), the first and
+ *  last crest under a rail always, one more clip at each rail joint.
+ */
+export type CrestClipSpec = {
+	moduleTiltDeg: number,
+	everyCrests: number,
+	/**  Report the rule was read from. */
+	source: string,
+};
+
+/**
  *  Geometry rules of a rail mounting system (top rails on bottom rails, or a single layer),
  *  from the mounting system's data.
  */
@@ -4393,7 +4406,9 @@ top_rail: ComponentId; bottom_rail: ComponentId;
  */
 checked_fixation?: ComponentId | null } | 
 /**  Aerodynamic ballasted system (east-west on flat roofs). */
-{ kind: "ballasted"; ballast: BallastSpec };
+{ kind: "ballasted"; ballast: BallastSpec } | 
+/**  East-west system screwed to a trapezoidal sheet: no ballast, clips on the crests. */
+{ kind: "crestClipped"; clips: CrestClipSpec };
 
 /**
  *  Structural family, with the data that only exists in that family (a cross-rail system has
@@ -4410,7 +4425,9 @@ top_rail: ComponentId; bottom_rail: ComponentId;
  */
 checked_fixation?: ComponentId | null } | 
 /**  Aerodynamic ballasted system (east-west on flat roofs). */
-{ kind: "ballasted"; ballast: BallastSpec };
+{ kind: "ballasted"; ballast: BallastSpec } | 
+/**  East-west system screwed to a trapezoidal sheet: no ballast, clips on the crests. */
+{ kind: "crestClipped"; clips: CrestClipSpec };
 
 /**  A mounting system. */
 export type MountingSystemSpec = MountingSystemSpec_Serialize | MountingSystemSpec_Deserialize;

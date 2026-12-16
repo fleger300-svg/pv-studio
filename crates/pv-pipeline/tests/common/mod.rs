@@ -351,6 +351,7 @@ pub fn ref_b_east_west_with_parts(parts: Vec<pv_model::PartRule>) -> Project {
         cp: CpSpec::Standard,
         rails: None,
         ballast: Some(d_dome_ref_b_h9()),
+        crest_clips: None,
         parts,
         rail_options: Vec::new(),
     };

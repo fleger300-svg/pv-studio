@@ -192,6 +192,19 @@ pub struct BallastSpec {
     pub friction_source: String,
 }
 
+/// An east-west system screwed to a trapezoidal sheet instead of ballasted (K2 D-Dome 6.10
+/// Classic LS on BasicRail 22 fixed by BasicClips): two rails per row of pairs, a clip on
+/// every `every_crests`-th crest under each rail (the rails cross the crests), the first and
+/// last crest under a rail always, one more clip at each rail joint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CrestClipSpec {
+    pub module_tilt_deg: f64,
+    pub every_crests: u32,
+    /// Report the rule was read from.
+    pub source: String,
+}
+
 /// Snapshot of a field's mounting system: statics data and parts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -214,6 +227,10 @@ pub struct MountingSystem {
     /// Aerodynamic ballasted system (east-west on flat roofs).
     #[specta(optional)]
     pub ballast: Option<BallastSpec>,
+    /// East-west system clipped to a trapezoidal sheet (no ballast).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub crest_clips: Option<CrestClipSpec>,
     /// Parts of the system and the rules giving their quantities (bill of materials).
     pub parts: Vec<PartRule>,
     /// Other bar lengths the rails can be bought in (the field chooses one, see
@@ -304,6 +321,7 @@ impl MountingSystem {
                 fixation: None,
             }),
             ballast: None,
+            crest_clips: None,
             parts: k2_single_rail_parts(),
             rail_options: Vec::new(),
         }

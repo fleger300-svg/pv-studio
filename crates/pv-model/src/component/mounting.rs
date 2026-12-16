@@ -7,7 +7,7 @@ use specta::Type;
 use super::{non_negative, positive, LengthRange};
 use crate::ids::ComponentId;
 use crate::layout::{ArrayLayoutParams, SupportGridKind};
-use crate::mounting::{BallastSpec, CpSpec, Driver};
+use crate::mounting::{BallastSpec, CpSpec, CrestClipSpec, Driver};
 use crate::project::RoofCovering;
 
 /// Statics data common to all families.
@@ -41,6 +41,8 @@ pub enum MountingStructure {
     },
     /// Aerodynamic ballasted system (east-west on flat roofs).
     Ballasted { ballast: BallastSpec },
+    /// East-west system screwed to a trapezoidal sheet: no ballast, clips on the crests.
+    CrestClipped { clips: CrestClipSpec },
 }
 
 /// One part of a system: a part component, counted by `driver`, `per` pieces each time.
