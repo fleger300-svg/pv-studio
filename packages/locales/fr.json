@@ -522,7 +522,11 @@
     "noMountingHint": "Choisissez un module et un système de montage dans la bibliothèque pour obtenir la statique et la nomenclature.",
     "railLength": "Longueur des barres de rail",
     "bottomSpacing": "Écartement des rails de base",
-    "bottomSpacingStatics": "choisi par la statique (pannes)"
+    "bottomSpacingStatics": "choisi par la statique (pannes)",
+    "aisleEveryU": "Allée toutes les N colonnes (0 = aucune)",
+    "aisleWidthU": "Largeur de cette allée (colonnes)",
+    "aisleEveryV": "Allée toutes les N rangées (0 = aucune)",
+    "aisleWidthV": "Largeur de cette allée (rangées)"
   },
   "site": {
     "title": "Site (statique SIA 261)",

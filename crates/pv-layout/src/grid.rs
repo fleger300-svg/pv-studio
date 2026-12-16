@@ -66,8 +66,9 @@ impl GridSpec {
             Some(b) => (
                 b.max_cols,
                 b.max_rows,
-                b.gap_u_m - self.gap_u,
-                b.gap_v_m - self.gap_v,
+                // An aisle narrower than the usual gap is no aisle (never an overlap).
+                (b.gap_u_m - self.gap_u).max(0.0),
+                (b.gap_v_m - self.gap_v).max(0.0),
             ),
             None => (0, 0, 0.0, 0.0),
         }

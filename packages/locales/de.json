@@ -522,7 +522,11 @@
     "noMountingHint": "Wählen Sie ein Modul und ein Montagesystem aus der Bibliothek, um Statik und Stückliste zu erhalten.",
     "railLength": "Schienenlänge (Stangen)",
     "bottomSpacing": "Abstand der Grundschienen",
-    "bottomSpacingStatics": "von der Statik gewählt (Pfetten)"
+    "bottomSpacingStatics": "von der Statik gewählt (Pfetten)",
+    "aisleEveryU": "Wartungsgang alle N Spalten (0 = keiner)",
+    "aisleWidthU": "Breite dieses Gangs (Spalten)",
+    "aisleEveryV": "Wartungsgang alle N Reihen (0 = keiner)",
+    "aisleWidthV": "Breite dieses Gangs (Reihen)"
   },
   "site": {
     "title": "Standort (Statik SIA 261)",

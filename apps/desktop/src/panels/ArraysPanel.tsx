@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrayComponents } from '../library/ArrayComponents';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Select, Stat } from '@pv/ui';
-import type { EastWestSystem, Orientation, PanelArray, RoofFaceId } from '../bindings';
+import type { BlockParams, EastWestSystem, Orientation, PanelArray, RoofFaceId } from '../bindings';
 import { runApplied, runCommand, toCommandError } from '../commands/runCommand';
 import { NumberField } from '../forms/fields';
 import { api, unwrap } from '../ipc';
@@ -66,6 +66,9 @@ export function ArraysPanel() {
     </Panel>
   );
 }
+
+/** Width offered for a new maintenance aisle (editable; not a rule). */
+const DEFAULT_AISLE_M = 1;
 
 /** Faces up to this tilt are offered the east-west ballasted field. */
 const FLAT_ROOF_MAX_TILT_DEG = 5;
@@ -142,6 +145,19 @@ function ArrayForm({
   const set = (patch: Partial<PanelArray>) => layOut({ ...a, ...patch });
   const setLayout = (patch: Partial<PanelArray['layout']>) =>
     layOut({ ...a, layout: { ...a.layout, ...patch } });
+  // Maintenance aisles are the layout's blocks: every N modules (pairs in east-west) a wider
+  // gap. 0 = none in that direction; none in both = no blocks.
+  const block = a.layout.block ?? null;
+  const setBlock = (patch: Partial<BlockParams>) => {
+    const next: BlockParams = {
+      maxCols: block?.maxCols ?? 0,
+      maxRows: block?.maxRows ?? 0,
+      gapUM: block?.gapUM ?? DEFAULT_AISLE_M,
+      gapVM: block?.gapVM ?? DEFAULT_AISLE_M,
+      ...patch,
+    };
+    return setLayout({ block: next.maxCols === 0 && next.maxRows === 0 ? null : next });
+  };
   const num =
     (apply: (v: number) => Promise<boolean>) =>
     (v: number | null): Promise<boolean> =>
@@ -224,6 +240,40 @@ function ArrayForm({
           min={0}
           max={10}
           onCommit={num((v) => setLayout({ minDistanceToOtherArraysM: v }))}
+        />
+        <NumberField
+          label={t('arrays.aisleEveryU')}
+          decimals={0}
+          value={block?.maxCols ?? 0}
+          min={0}
+          max={500}
+          onCommit={num((v) => setBlock({ maxCols: Math.round(v) }))}
+        />
+        <NumberField
+          label={t('arrays.aisleWidthU')}
+          unit="m"
+          decimals={2}
+          value={block?.gapUM ?? DEFAULT_AISLE_M}
+          min={0}
+          max={10}
+          onCommit={num((v) => setBlock({ gapUM: v }))}
+        />
+        <NumberField
+          label={t('arrays.aisleEveryV')}
+          decimals={0}
+          value={block?.maxRows ?? 0}
+          min={0}
+          max={500}
+          onCommit={num((v) => setBlock({ maxRows: Math.round(v) }))}
+        />
+        <NumberField
+          label={t('arrays.aisleWidthV')}
+          unit="m"
+          decimals={2}
+          value={block?.gapVM ?? DEFAULT_AISLE_M}
+          min={0}
+          max={10}
+          onCommit={num((v) => setBlock({ gapVM: v }))}
         />
         {a.layout.rails?.layers === 'two' && onPurlins && (
           <Stat label={t('arrays.bottomSpacing')} value={t('arrays.bottomSpacingStatics')} />

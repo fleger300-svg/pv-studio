@@ -115,6 +115,13 @@ pub fn plan_layout(
         at: None,
     }
     .apply(&mut work)?;
+    // The two halves of an east-west field share their maintenance aisles (blocks): the
+    // field is laid out from its +90° half, whichever half was edited.
+    if let Some(partner) = array.layout.paired_with {
+        if let Some(b) = work.arrays.iter_mut().find(|b| b.id == partner) {
+            b.layout.block = array.layout.block;
+        }
+    }
     // Arrays laid out before their layout parameters were stored (older projects, imports)
     // keep what their grid implies — the batch then stores it explicitly:
     // - the pair pitch of east-west halves is the pitch of their grid;
@@ -365,6 +372,53 @@ mod tests {
         crate::validate_module_positions(&p, &ids).expect("layout rules");
         inverse.apply(&mut p).expect("undo");
         assert_eq!(bits(&p), original);
+    }
+
+    #[test]
+    fn maintenance_aisles_cut_both_east_west_halves() {
+        let mut p = StressPreset::Industrial10k.build();
+        let minus = p
+            .arrays
+            .iter()
+            .find(|a| (a.azimuth_offset_deg + 90.0).abs() < 1e-6 && a.layout.paired_with.is_some())
+            .expect("a −90° half")
+            .clone();
+        let before = p.modules.len();
+        let mut a = minus.clone();
+        a.layout.block = Some(pv_model::BlockParams {
+            max_cols: 5,
+            max_rows: 10,
+            gap_u_m: 1.2,
+            gap_v_m: 1.0,
+        });
+        let cmd = plan_layout(&p, &a, Search::default()).expect("plan");
+        cmd.apply(&mut p).expect("apply");
+        p.validate().expect("invariants");
+        let partner = minus.layout.paired_with.expect("paired");
+        for id in [minus.id, partner] {
+            let x = &p.arrays[p.array_index(id).expect("half")];
+            assert_eq!(
+                x.layout.block, a.layout.block,
+                "both halves keep the aisles"
+            );
+            assert_eq!((x.grid.block_cols, x.grid.block_rows), (5, 10));
+        }
+        assert!(p.modules.len() < before, "aisles take room");
+        // Every fifth pair the step along u grows by the aisle (minus the usual corridor).
+        let x = &p.arrays[p.array_index(minus.id).expect("half")];
+        let mut us: Vec<f64> = p
+            .modules
+            .iter()
+            .filter(|m| m.array_id == minus.id)
+            .map(|m| m.u)
+            .collect();
+        us.sort_by(f64::total_cmp);
+        us.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+        let pitch = x.grid.pitch_u.abs();
+        let wide = us.windows(2).filter(|w| w[1] - w[0] > pitch + 0.5).count();
+        assert!(wide >= 1, "aisles along u: {wide}");
+        let ids: Vec<_> = p.modules.iter().map(|m| m.id).collect();
+        crate::validate_module_positions(&p, &ids).expect("layout rules");
     }
 
     #[test]

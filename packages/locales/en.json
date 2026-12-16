@@ -522,7 +522,11 @@
     "noMountingHint": "Choose a module and a mounting system from the library to get the statics and the bill of materials.",
     "railLength": "Rail bar length",
     "bottomSpacing": "Base rail spacing",
-    "bottomSpacingStatics": "chosen by the statics (purlins)"
+    "bottomSpacingStatics": "chosen by the statics (purlins)",
+    "aisleEveryU": "Aisle every N columns (0 = none)",
+    "aisleWidthU": "Width of that aisle (columns)",
+    "aisleEveryV": "Aisle every N rows (0 = none)",
+    "aisleWidthV": "Width of that aisle (rows)"
   },
   "site": {
     "title": "Site (statics, SIA 261)",
