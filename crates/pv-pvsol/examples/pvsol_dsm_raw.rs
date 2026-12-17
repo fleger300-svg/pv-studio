@@ -1,6 +1,7 @@
 ﻿//! Raw surface model of one project around its modules: altitude percentiles under the
 //! modules and within growing radii, and a text map of the altitude above the lowest
-//! point of the window (one character per 2 m, digits in steps of 3 m).
+//! point of the window (one character per 2 m, digits in steps of 3 m; `BASE` and `DIGIT_M`
+//! set another zero and step, `.` below the zero).
 //! Usage: `cargo run -p pv-pvsol --release --example pvsol_dsm_raw -- <file.pvprj>`.
 
 fn pct(mut v: Vec<f64>, p: f64) -> f64 {
@@ -76,7 +77,11 @@ fn main() {
         }
         m
     };
-    println!("text map: altitude above {low:.1} m, 3 m per digit, M modules");
+    // `BASE` (altitude) and `DIGIT_M` override the map's zero and its step.
+    let env = |k: &str| std::env::var(k).ok().and_then(|s| s.parse::<f64>().ok());
+    let low = env("BASE").unwrap_or(low);
+    let digit = env("DIGIT_M").unwrap_or(3.0);
+    println!("text map: altitude above {low:.1} m, {digit} m per digit, M modules");
     for r in -25..=25 {
         let line: String = (-25..=25)
             .map(|q| {
@@ -88,7 +93,10 @@ fn main() {
                     return 'M';
                 }
                 raw(e, nn).map_or(' ', |a| {
-                    char::from_digit((((a - low) / 3.0) as u32).min(9), 10).unwrap_or('9')
+                    if a < low {
+                        return '.';
+                    }
+                    char::from_digit((((a - low) / digit) as u32).min(9), 10).unwrap_or('9')
                 })
             })
             .collect();
