@@ -22,11 +22,16 @@ name = "pv-studio"
 path = "src/main.rs"
 test = false
 
-# `pnpm bindings`: regenerates apps/desktop/src/bindings/index.ts.
+# `pnpm bindings`: regenerates apps/desktop/src/bindings/index.ts. A developer tool: built
+# only with the `bindings` feature, so that the installer does not ship it.
 [[bin]]
 name = "export-bindings"
 path = "src/bin/export_bindings.rs"
 test = false
+required-features = ["bindings"]
+
+[features]
+bindings = []
 
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }

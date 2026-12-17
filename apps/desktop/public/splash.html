@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PV Studio</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        color: #f4f6fb;
+        background: radial-gradient(circle at 78% 22%, #233a6b 0%, #16264a 55%, #101c38 100%);
+      }
+      .card {
+        box-sizing: border-box;
+        height: 100%;
+        padding: 36px 40px 28px;
+        display: flex;
+        flex-direction: column;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .icon {
+        width: 92px;
+        height: 92px;
+        border-radius: 18px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+      h1 {
+        margin: 0;
+        font-size: 38px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+      .tag {
+        margin-top: 4px;
+        font-size: 15px;
+        color: #b9c4dc;
+      }
+      .bar {
+        margin-top: auto;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        width: 35%;
+        height: 100%;
+        border-radius: 2px;
+        background: #ff6727;
+        animation: slide 1.3s ease-in-out infinite;
+      }
+      @keyframes slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(290%);
+        }
+      }
+      .foot {
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #b9c4dc;
+      }
+      .logo {
+        height: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="head">
+        <img class="icon" src="splash-icon.png" alt="" />
+        <div>
+          <h1>PV Studio</h1>
+          <div class="tag">Conception photovoltaïque</div>
+        </div>
+      </div>
+      <div class="bar"><span></span></div>
+      <div class="foot">
+        <span>Démarrage…</span>
+        <img class="logo" src="splash-logo.svg" alt="Younergy Solar" />
+      </div>
+    </div>
+  </body>
+</html>

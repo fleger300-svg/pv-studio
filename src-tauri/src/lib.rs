@@ -194,14 +194,45 @@ pub fn export_bindings(builder: &Builder<tauri::Wry>) -> Result<(), specta_types
     )
 }
 
+/// Shortest time the splash screen stays up, so that it can be read.
+const SPLASH_MIN: std::time::Duration = std::time::Duration::from_millis(1800);
+/// The main window is shown after this time even if its page never reported its load.
+const SPLASH_MAX: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Shows the main window and closes the splash screen (once; later calls do nothing).
+fn show_main<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    let Some(splash) = app.get_webview_window("splash") else {
+        return;
+    };
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+    let _ = splash.close();
+}
+
 /// Builds and runs the Tauri application.
 pub fn run() {
     let builder = specta_builder();
     #[cfg(debug_assertions)]
     export_bindings(&builder).expect("failed to export TypeScript bindings");
 
+    let started = std::time::Instant::now();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // The main window starts hidden behind the splash screen: shown once its page has
+        // loaded (the splash stays up at least SPLASH_MIN).
+        .on_page_load(move |webview, payload| {
+            if webview.label() == "main"
+                && payload.event() == tauri::webview::PageLoadEvent::Finished
+            {
+                let app = webview.app_handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(SPLASH_MIN.saturating_sub(started.elapsed()));
+                    show_main(&app);
+                });
+            }
+        })
         .manage(AppState::default())
         .invoke_handler(builder.invoke_handler())
         .register_uri_scheme_protocol("drone", |ctx, request| {
@@ -209,6 +240,12 @@ pub fn run() {
         })
         .setup(move |app| {
             builder.mount_events(app);
+            // Never leave the user with the splash alone if the page does not report its load.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(SPLASH_MAX);
+                show_main(&handle);
+            });
             // The statics compute thread (pv-pipeline), owner of the dependency graph.
             let state = app.state::<AppState>();
             let handle = compute::start(app.handle(), Arc::clone(&state.results))?;

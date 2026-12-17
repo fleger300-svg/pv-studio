@@ -17,7 +17,20 @@
         "width": 1440,
         "height": 900,
         "minWidth": 1024,
-        "minHeight": 640
+        "minHeight": 640,
+        "visible": false,
+        "center": true
+      },
+      {
+        "label": "splash",
+        "title": "PV Studio",
+        "url": "splash.html",
+        "width": 560,
+        "height": 300,
+        "resizable": false,
+        "decorations": false,
+        "center": true,
+        "focus": true
       }
     ],
     "security": {
@@ -26,13 +39,26 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "French"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
+    "shortDescription": "Conception photovoltaïque",
+    "publisher": "Younergy Solar Suisse SA"
   }
 }
